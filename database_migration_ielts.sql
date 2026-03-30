@@ -318,3 +318,15 @@ INSERT INTO ielts_speaking_prompts (part_number, topic, prompt_text, follow_up_q
 (1, 'Hometown', 'Let''s talk about where you live.', '["Where is your hometown?","What do you like most about living there?","Has your hometown changed much in recent years?","Would you recommend your hometown to visitors?"]', NULL),
 (2, 'A Book You Enjoyed', 'Describe a book you have read that you found particularly enjoyable.', NULL, '["What the book was called","What it was about","When you read it","Why you enjoyed it"]'),
 (3, 'Reading Habits', 'Let''s discuss reading habits in society.', '["Do you think people read less nowadays than in the past?","What are the advantages of reading books rather than watching films?","How can schools encourage children to read more?","Do you think printed books will disappear in the future?"]', NULL);
+-- Missing active_sessions table from login.php
+CREATE TABLE IF NOT EXISTS `active_sessions` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `user_id` int(11) NOT NULL,
+  `session_id` varchar(255) NOT NULL,
+  `device_fingerprint` varchar(255) NOT NULL,
+  `ip_address` varchar(45) NOT NULL,
+  `user_agent` text NOT NULL,
+  `last_activity` datetime NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `user_device` (`user_id`,`device_fingerprint`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
