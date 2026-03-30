@@ -330,3 +330,30 @@ CREATE TABLE IF NOT EXISTS `active_sessions` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `user_device` (`user_id`,`device_fingerprint`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Missing packages tables from user/index.php
+CREATE TABLE IF NOT EXISTS packages (
+    id VARCHAR(50) PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    description TEXT,
+    difficulty VARCHAR(20) DEFAULT 'standard',
+    tags VARCHAR(255),
+    priority INT DEFAULT 0,
+    status VARCHAR(20) DEFAULT 'active',
+    price INT NOT NULL DEFAULT 0,
+    price_label VARCHAR(100),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    max_retakes INT DEFAULT 0,
+    expiry_days INT DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS user_packages (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,
+    package_id VARCHAR(50) NOT NULL,
+    purchased_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    expires_at DATETIME NULL,
+    status VARCHAR(20) DEFAULT 'active',
+    UNIQUE KEY user_package (user_id, package_id)
+);
+
