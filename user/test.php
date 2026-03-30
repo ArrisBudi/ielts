@@ -254,7 +254,7 @@ $remaining_time = getRemainingTimeForSection($_SESSION['test_session'], $_SESSIO
 
 // Sequence Validation for Exam
 if ($_SESSION['test_type'] == 'exam') {
-    $required_sections = ['listening', 'structure', 'reading'];
+    $required_sections = ['listening', 'reading', 'writing', 'speaking'];
     $current_section_index = array_search($section, $required_sections);
 
     for ($i = 0; $i < $current_section_index; $i++) {
@@ -275,12 +275,16 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         } else {
             if ($section == 'listening') {
                 $_SESSION['section_start_time'] = time();
-                updateSectionStart($_SESSION['test_session'], $_SESSION['user_id'], 'structure');
-                header("Location: test.php?section=structure&q=1&type=exam$pkg_url");
-            } elseif ($section == 'structure') {
-                $_SESSION['section_start_time'] = time();
                 updateSectionStart($_SESSION['test_session'], $_SESSION['user_id'], 'reading');
                 header("Location: test.php?section=reading&q=1&type=exam$pkg_url");
+            } elseif ($section == 'reading') {
+                $_SESSION['section_start_time'] = time();
+                updateSectionStart($_SESSION['test_session'], $_SESSION['user_id'], 'writing');
+                header("Location: test.php?section=writing&q=1&type=exam$pkg_url");
+            } elseif ($section == 'writing') {
+                $_SESSION['section_start_time'] = time();
+                updateSectionStart($_SESSION['test_session'], $_SESSION['user_id'], 'speaking');
+                header("Location: test.php?section=speaking&q=1&type=exam$pkg_url");
             } else {
                 markTestSessionCompleted($_SESSION['test_session'], $_SESSION['user_id']);
                 header("Location: result.php?type=exam");
@@ -311,20 +315,28 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                 header("Location: test.php?section=listening&q=$next_q&type=exam$pkg_url");
             } else {
                 $_SESSION['section_start_time'] = time(); // Reset for next section
-                updateSectionStart($_SESSION['test_session'], $_SESSION['user_id'], 'structure');
-                header("Location: test.php?section=structure&q=1&type=exam$pkg_url");
-            }
-        } elseif ($section == 'structure') {
-            if ($next_q <= $total_qs) {
-                header("Location: test.php?section=structure&q=$next_q&type=exam$pkg_url");
-            } else {
-                $_SESSION['section_start_time'] = time();
                 updateSectionStart($_SESSION['test_session'], $_SESSION['user_id'], 'reading');
                 header("Location: test.php?section=reading&q=1&type=exam$pkg_url");
             }
-        } else { // reading
+        } elseif ($section == 'reading') {
             if ($next_q <= $total_qs) {
                 header("Location: test.php?section=reading&q=$next_q&type=exam$pkg_url");
+            } else {
+                $_SESSION['section_start_time'] = time();
+                updateSectionStart($_SESSION['test_session'], $_SESSION['user_id'], 'writing');
+                header("Location: test.php?section=writing&q=1&type=exam$pkg_url");
+            }
+        } elseif ($section == 'writing') {
+            if ($next_q <= $total_qs) {
+                header("Location: test.php?section=writing&q=$next_q&type=exam$pkg_url");
+            } else {
+                $_SESSION['section_start_time'] = time();
+                updateSectionStart($_SESSION['test_session'], $_SESSION['user_id'], 'speaking');
+                header("Location: test.php?section=speaking&q=1&type=exam$pkg_url");
+            }
+        } else { // speaking
+            if ($next_q <= $total_qs) {
+                header("Location: test.php?section=speaking&q=$next_q&type=exam$pkg_url");
             } else {
                 markTestSessionCompleted($_SESSION['test_session'], $_SESSION['user_id']);
                 header("Location: result.php?type=exam");
@@ -411,8 +423,9 @@ if ($section == 'listening') {
 $timer_settings = getTimerSettings();
 $section_titles = [
     'listening' => 'Listening Comprehension',
-    'structure' => 'Structure & Written Expression',
-    'reading' => 'Reading Comprehension'
+    'reading' => 'Reading Comprehension',
+    'writing' => 'Writing Task',
+    'speaking' => 'Speaking Task'
 ];
 
 $remaining_time = getRemainingTimeForSection($_SESSION['test_session'], $_SESSION['user_id'], $section);
@@ -424,12 +437,16 @@ if ($remaining_time <= 0) {
     } else {
         if ($section == 'listening') {
             $_SESSION['section_start_time'] = time();
-            updateSectionStart($_SESSION['test_session'], $_SESSION['user_id'], 'structure');
-            header("Location: test.php?section=structure&q=1&type=exam$pkg_url");
-        } elseif ($section == 'structure') {
-            $_SESSION['section_start_time'] = time();
             updateSectionStart($_SESSION['test_session'], $_SESSION['user_id'], 'reading');
             header("Location: test.php?section=reading&q=1&type=exam$pkg_url");
+        } elseif ($section == 'reading') {
+            $_SESSION['section_start_time'] = time();
+            updateSectionStart($_SESSION['test_session'], $_SESSION['user_id'], 'writing');
+            header("Location: test.php?section=writing&q=1&type=exam$pkg_url");
+        } elseif ($section == 'writing') {
+            $_SESSION['section_start_time'] = time();
+            updateSectionStart($_SESSION['test_session'], $_SESSION['user_id'], 'speaking');
+            header("Location: test.php?section=speaking&q=1&type=exam$pkg_url");
         } else {
             markTestSessionCompleted($_SESSION['test_session'], $_SESSION['user_id']);
             header("Location: result.php?type=exam");
@@ -1349,24 +1366,22 @@ $total_questions = getTotalQuestions($_SESSION['test_session'], $section);
                 </div>
                 <div class="section-directions-body">
                     <?php if ($section == 'listening'): ?>
-                        In this section of the test, you will have an opportunity to demonstrate your ability to understand conversations and talks in English. There are three parts to this section. Answer all the questions on the basis of what is stated or implied by the speakers you hear.
-                    <?php elseif ($section == 'structure' && $structSubType == 'written_expression'): ?>
-                        <strong>Part B — Written Expression</strong><br>
-                        In these questions, each sentence has four underlined words or phrases. The four underlined parts of the sentence are marked (A), (B), (C), and (D). Identify the one underlined word or phrase that must be changed in order for the sentence to be correct.
-                    <?php elseif ($section == 'structure'): ?>
-                        <strong>Part A — Sentence Completion</strong><br>
-                        These questions are incomplete sentences. Beneath each sentence you will see four words or phrases, marked (A), (B), (C), and (D). Choose the one word or phrase that best completes the sentence.
+                        In this section you will hear a number of different recordings and you will have to answer questions on what you hear. Read the questions completely before listening to the audio.
                     <?php elseif ($section == 'reading'): ?>
-                        In this section you will read several passages. Each one is followed by a number of questions about it. For each question, choose the one best answer — (A), (B), (C), or (D) — based on what is stated or implied in the passage.
+                        In this section you will read several passages. Each passage is followed by a number of questions. Choose the one best answer based on what is stated or implied in the passage.
+                    <?php elseif ($section == 'writing'): ?>
+                        You should spend about 20 minutes on Task 1 and about 40 minutes on Task 2. Pay attention to the minimum word count required for each task. Write your answer in full sentences.
+                    <?php elseif ($section == 'speaking'): ?>
+                        For this practice module, please type your spoken response. In the actual test, this section will be an interview with an examiner lasting between 11 to 14 minutes.
                     <?php endif; ?>
                 </div>
             </div>
 
             <form method="POST" id="questionForm">
-                <input type="hidden" name="question_id" value="<?php echo $question['id_soal']; ?>">
+                <input type="hidden" name="question_id" value="<?php echo isset($question['id_soal']) ? $question['id_soal'] : $question['id']; ?>">
                 <input type="hidden" name="section" value="<?php echo $section; ?>">
 
-                <!-- Audio Section -->
+                <!-- Listening Section: Audio Player -->
                 <?php if ($section == 'listening' && $audio): ?>
                     <div class="audio-player-container">
                         <div class="d-flex justify-content-between align-items-start">
@@ -1375,22 +1390,16 @@ $total_questions = getTotalQuestions($_SESSION['test_session'], $section);
                                     <i class="fas fa-volume-up"></i>
                                 </span>
                                 <div>
-                                    <div class="text-sm text-gray-900"><?php echo htmlspecialchars($audio['judul']); ?>
-                                    </div>
+                                    <div class="text-sm text-gray-900"><?php echo htmlspecialchars($audio['audio_file'] ?? 'Audio Segment'); ?></div>
                                 </div>
                             </div>
                         </div>
 
-                        <?php if (!empty($audio['file_path'])): ?>
-                            <?php if (str_contains($audio['file_path'], 'soundcloud.com')): ?>
-                                <iframe width="100%" height="166" scrolling="no" frameborder="no" allow="autoplay; encrypted-media" src="https://w.soundcloud.com/player/?url=<?php echo urlencode($audio['file_path']); ?>&color=%232563eb&auto_play=false&hide_related=true&show_comments=false&show_user=false&show_reposts=false&show_teaser=false&sharing=false&like=false&show_playcount=false&visual=false"></iframe>
-                            <?php else: ?>
-                                <audio controls preload="metadata" class="w-100" style="width: 100%; border-radius: 8px;">
-                                    <source src="../uploads/audio/<?php echo htmlspecialchars($audio['file_path']); ?>"
-                                        type="audio/mpeg">
-                                    Your browser does not support the audio element.
-                                </audio>
-                            <?php endif; ?>
+                        <?php if (!empty($audio['audio_file'])): ?>
+                            <audio controls preload="metadata" class="w-100" style="width: 100%; border-radius: 8px;">
+                                <source src="../uploads/audio/<?php echo htmlspecialchars($audio['audio_file']); ?>" type="audio/mpeg">
+                                Your browser does not support the audio element.
+                            </audio>
                         <?php endif; ?>
 
                         <?php if ($is_new_audio): ?>
@@ -1401,73 +1410,164 @@ $total_questions = getTotalQuestions($_SESSION['test_session'], $section);
                     </div>
                 <?php endif; ?>
 
-                <!-- Reading Passage -->
-                <?php if ($section == 'reading' && $passage): ?>
-                    <div class="passage-container">
-                        <h5 class="mb-3 font-bold text-gray-800"><?php echo htmlspecialchars($passage['judul']); ?></h5>
-                        <div class="text-gray-700">
-                            <?php echo nl2br(htmlspecialchars($passage['isi_teks'])); ?>
+                <div class="row">
+                    <!-- Reading Section: Passage (Left Panel) -->
+                    <?php if ($section == 'reading' && $passage): ?>
+                    <div class="col-md-6 mb-4">
+                        <div class="passage-container sticky-top" style="top: 2rem; max-height: calc(100vh - 4rem); overflow-y: auto;">
+                            <h5 class="mb-3 font-bold text-gray-800"><?php echo htmlspecialchars($passage['title']); ?></h5>
+                            <div class="text-gray-700">
+                                <?php echo nl2br(htmlspecialchars($passage['content'])); ?>
+                            </div>
                         </div>
                     </div>
-                <?php endif; ?>
+                    <?php endif; ?>
 
-                <!-- Question Card -->
-                <div class="question-card">
-                    <div class="mb-2 text-primary font-weight-bold text-uppercase"
-                        style="font-size: 0.8rem; letter-spacing: 1px;">
-                        Question <?php echo $question_num; ?>
-                    </div>
-
-                    <p class="question-text">
-                        <?php echo html_entity_decode($question['pertanyaan']); ?>
-                    </p>
-
-                    <?php
-                    // Detect if this is a Written Expression (Part B) question in Structure section
-                    $is_written_expression = ($section == 'structure' && 
-                        (($question['sub_type'] ?? '') == 'written_expression' || ($question['part'] ?? '') == 'B'));
-                    ?>
-                    <div class="options-list">
-                        <?php foreach (['A', 'B', 'C', 'D'] as $opt):
-                            $opt_val = $question['opsi_' . strtolower($opt)];
-                            $is_selected = ($user_answer == $opt);
-                            ?>
-                            <div class="option-item <?php echo $is_selected ? 'selected' : ''; ?>"
-                                onclick="selectOption('<?php echo $opt; ?>')">
-                                <div class="option-marker">(<?php echo $opt; ?>)</div>
-                                <?php if ($is_written_expression): ?>
-                                    <span class="flex-grow-1"><u><?php echo htmlspecialchars($opt_val); ?></u></span>
-                                <?php else: ?>
-                                    <span class="flex-grow-1"><?php echo htmlspecialchars($opt_val); ?></span>
-                                <?php endif; ?>
-                                <input type="radio" name="answer" value="<?php echo $opt; ?>" style="position: absolute; opacity: 0; pointer-events: none;" <?php echo $is_selected ? 'checked' : ''; ?>>
+                    <!-- Question Card (Right Panel for Reading, Full for others) -->
+                    <div class="<?php echo ($section == 'reading' && $passage) ? 'col-md-6' : 'col-12'; ?>">
+                        <div class="question-card">
+                            <div class="mb-2 text-primary font-weight-bold text-uppercase" style="font-size: 0.8rem; letter-spacing: 1px;">
+                                <?php 
+                                    if ($section == 'writing') {
+                                        echo "Task " . ($question['task_number'] ?? 1);
+                                    } elseif ($section == 'speaking') {
+                                        echo "Part " . ($question['part_number'] ?? 1);
+                                    } else {
+                                        echo "Question " . $question_num;
+                                    }
+                                ?>
                             </div>
-                        <?php endforeach; ?>
-                    </div>
 
-                    <div class="actions">
-                        <a href="<?php echo $question_num > 1 ? "test.php?section=$section&q=" . ($question_num - 1) . "&type=$test_type$pkg_url" : '#'; ?>"
-                            class="btn btn-primary-outline btn-prev <?php echo $question_num == 1 ? 'disabled' : ''; ?>"
-                            <?php echo $question_num == 1 ? 'style="opacity:0.5; pointer-events:none;"' : ''; ?>>
-                            <i class="fas fa-arrow-left me-2"></i> Previous
-                        </a>
-
-                        <?php
-                            $is_answered = !empty($user_answer);
-                            $btn_disabled_attr = $is_answered ? '' : 'disabled="disabled"';
-                            $btn_opacity = $is_answered ? '1' : '0.5';
-                            $btn_cursor = $is_answered ? 'pointer' : 'not-allowed';
-                        ?>
-                        <button type="submit" id="nextBtn" class="btn btn-primary btn-next shadow-lg" style="color: white; opacity: <?php echo $btn_opacity; ?>; cursor: <?php echo $btn_cursor; ?>;" <?php echo $btn_disabled_attr; ?>>
-                            <?php if ($question_num == $total_questions): ?>
-                                Finish Section <i class="fas fa-check-circle ms-2"></i>
+                            <!-- Question Prompts -->
+                            <?php if ($section == 'writing'): ?>
+                                <p class="question-text" style="font-size: 1.1rem; border-left: 4px solid var(--primary); padding-left: 1rem; background: #f8fafc; padding: 1.5rem; border-radius: 8px;">
+                                    <?php echo nl2br(htmlspecialchars($question['prompt_text'])); ?>
+                                </p>
+                                <div class="alert alert-warning py-2 mb-4" style="font-size: 0.85rem;">
+                                    <i class="fas fa-pen-nib me-1"></i> You must write at least <strong><?php echo $question['min_words']; ?> words</strong>.
+                                </div>
+                            <?php elseif ($section == 'speaking'): ?>
+                                <div class="alert alert-info py-3 mb-4">
+                                    <h6 class="font-bold"><i class="fas fa-microphone me-2"></i> Topic: <?php echo htmlspecialchars($question['topic']); ?></h6>
+                                    <p class="mb-0 mt-2"><?php echo nl2br(htmlspecialchars($question['prompt_text'])); ?></p>
+                                </div>
+                                
+                                <?php if (!empty($question['cue_card_points']) && $question['cue_card_points'] !== 'null'): ?>
+                                    <div class="cue-card p-4 border rounded mb-4 bg-white" style="box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);">
+                                        <strong>You should say:</strong>
+                                        <ul class="mt-2 text-muted">
+                                        <?php 
+                                            $pts = json_decode($question['cue_card_points'], true);
+                                            if ($pts) {
+                                                foreach($pts as $p) { echo "<li>".htmlspecialchars($p)."</li>"; }
+                                            }
+                                        ?>
+                                        </ul>
+                                    </div>
+                                <?php endif; ?>
+                                
+                                <?php if (!empty($question['follow_up_questions']) && $question['follow_up_questions'] !== 'null'): ?>
+                                    <div class="follow-up mt-3 mb-4">
+                                        <details class="p-3 border rounded bg-light">
+                                            <summary class="font-weight-bold cursor-pointer text-primary">View Follow-Up Questions</summary>
+                                            <ul class="mt-2 mb-0">
+                                            <?php 
+                                                $follow = json_decode($question['follow_up_questions'], true);
+                                                if ($follow) {
+                                                    foreach($follow as $f) { echo "<li class='text-muted'>".htmlspecialchars($f)."</li>"; }
+                                                }
+                                            ?>
+                                            </ul>
+                                        </details>
+                                    </div>
+                                <?php endif; ?>
                             <?php else: ?>
-                                Next Question <i class="fas fa-arrow-right ms-2"></i>
+                                <p class="question-text">
+                                    <?php echo html_entity_decode($question['question_text']); ?>
+                                </p>
                             <?php endif; ?>
-                        </button>
+
+                            <!-- Answer Options / Input forms -->
+                            <?php if ($section == 'writing' || $section == 'speaking'): ?>
+                                <div class="form-group mt-4">
+                                    <?php if ($section == 'speaking'): ?>
+                                        <label class="text-muted small mb-2"><i class="fas fa-info-circle me-1"></i> Speaking Simulator: For this practice, please type your spoken response.</label>
+                                    <?php endif; ?>
+                                    <textarea name="answer" id="essayAnswer" class="form-control p-3 border-2" rows="12" placeholder="Type your answer here..." style="font-size: 1rem; border-color: #cbd5e1; box-shadow: none; border-radius: 12px; transition: border-color 0.3s;" oninput="updateWordCount()"><?php echo htmlspecialchars($user_answer); ?></textarea>
+                                    <div class="d-flex justify-content-between mt-2 text-muted" style="font-size: 0.85rem;">
+                                        <span id="wordCount">Word count: 0</span>
+                                        <?php if ($section == 'writing'): ?>
+                                            <span id="wordTarget">Target: <?php echo $question['min_words']; ?> words</span>
+                                        <?php endif; ?>
+                                    </div>
+                                </div>
+
+                                <!-- Inline Script for word count -->
+                                <script>
+                                function updateWordCount() {
+                                    const text = document.getElementById('essayAnswer').value.trim();
+                                    const words = text ? text.split(/\s+/).length : 0;
+                                    document.getElementById('wordCount').textContent = `Word count: ${words}`;
+                                    
+                                    const nextBtn = document.getElementById('nextBtn');
+                                    if (nextBtn) {
+                                        if (text.length > 5) {
+                                            nextBtn.removeAttribute('disabled');
+                                            nextBtn.style.opacity = '1';
+                                            nextBtn.style.cursor = 'pointer';
+                                        } else {
+                                            nextBtn.setAttribute('disabled', 'disabled');
+                                            nextBtn.style.opacity = '0.5';
+                                            nextBtn.style.cursor = 'not-allowed';
+                                        }
+                                    }
+                                }
+                                // Init word count
+                                document.addEventListener('DOMContentLoaded', updateWordCount);
+                                </script>
+
+                            <?php else: // Listening & Reading (Multiple Choice) ?>
+                                <div class="options-list">
+                                    <?php foreach (['A', 'B', 'C', 'D'] as $opt):
+                                        $opt_val = $question['option_' . strtolower($opt)] ?? null;
+                                        if (!$opt_val) continue; // Some may have 3 options
+                                        $is_selected = ($user_answer == $opt);
+                                        ?>
+                                        <div class="option-item <?php echo $is_selected ? 'selected' : ''; ?>"
+                                            onclick="selectOption('<?php echo $opt; ?>')">
+                                            <div class="option-marker">(<?php echo $opt; ?>)</div>
+                                            <span class="flex-grow-1"><?php echo htmlspecialchars($opt_val); ?></span>
+                                            <input type="radio" name="answer" value="<?php echo $opt; ?>" style="position: absolute; opacity: 0; pointer-events: none;" <?php echo $is_selected ? 'checked' : ''; ?>>
+                                        </div>
+                                    <?php endforeach; ?>
+                                </div>
+                            <?php endif; ?>
+
+                            <!-- Flow Buttons -->
+                            <div class="actions">
+                                <a href="<?php echo $question_num > 1 ? "test.php?section=$section&q=" . ($question_num - 1) . "&type=$test_type$pkg_url" : '#'; ?>"
+                                    class="btn btn-primary-outline btn-prev <?php echo $question_num == 1 ? 'disabled' : ''; ?>"
+                                    <?php echo $question_num == 1 ? 'style="opacity:0.5; pointer-events:none;"' : ''; ?>>
+                                    <i class="fas fa-arrow-left me-2"></i> Previous
+                                </a>
+
+                                <?php
+                                    $is_answered_text = ($section == 'writing' || $section == 'speaking') ? strlen(trim($user_answer)) > 5 : !empty($user_answer);
+                                    $btn_disabled_attr = $is_answered_text ? '' : 'disabled="disabled"';
+                                    $btn_opacity = $is_answered_text ? '1' : '0.5';
+                                    $btn_cursor = $is_answered_text ? 'pointer' : 'not-allowed';
+                                ?>
+                                <button type="submit" id="nextBtn" class="btn btn-primary btn-next shadow-lg" style="color: white; opacity: <?php echo $btn_opacity; ?>; cursor: <?php echo $btn_cursor; ?>;" <?php echo $btn_disabled_attr; ?>>
+                                    <?php if ($question_num == $total_questions): ?>
+                                        Finish Section <i class="fas fa-check-circle ms-2"></i>
+                                    <?php else: ?>
+                                        Next <?php echo ($section=='writing' || $section=='speaking') ? 'Task' : 'Question'; ?> <i class="fas fa-arrow-right ms-2"></i>
+                                    <?php endif; ?>
+                                </button>
+                            </div>
+                        </div>
                     </div>
                 </div>
-
             </form>
         </div>
     </main>
