@@ -1,0 +1,103 @@
+<?php
+/**
+ * Tripay Callback Handler
+ * 
+ * This endpoint receives payment notifications from Tripay.
+ * Register this URL in your Tripay merchant dashboard.
+ * URL: https://yourdomain.com/api/tripay_callback.php
+ */
+
+// No session needed for callbacks
+require_once __DIR__ . '/../includes/config.php';
+require_once __DIR__ . '/../includes/TripayHelper.php';
+require_once __DIR__ . '/../includes/VoucherHelper.php';
+
+// Set JSON response
+header('Content-Type: application/json');
+
+// Only accept POST
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    http_response_code(405);
+    echo json_encode(['success' => false, 'message' => 'Method not allowed']);
+    exit;
+}
+
+// Read raw body
+$jsonBody = file_get_contents('php://input');
+
+if (empty($jsonBody)) {
+    http_response_code(400);
+    echo json_encode(['success' => false, 'message' => 'Empty request body']);
+    exit;
+}
+
+// Initialize Tripay helper
+$tripay = new TripayHelper();
+
+// Verify callback signature
+if (!$tripay->verifyCallbackSignature($jsonBody)) {
+    http_response_code(403);
+    echo json_encode(['success' => false, 'message' => 'Invalid signature']);
+    error_log('Tripay callback: Invalid signature');
+    exit;
+}
+
+// Parse callback data
+$data = json_decode($jsonBody, true);
+
+if (!$data) {
+    http_response_code(400);
+    echo json_encode(['success' => false, 'message' => 'Invalid JSON']);
+    exit;
+}
+
+// Extract payment info
+$tripayReference = $data['reference'] ?? '';
+$merchantRef = $data['merchant_ref'] ?? '';
+$status = strtoupper($data['status'] ?? '');
+
+// Validate required fields
+if (empty($tripayReference) || empty($status)) {
+    http_response_code(400);
+    echo json_encode(['success' => false, 'message' => 'Missing required fields']);
+    exit;
+}
+
+// Map Tripay status to our status
+$validStatuses = ['PAID', 'EXPIRED', 'FAILED', 'REFUND'];
+if (!in_array($status, $validStatuses)) {
+    http_response_code(400);
+    echo json_encode(['success' => false, 'message' => 'Invalid status: ' . $status]);
+    exit;
+}
+
+// Log the callback
+error_log("Tripay callback received: ref=$tripayReference, merchant_ref=$merchantRef, status=$status");
+
+// Update payment status in database
+$updated = TripayHelper::updatePaymentStatus($conn, $tripayReference, $status, $jsonBody);
+
+// Rollback voucher if payment expired or failed
+if ($updated && in_array($status, ['EXPIRED', 'FAILED', 'REFUND'])) {
+    // Find the voucher_code associated with this payment
+    $vStmt = $conn->prepare("SELECT voucher_code FROM payments WHERE tripay_reference = ? AND voucher_code IS NOT NULL LIMIT 1");
+    if ($vStmt) {
+        $vStmt->bind_param("s", $tripayReference);
+        $vStmt->execute();
+        $vResult = $vStmt->get_result()->fetch_assoc();
+        if ($vResult && !empty($vResult['voucher_code'])) {
+            $rollbackOk = VoucherHelper::rollbackVoucher($conn, $vResult['voucher_code']);
+            error_log("Tripay callback: Voucher rollback for code={$vResult['voucher_code']} result=" . ($rollbackOk ? 'success' : 'skipped'));
+        }
+    }
+}
+
+if ($updated) {
+    http_response_code(200);
+    echo json_encode(['success' => true, 'message' => 'Payment status updated']);
+    error_log("Tripay callback: Payment $tripayReference updated to $status");
+} else {
+    http_response_code(500);
+    echo json_encode(['success' => false, 'message' => 'Failed to update payment status']);
+    error_log("Tripay callback: Failed to update payment $tripayReference");
+}
