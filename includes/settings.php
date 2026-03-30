@@ -1,11 +1,10 @@
 <?php
-// Settings helper functions
+// IELTS Settings helper functions
 
 // Function to get setting value
 function getSiteSetting($key, $default = '') {
     global $conn;
     
-    // Check if connection exists
     if (!isset($conn)) {
         require_once __DIR__ . '/config.php';
     }
@@ -20,7 +19,6 @@ function getSiteSetting($key, $default = '') {
             return $result->fetch_assoc()['setting_value'];
         }
     } catch (Exception $e) {
-        // If table doesn't exist or other error, return default
         return $default;
     }
     
@@ -29,7 +27,7 @@ function getSiteSetting($key, $default = '') {
 
 // Function to get website title
 function getWebsiteTitle() {
-    return getSiteSetting('website_title', 'TOEFL® ITP Practice');
+    return getSiteSetting('website_title', 'IELTS Academic Practice');
 }
 
 // Function to get website logo
@@ -68,7 +66,7 @@ function getFaviconHTML() {
 }
 
 function getComplianceDisclaimerHTML() {
-    $disclaimer = 'TOEFL® is a registered trademark of ETS. This website is not endorsed or approved by ETS. All test items are original simulations for educational purposes only and do not represent actual ETS test content.';
+    $disclaimer = 'IELTS is jointly owned by British Council, IDP: IELTS Australia and Cambridge University Press & Assessment. This website is an independent practice platform and is not endorsed or approved by any of the IELTS partners. All practice materials are created for educational purposes only and do not represent actual IELTS test content.';
     return '<div class="text-center small" style="opacity:0.8">' . htmlspecialchars($disclaimer) . '</div>';
 }
 
@@ -98,7 +96,6 @@ function buildUrlWithLang($lang) {
 
 function getHreflangTags() {
     $current = getCurrentLanguage();
-    $alt = $current === 'en' ? 'id' : 'en';
     $enUrl = buildUrlWithLang('en');
     $idUrl = buildUrlWithLang('id');
     $out = [];
@@ -107,25 +104,23 @@ function getHreflangTags() {
     $out[] = '<link rel="alternate" hreflang="x-default" href="' . htmlspecialchars($current === 'en' ? $enUrl : $idUrl) . '">';
     return implode("\n", $out);
 }
+
 // ============================================================
-// Theme Color Configuration
+// Theme Color Configuration (IELTS Branding)
 // ============================================================
 
-/**
- * Get all theme color settings from database with defaults.
- */
 function getThemeColors() {
     $defaults = [
-        'theme_primary'        => '#1e40af',
-        'theme_primary_hover'  => '#1d4ed8',
-        'theme_primary_light'  => '#3b82f6',
-        'theme_primary_dark'   => '#0f172a',
-        'theme_accent'         => '#ffac00',
-        'theme_body_bg'        => '#f0f4ff',
-        'theme_hero_start'     => '#0f172a',
-        'theme_hero_end'       => '#1e40af',
-        'theme_navbar_bg'      => 'rgba(255,255,255,0.97)',
-        'theme_footer_bg'      => '#0f172a',
+        'theme_primary'        => '#C8102E',
+        'theme_primary_hover'  => '#A50D24',
+        'theme_primary_light'  => '#E8384F',
+        'theme_primary_dark'   => '#1B365D',
+        'theme_accent'         => '#D4A843',
+        'theme_body_bg'        => '#F0F2F5',
+        'theme_hero_start'     => '#0F1D33',
+        'theme_hero_end'       => '#C8102E',
+        'theme_navbar_bg'      => 'rgba(255,255,255,0.95)',
+        'theme_footer_bg'      => '#0F1D33',
     ];
 
     $colors = [];
@@ -135,45 +130,29 @@ function getThemeColors() {
     return $colors;
 }
 
-/**
- * Generate a <style> tag that overrides CSS custom properties
- * for both tg-theme.css and maroon-theme.css variables.
- * Call this in <head> AFTER static CSS <link> tags.
- */
 function getThemeCSS() {
     $c = getThemeColors();
 
-    // Build rgba helpers for box-shadows, etc.
     $primaryRgb = hexToRgb($c['theme_primary']);
-    $rgbStr = $primaryRgb ? "{$primaryRgb['r']},{$primaryRgb['g']},{$primaryRgb['b']}" : '30,64,175';
+    $rgbStr = $primaryRgb ? "{$primaryRgb['r']},{$primaryRgb['g']},{$primaryRgb['b']}" : '200,16,46';
 
     $css = "<style id=\"dynamic-theme\">\n:root {\n";
-    // tg-theme variables
+    $css .= "  --ielts-primary: {$c['theme_primary']};\n";
+    $css .= "  --ielts-primary-hover: {$c['theme_primary_hover']};\n";
+    $css .= "  --ielts-primary-light: {$c['theme_primary_light']};\n";
+    $css .= "  --ielts-navy: {$c['theme_primary_dark']};\n";
+    $css .= "  --ielts-gold: {$c['theme_accent']};\n";
+    $css .= "  --bg-body: {$c['theme_body_bg']};\n";
+    $css .= "  --ielts-primary-rgb: {$rgbStr};\n";
+    // Legacy compatibility
     $css .= "  --tg-blue: {$c['theme_primary']};\n";
-    $css .= "  --tg-blue-hover: {$c['theme_primary_hover']};\n";
-    $css .= "  --tg-blue-light: {$c['theme_primary_light']};\n";
-    $css .= "  --tg-dark: {$c['theme_primary_dark']};\n";
-    $css .= "  --tg-bg: {$c['theme_body_bg']};\n";
-    // maroon-theme variables
-    $css .= "  --maroon-primary: {$c['theme_primary']};\n";
-    $css .= "  --maroon-secondary: {$c['theme_primary_hover']};\n";
-    $css .= "  --maroon-light: {$c['theme_primary_light']};\n";
-    $css .= "  --maroon-dark: {$c['theme_primary_dark']};\n";
-    $css .= "  --accent: {$c['theme_accent']};\n";
-    // modern-theme variables
     $css .= "  --primary: {$c['theme_primary']};\n";
     $css .= "  --primary-dark: {$c['theme_primary_hover']};\n";
-    $css .= "  --primary-light: {$c['theme_primary_light']};\n";
-    // shared helpers
-    $css .= "  --theme-primary-rgb: {$rgbStr};\n";
     $css .= "}\n</style>\n";
 
     return $css;
 }
 
-/**
- * Convert hex color to RGB array.
- */
 function hexToRgb($hex) {
     $hex = ltrim($hex, '#');
     if (strlen($hex) === 3) {
@@ -185,5 +164,41 @@ function hexToRgb($hex) {
         'g' => hexdec(substr($hex, 2, 2)),
         'b' => hexdec(substr($hex, 4, 2)),
     ];
+}
+
+// ============================================================
+// IELTS Band Score Helpers
+// ============================================================
+
+/**
+ * Get CEFR level from IELTS overall band score
+ */
+function getBandCEFR($band) {
+    if ($band >= 8.5) return ['Expert', 'C2'];
+    if ($band >= 7.0) return ['Very Good', 'C1'];
+    if ($band >= 5.5) return ['Competent', 'B2'];
+    if ($band >= 4.0) return ['Limited', 'B1'];
+    if ($band >= 2.5) return ['Extremely Limited', 'A2'];
+    return ['Non-user', 'A1'];
+}
+
+/**
+ * Get CSS class for band score color
+ */
+function getBandColorClass($band) {
+    if ($band >= 7.5) return 'band-expert';
+    if ($band >= 6.0) return 'band-good';
+    if ($band >= 5.0) return 'band-competent';
+    return 'band-limited';
+}
+
+/**
+ * Get hex color for band score
+ */
+function getBandColor($band) {
+    if ($band >= 7.5) return '#16A34A';
+    if ($band >= 6.0) return '#2563EB';
+    if ($band >= 5.0) return '#D97706';
+    return '#DC2626';
 }
 ?>

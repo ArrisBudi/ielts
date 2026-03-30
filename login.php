@@ -1,238 +1,392 @@
 <?php
-ini_set('display_errors', 1);
-ini_set('display_startup_errors', 1);
-error_reporting(E_ALL);
 session_start();
 require_once 'includes/config.php';
 require_once 'includes/settings.php';
-require_once 'includes/test_helper.php';
 
-$website_title = getWebsiteTitle();
-$website_logo = getWebsiteLogo();
-
-// If user is already logged in, redirect them to the dashboard
+// Redirect if already logged in
 if (isset($_SESSION['user_id'])) {
-    if (isset($_SESSION['role']) && $_SESSION['role'] === 'admin') {
-        header("Location: admin/index.php");
-    } else {
-        header("Location: user/index.php");
-    }
+    $role = $_SESSION['role'] ?? 'student';
+    header("Location: " . ($role === 'admin' ? 'admin/' : 'user/'));
     exit();
 }
 
-if ($_SERVER['REQUEST_METHOD'] == 'POST') {
-    $username = $_POST['username'];
-    $password = $_POST['password'];
+$error = '';
+$success = '';
 
-    // Allow both students and admins to login
-    $stmt = $conn->prepare("SELECT id_user as id, username, password, full_name, role FROM users WHERE username = ?");
-    $stmt->bind_param("s", $username);
-    $stmt->execute();
-    $result = $stmt->get_result();
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $username = trim($_POST['username'] ?? '');
+    $password = $_POST['password'] ?? '';
 
-    if ($result->num_rows === 1) {
-        $user = $result->fetch_assoc();
-        if (password_verify($password, $user['password'])) {
-
-            // ===== DEVICE LIMIT CHECK (Max 2 Devices) =====
-            // Ensure user_sessions table exists
-            $conn->query("CREATE TABLE IF NOT EXISTS user_sessions (
-                id INT AUTO_INCREMENT PRIMARY KEY,
-                user_id INT NOT NULL,
-                session_id VARCHAR(128) NOT NULL,
-                device_info VARCHAR(255) DEFAULT NULL,
-                ip_address VARCHAR(45) DEFAULT NULL,
-                login_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-                last_active_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-                INDEX idx_user_id (user_id),
-                UNIQUE KEY unique_session (session_id)
-            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
-
-            // Clean up stale sessions (older than 24 hours of inactivity)
-            $conn->query("DELETE FROM user_sessions WHERE last_active_at < DATE_SUB(NOW(), INTERVAL 24 HOUR)");
-
-            // Count active sessions for this user
-            $maxDevices = 2;
-            $sessStmt = $conn->prepare("SELECT COUNT(*) as cnt FROM user_sessions WHERE user_id = ?");
-            $sessStmt->bind_param("i", $user['id']);
-            $sessStmt->execute();
-            $sessCount = (int)$sessStmt->get_result()->fetch_assoc()['cnt'];
-
-            if ($sessCount >= $maxDevices) {
-                $error = "Akun ini sudah digunakan di $maxDevices perangkat. Silakan logout dari salah satu perangkat terlebih dahulu untuk login di perangkat baru.";
-            } else {
-                // Register this session
-                $sessionId = session_id();
-                $deviceInfo = substr($_SERVER['HTTP_USER_AGENT'] ?? 'Unknown', 0, 255);
-                $ipAddress = $_SERVER['REMOTE_ADDR'] ?? '';
-
-                $regStmt = $conn->prepare("INSERT INTO user_sessions (user_id, session_id, device_info, ip_address) VALUES (?, ?, ?, ?) ON DUPLICATE KEY UPDATE last_active_at = NOW()");
-                $regStmt->bind_param("isss", $user['id'], $sessionId, $deviceInfo, $ipAddress);
-                $regStmt->execute();
-
-            $_SESSION['user_id'] = $user['id'];
-            $_SESSION['username'] = $user['username'];
-            $_SESSION['full_name'] = $user['full_name'];
-            $_SESSION['role'] = $user['role'];
-
-            // Redirect based on role
-            if ($user['role'] === 'admin') {
-                header("Location: admin/index.php");
-            } else {
-                $active_session = getLatestActiveTestSessionRow($_SESSION['user_id']);
-                if ($active_session) {
-                    $_SESSION['test_session'] = $active_session['test_session'];
-                    $_SESSION['test_type'] = $active_session['test_type'];
-                    $_SESSION['current_section'] = $active_session['current_section'] ?? 'listening';
-                    if (!empty($active_session['test_started_at'])) {
-                        $_SESSION['test_start_time'] = strtotime($active_session['test_started_at']);
-                    }
-                    if (!empty($active_session['section_started_at'])) {
-                        $_SESSION['section_start_time'] = strtotime($active_session['section_started_at']);
-                    }
-                    $resume_section = $active_session['current_section'] ?? 'listening';
-                    $resume_question = max(1, (int)($active_session['current_question'] ?? 1));
-                    $resume_type = $active_session['test_type'] ?? 'exam';
-                    $resume_package_param = $active_session['package_id'] ? "&package=" . urlencode($active_session['package_id']) : "";
-                    header("Location: user/test.php?section=$resume_section&q=$resume_question&type=$resume_type$resume_package_param");
-                } else {
-                    header("Location: user/index.php");
-                }
-            }
-            exit();
-            } // end device limit else
-        } else {
-            $error = "Invalid credentials.";
-        }
+    if (empty($username) || empty($password)) {
+        $error = 'Please enter both username and password.';
     } else {
-        $error = "Invalid credentials.";
+        $stmt = $conn->prepare("SELECT * FROM users WHERE username = ? OR email = ?");
+        $stmt->bind_param("ss", $username, $username);
+        $stmt->execute();
+        $result = $stmt->get_result();
+
+        if ($result->num_rows === 1) {
+            $user = $result->fetch_assoc();
+
+            if (password_verify($password, $user['password'])) {
+                // Check device limit
+                $device_fp = md5($_SERVER['HTTP_USER_AGENT'] . $_SERVER['REMOTE_ADDR']);
+
+                // Clean old sessions (>24h)
+                $clean_stmt = $conn->prepare("DELETE FROM active_sessions WHERE user_id = ? AND last_activity < DATE_SUB(NOW(), INTERVAL 24 HOUR)");
+                $clean_stmt->bind_param("i", $user['id_user']);
+                $clean_stmt->execute();
+                $clean_stmt->close();
+
+                // Count active sessions
+                $count_stmt = $conn->prepare("SELECT COUNT(DISTINCT device_fingerprint) as cnt FROM active_sessions WHERE user_id = ? AND device_fingerprint != ?");
+                $count_stmt->bind_param("is", $user['id_user'], $device_fp);
+                $count_stmt->execute();
+                $active_count = $count_stmt->get_result()->fetch_assoc()['cnt'];
+                $count_stmt->close();
+
+                $max_devices = 2;
+                if ($active_count >= $max_devices) {
+                    $error = 'Maximum device limit reached (' . $max_devices . ' devices). Please log out from another device first.';
+                } else {
+                    // Register session
+                    $session_id_val = session_id();
+                    $reg_stmt = $conn->prepare("INSERT INTO active_sessions (user_id, session_id, device_fingerprint, ip_address, user_agent, last_activity) VALUES (?, ?, ?, ?, ?, NOW()) ON DUPLICATE KEY UPDATE last_activity = NOW(), session_id = ?");
+                    $ip = $_SERVER['REMOTE_ADDR'];
+                    $ua = $_SERVER['HTTP_USER_AGENT'];
+                    $reg_stmt->bind_param("isssss", $user['id_user'], $session_id_val, $device_fp, $ip, $ua, $session_id_val);
+                    $reg_stmt->execute();
+                    $reg_stmt->close();
+
+                    // Set session vars
+                    $_SESSION['user_id'] = $user['id_user'];
+                    $_SESSION['username'] = $user['username'];
+                    $_SESSION['full_name'] = $user['full_name'];
+                    $_SESSION['role'] = $user['role'];
+                    $_SESSION['device_fp'] = $device_fp;
+
+                    header("Location: " . ($user['role'] === 'admin' ? 'admin/' : 'user/'));
+                    exit();
+                }
+            } else {
+                $error = 'Invalid password. Please try again.';
+            }
+        } else {
+            $error = 'Account not found. Please check your username or email.';
+        }
+        $stmt->close();
     }
-    $stmt->close();
 }
+
+$website_title = getWebsiteTitle();
 ?>
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login - <?php echo htmlspecialchars($website_title); ?></title>
-    <?php echo getFaviconHTML(); ?>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <title>Sign In — <?php echo htmlspecialchars($website_title); ?></title>
+    <meta name="description" content="Sign in to your IELTS Academic Practice account to continue your preparation.">
+    <?php if (function_exists('getFaviconHTML'))
+        echo getFaviconHTML(); ?>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
-    <link href="includes/tg-theme.css" rel="stylesheet">
-    <?php include "includes/theme_loader.php"; ?>
+    <link href="includes/ielts-theme.css" rel="stylesheet">
+    <?php include 'includes/theme_loader.php'; ?>
     <style>
         body {
-            background: linear-gradient(135deg, #0f172a 0%, #1e3a5f 50%, #1e40af 100%);
+            background: var(--bg-body);
+            min-height: 100vh;
+        }
+
+        .auth-wrapper {
             min-height: 100vh;
             display: flex;
-            align-items: center;
+        }
+
+        /* Left panel — decorative */
+        .auth-panel {
+            flex: 0 0 45%;
+            background: linear-gradient(135deg, var(--ielts-navy-dark) 0%, var(--ielts-navy) 50%, var(--ielts-primary) 100%);
+            display: flex;
+            flex-direction: column;
             justify-content: center;
-            padding: 1.5rem;
+            padding: 3rem;
+            position: relative;
+            overflow: hidden;
         }
-        .login-card {
-            background: white;
-            border-radius: 20px;
-            padding: 2.5rem;
-            width: 100%;
-            max-width: 420px;
-            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
-            animation: slideUp 0.5s ease-out;
+
+        .auth-panel::before {
+            content: '';
+            position: absolute;
+            top: -100px;
+            right: -100px;
+            width: 400px;
+            height: 400px;
+            background: radial-gradient(circle, rgba(212, 168, 67, 0.12) 0%, transparent 70%);
+            border-radius: 50%;
         }
-        @keyframes slideUp {
-            from { opacity: 0; transform: translateY(20px); }
-            to { opacity: 1; transform: translateY(0); }
+
+        .auth-panel::after {
+            content: '';
+            position: absolute;
+            bottom: -150px;
+            left: -80px;
+            width: 350px;
+            height: 350px;
+            background: radial-gradient(circle, rgba(200, 16, 46, 0.15) 0%, transparent 70%);
+            border-radius: 50%;
         }
-        .login-header {
-            text-align: center;
+
+        .auth-panel-content {
+            position: relative;
+            z-index: 1;
+            max-width: 380px;
+        }
+
+        .auth-panel-content h2 {
+            color: #fff;
+            font-size: 2rem;
+            font-weight: 800;
+            margin-bottom: 1rem;
+        }
+
+        .auth-panel-content p {
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 1rem;
+            line-height: 1.7;
             margin-bottom: 2rem;
         }
-        .logo-box {
-            width: 64px;
-            height: 64px;
-            background: #eff6ff;
-            color: var(--tg-blue);
-            border-radius: 16px;
+
+        .auth-feature-list {
+            list-style: none;
+            padding: 0;
+        }
+
+        .auth-feature-list li {
+            color: rgba(255, 255, 255, 0.8);
+            font-size: 0.9rem;
+            padding: 0.5rem 0;
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+        }
+
+        .auth-feature-list li i {
+            color: var(--ielts-gold-light);
+            width: 18px;
+        }
+
+        /* Right panel — form */
+        .auth-form-panel {
+            flex: 1;
             display: flex;
             align-items: center;
             justify-content: center;
-            margin: 0 auto 1rem;
-            font-size: 1.75rem;
+            padding: 2rem;
         }
-        .form-group {
-            margin-bottom: 1.25rem;
+
+        .auth-form-box {
+            width: 100%;
+            max-width: 400px;
+        }
+
+        .auth-form-box .brand {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-family: var(--font-display);
+            font-weight: 800;
+            font-size: 1.3rem;
+            color: var(--ielts-navy);
+            text-decoration: none;
+            margin-bottom: 2.5rem;
+        }
+
+        .auth-form-box .brand .accent {
+            color: var(--ielts-primary);
+        }
+
+        .auth-form-box h1 {
+            font-size: 1.6rem;
+            font-weight: 800;
+            margin-bottom: 0.35rem;
+        }
+
+        .auth-form-box .subtitle {
+            color: var(--gray-500);
+            font-size: 0.92rem;
+            margin-bottom: 1.75rem;
+        }
+
+        .form-label-custom {
+            font-weight: 600;
+            font-size: 0.85rem;
+            color: var(--gray-700);
+            margin-bottom: 0.35rem;
+        }
+
+        .input-icon-wrap {
             position: relative;
         }
-        .form-icon {
+
+        .input-icon-wrap i {
             position: absolute;
-            left: 1rem;
+            left: 0.9rem;
             top: 50%;
             transform: translateY(-50%);
-            color: #9ca3af;
-            z-index: 10;
-            pointer-events: none;
-        }
-        .tg-form-control {
-            padding-left: 2.75rem; /* Space for icon */
-        }
-        .login-footer {
-            margin-top: 1.5rem;
-            text-align: center;
+            color: var(--gray-400);
             font-size: 0.9rem;
-            color: #64748b;
         }
-        .login-footer a {
-            color: var(--tg-blue);
-            text-decoration: none;
-            font-weight: 500;
+
+        .input-icon-wrap .ielts-input {
+            padding-left: 2.6rem;
         }
-        .login-footer a:hover {
-            text-decoration: underline;
+
+        .password-toggle {
+            position: absolute;
+            right: 0.9rem;
+            top: 50%;
+            transform: translateY(-50%);
+            background: none;
+            border: none;
+            color: var(--gray-400);
+            cursor: pointer;
+            font-size: 0.9rem;
+        }
+
+        .password-toggle:hover {
+            color: var(--gray-600);
+        }
+
+        .auth-divider {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin: 1.5rem 0;
+            color: var(--gray-400);
+            font-size: 0.82rem;
+        }
+
+        .auth-divider::before,
+        .auth-divider::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: var(--gray-200);
+        }
+
+        @media (max-width: 768px) {
+            .auth-panel {
+                display: none;
+            }
         }
     </style>
 </head>
-<body class="tg-body">
 
-    <div class="login-card">
-        <div class="login-header">
-            <div class="logo-box">
-                <?php if (!empty($website_logo) && file_exists($website_logo)): ?>
-                    <img src="<?php echo htmlspecialchars($website_logo); ?>" alt="Logo" style="width:40px;height:40px;object-fit:contain;">
-                <?php else: ?>
-                    <i class="fas fa-graduation-cap"></i>
-                <?php endif; ?>
+<body>
+    <div class="auth-wrapper">
+        <!-- Left Decorative Panel -->
+        <div class="auth-panel">
+            <div class="auth-panel-content">
+                <h2>Welcome Back to Your IELTS Preparation</h2>
+                <p>Continue your journey toward achieving your target band score. Every practice session brings you
+                    closer to success.</p>
+                <ul class="auth-feature-list">
+                    <li><i class="fas fa-check-circle"></i> Realistic test simulations</li>
+                    <li><i class="fas fa-check-circle"></i> Band score tracking & analytics</li>
+                    <li><i class="fas fa-check-circle"></i> All 4 sections covered</li>
+                    <li><i class="fas fa-check-circle"></i> AI-powered writing feedback</li>
+                    <li><i class="fas fa-check-circle"></i> Spaced repetition learning</li>
+                </ul>
             </div>
-            <h2 style="font-size:1.5rem; font-weight:700; color:#1e293b; margin-bottom:0.5rem;">Welcome Back</h2>
-            <p style="color:#64748b; margin:0;">Sign in to continue your learning</p>
         </div>
 
-        <?php if (isset($error)): ?>
-            <div class="tg-alert error" style="margin-bottom:1.5rem;">
-                <i class="fas fa-exclamation-circle"></i> <?php echo $error; ?>
+        <!-- Login Form -->
+        <div class="auth-form-panel">
+            <div class="auth-form-box">
+                <a href="index.php" class="brand">
+                    IELTS<span class="accent"> Practice</span>
+                </a>
+
+                <h1>Sign In</h1>
+                <p class="subtitle">Enter your credentials to access your account</p>
+
+                <?php if ($error): ?>
+                    <div class="ielts-alert error">
+                        <i class="fas fa-circle-exclamation"></i>
+                        <?php echo htmlspecialchars($error); ?>
+                    </div>
+                    <div style="height: 1rem;"></div>
+                <?php endif; ?>
+
+                <?php if (isset($_GET['registered'])): ?>
+                    <div class="ielts-alert success">
+                        <i class="fas fa-check-circle"></i>
+                        Account created successfully! Please sign in.
+                    </div>
+                    <div style="height: 1rem;"></div>
+                <?php endif; ?>
+
+                <form method="POST" action="login.php" id="loginForm">
+                    <div class="mb-3">
+                        <label class="form-label-custom">Username or Email</label>
+                        <div class="input-icon-wrap">
+                            <i class="fas fa-user"></i>
+                            <input type="text" name="username" class="ielts-input"
+                                placeholder="Enter your username or email"
+                                value="<?php echo htmlspecialchars($_POST['username'] ?? ''); ?>" required autofocus>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label-custom">Password</label>
+                        <div class="input-icon-wrap">
+                            <i class="fas fa-lock"></i>
+                            <input type="password" name="password" class="ielts-input" id="passwordField"
+                                placeholder="Enter your password" required>
+                            <button type="button" class="password-toggle" onclick="togglePassword()">
+                                <i class="fas fa-eye" id="passwordIcon"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn-ielts-primary ielts-w-full"
+                        style="justify-content: center; padding: 0.8rem; font-size: 0.95rem; border-radius: var(--radius-md); margin-top: 0.5rem;">
+                        <i class="fas fa-right-to-bracket"></i> Sign In
+                    </button>
+                </form>
+
+                <div class="auth-divider">or</div>
+
+                <p class="text-center" style="font-size: 0.9rem; color: var(--gray-600);">
+                    Don't have an account?
+                    <a href="register.php" style="font-weight: 600;">Create one here</a>
+                </p>
+
+                <div style="margin-top: 2rem; text-align: center;">
+                    <a href="index.php" style="font-size: 0.82rem; color: var(--gray-400);">
+                        <i class="fas fa-arrow-left"></i> Back to homepage
+                    </a>
+                </div>
             </div>
-        <?php endif; ?>
-
-        <form action="login.php" method="POST">
-            <div class="form-group">
-                <i class="fas fa-user form-icon"></i>
-                <input type="text" class="tg-form-control" name="username" placeholder="Username" required>
-            </div>
-
-            <div class="form-group">
-                <i class="fas fa-lock form-icon"></i>
-                <input type="password" class="tg-form-control" name="password" placeholder="Password" required>
-            </div>
-
-            <button type="submit" class="btn-tg-primary tg-w-full" style="padding:0.75rem;">
-                <i class="fas fa-sign-in-alt" style="margin-right:0.5rem;"></i> Login
-            </button>
-        </form>
-
-        <div class="login-footer">
-            <p style="margin-bottom:0.5rem;">Don't have an account? <a href="register.php">Register</a></p>
-            <a href="index.php" style="color:#94a3b8; font-size:0.85rem;"><i class="fas fa-arrow-left" style="margin-right:0.25rem;"></i> Back to Home</a>
         </div>
     </div>
 
+    <script>
+        function togglePassword() {
+            const field = document.getElementById('passwordField');
+            const icon = document.getElementById('passwordIcon');
+            if (field.type === 'password') {
+                field.type = 'text';
+                icon.className = 'fas fa-eye-slash';
+            } else {
+                field.type = 'password';
+                icon.className = 'fas fa-eye';
+            }
+        }
+    </script>
 </body>
+
 </html>

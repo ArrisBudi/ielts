@@ -1,359 +1,420 @@
 <?php
-// Enable error logging for Railway
-if (getenv('MYSQLHOST')) {
-    ini_set('log_errors', '1');
-    ini_set('error_log', '/tmp/php_errors.log');
-}
-
 session_start();
 require_once 'includes/config.php';
 require_once 'includes/settings.php';
 
 // Redirect if already logged in
 if (isset($_SESSION['user_id'])) {
-    if (isset($_SESSION['role']) && $_SESSION['role'] === 'admin') {
-        header("Location: admin/index.php");
-    } else {
-        header("Location: user/index.php");
-    }
+    $role = $_SESSION['role'] ?? 'student';
+    header("Location: " . ($role === 'admin' ? 'admin/' : 'user/'));
     exit();
 }
-
-$website_title = getWebsiteTitle();
-$website_logo = getWebsiteLogo();
 
 $error = '';
 $success = '';
 
-if ($_SERVER['REQUEST_METHOD'] == 'POST') {
-    try {
-        $username = trim($_POST['username']);
-        $password = $_POST['password'];
-        $confirm_password = $_POST['confirm_password'];
-        $full_name = trim($_POST['full_name']);
-        $email = trim($_POST['email'] ?? '');
-        $phone = trim($_POST['phone'] ?? '');
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $full_name = trim($_POST['full_name'] ?? '');
+    $username = trim($_POST['username'] ?? '');
+    $email = trim($_POST['email'] ?? '');
+    $password = $_POST['password'] ?? '';
+    $confirm_password = $_POST['confirm_password'] ?? '';
+    $target_band = $_POST['target_band'] ?? '';
 
+    // Validation
+    if (empty($full_name) || empty($username) || empty($email) || empty($password)) {
+        $error = 'All fields are required.';
+    } elseif (strlen($username) < 3) {
+        $error = 'Username must be at least 3 characters.';
+    } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        $error = 'Please enter a valid email address.';
+    } elseif (strlen($password) < 6) {
+        $error = 'Password must be at least 6 characters.';
+    } elseif ($password !== $confirm_password) {
+        $error = 'Passwords do not match.';
+    } else {
+        // Check for existing username or email
+        $check = $conn->prepare("SELECT id_user FROM users WHERE username = ? OR email = ?");
+        $check->bind_param("ss", $username, $email);
+        $check->execute();
+        $check_result = $check->get_result();
 
-        // Validation
-        if (empty($username) || empty($password) || empty($confirm_password) || empty($full_name) || empty($email)) {
-            $error = "Semua field wajib diisi.";
-        } elseif (strlen($username) < 3) {
-            $error = "Username minimal 3 karakter.";
-        } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            $error = "Format email tidak valid.";
-        } elseif (strlen($password) < 6) {
-            $error = "Password minimal 6 karakter.";
-        } elseif ($password !== $confirm_password) {
-            $error = "Password tidak cocok.";
-        } elseif (!preg_match('/^[a-zA-Z0-9_]+$/', $username)) {
-            $error = "Username hanya boleh huruf, angka, dan underscore.";
+        if ($check_result->num_rows > 0) {
+            $error = 'Username or email already exists.';
         } else {
-            // Check if username already exists
-            $stmt = $conn->prepare("SELECT id_user FROM users WHERE username = ?");
-            if (!$stmt) {
-                throw new Exception("Database prepare error: " . $conn->error);
-            }
+            $hashed_password = password_hash($password, PASSWORD_DEFAULT);
+            $role = 'student';
 
-            $stmt->bind_param("s", $username);
-            $stmt->execute();
+            $stmt = $conn->prepare("INSERT INTO users (full_name, username, email, password, role, created_at) VALUES (?, ?, ?, ?, ?, NOW())");
+            $stmt->bind_param("sssss", $full_name, $username, $email, $hashed_password, $role);
 
-            if ($stmt->get_result()->num_rows > 0) {
-                $error = "Username sudah digunakan. Silakan pilih username lain.";
-                $stmt->close();
+            if ($stmt->execute()) {
+                header("Location: login.php?registered=1");
+                exit();
             } else {
-                $stmt->close();
-
-                // Check if email already exists
-                $stmtEmail = $conn->prepare("SELECT id_user FROM users WHERE email = ?");
-                $stmtEmail->bind_param("s", $email);
-                $stmtEmail->execute();
-                if ($stmtEmail->get_result()->num_rows > 0) {
-                    $error = "Email sudah terdaftar. Silakan gunakan email lain.";
-                    $stmtEmail->close();
-                } else {
-                    $stmtEmail->close();
-
-                    // Create new user
-                    $hashed_password = password_hash($password, PASSWORD_DEFAULT);
-                    $stmt = $conn->prepare("INSERT INTO users (username, password, full_name, email, phone, role) VALUES (?, ?, ?, ?, ?, 'student')");
-
-                    if (!$stmt) {
-                        throw new Exception("Database prepare error: " . $conn->error);
-                    }
-
-                    $phoneVal = !empty($phone) ? $phone : null;
-                    $stmt->bind_param("sssss", $username, $hashed_password, $full_name, $email, $phoneVal);
-
-                    if ($stmt->execute()) {
-                        $success = "Akun berhasil dibuat! Silakan login dengan akun Anda.";
-                    } else {
-                        throw new Exception("Failed to insert user: " . $stmt->error);
-                    }
-                    $stmt->close();
-                }
+                $error = 'Registration failed. Please try again.';
             }
+            $stmt->close();
         }
-    } catch (Exception $e) {
-        error_log("Registration error: " . $e->getMessage());
-        $error = "Registration failed. Please try again. (Error logged)";
+        $check->close();
     }
 }
+
+$website_title = getWebsiteTitle();
 ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Register - <?php echo htmlspecialchars($website_title); ?></title>
-    <?php echo getFaviconHTML(); ?>
-    <?php echo getHreflangTags(); ?>
-    <meta name="description" content="Join our TOEFL ITP-style practice platform. Create your free account to access practice tests, detailed score reports, and practice certificates.">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <title>Create Account — <?php echo htmlspecialchars($website_title); ?></title>
+    <meta name="description" content="Create a free account to start your IELTS Academic test preparation with realistic practice tests and band score tracking.">
+    <?php if (function_exists('getFaviconHTML')) echo getFaviconHTML(); ?>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
-    <link href="includes/tg-theme.css" rel="stylesheet">
-    <?php include "includes/theme_loader.php"; ?>
+    <link href="includes/ielts-theme.css" rel="stylesheet">
+    <?php include 'includes/theme_loader.php'; ?>
     <style>
-        body {
-            background: linear-gradient(135deg, #0f172a 0%, #1e3a5f 50%, #1e40af 100%);
-            min-height: 100vh;
+        body { background: var(--bg-body); min-height: 100vh; }
+        .auth-wrapper { min-height: 100vh; display: flex; }
+        .auth-panel {
+            flex: 0 0 42%;
+            background: linear-gradient(135deg, var(--ielts-navy-dark) 0%, var(--ielts-navy) 50%, var(--ielts-primary) 100%);
             display: flex;
-            align-items: center;
+            flex-direction: column;
             justify-content: center;
+            padding: 3rem;
+            position: relative;
+            overflow: hidden;
+        }
+        .auth-panel::before {
+            content: '';
+            position: absolute;
+            top: -100px; right: -100px;
+            width: 400px; height: 400px;
+            background: radial-gradient(circle, rgba(212,168,67,0.12) 0%, transparent 70%);
+            border-radius: 50%;
+        }
+        .auth-panel-content { position: relative; z-index: 1; max-width: 380px; }
+        .auth-panel-content h2 { color: #fff; font-size: 1.8rem; font-weight: 800; margin-bottom: 1rem; }
+        .auth-panel-content p { color: rgba(255,255,255,0.7); font-size: 0.95rem; line-height: 1.7; margin-bottom: 2rem; }
+        .band-preview-mini {
+            background: rgba(255,255,255,0.08);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(255,255,255,0.12);
+            border-radius: var(--radius-xl);
             padding: 1.5rem;
         }
-        .register-card {
-            background: white;
-            border-radius: 20px;
-            padding: 2.5rem;
-            width: 100%;
-            max-width: 420px;
-            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
-            animation: slideUp 0.5s ease-out;
+        .band-preview-mini .title {
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: rgba(255,255,255,0.5);
+            margin-bottom: 1rem;
         }
-        @keyframes slideUp {
-            from { opacity: 0; transform: translateY(20px); }
-            to { opacity: 1; transform: translateY(0); }
+        .band-bars { display: flex; flex-direction: column; gap: 0.6rem; }
+        .band-bar-row {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
         }
-        .register-header {
-            text-align: center;
-            margin-bottom: 2rem;
+        .band-bar-label {
+            font-size: 0.78rem;
+            color: rgba(255,255,255,0.7);
+            width: 65px;
+            font-weight: 500;
         }
-        .logo-box {
-            width: 64px;
-            height: 64px;
-            background: #eff6ff;
-            color: var(--tg-blue);
-            border-radius: 16px;
+        .band-bar-track {
+            flex: 1;
+            height: 8px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        .band-bar-fill {
+            height: 100%;
+            border-radius: 4px;
+            transition: width 1s var(--ease-out);
+        }
+
+        .auth-form-panel {
+            flex: 1;
             display: flex;
             align-items: center;
             justify-content: center;
-            margin: 0 auto 1rem;
-            font-size: 1.75rem;
+            padding: 2rem;
         }
-        .form-group {
-            margin-bottom: 1.25rem;
-            position: relative;
+        .auth-form-box { width: 100%; max-width: 420px; }
+        .auth-form-box .brand {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-family: var(--font-display);
+            font-weight: 800;
+            font-size: 1.3rem;
+            color: var(--ielts-navy);
+            text-decoration: none;
+            margin-bottom: 2rem;
         }
-        .form-icon {
+        .auth-form-box .brand .accent { color: var(--ielts-primary); }
+        .auth-form-box h1 { font-size: 1.5rem; font-weight: 800; margin-bottom: 0.35rem; }
+        .auth-form-box .subtitle {
+            color: var(--gray-500);
+            font-size: 0.9rem;
+            margin-bottom: 1.5rem;
+        }
+        .form-label-custom {
+            font-weight: 600;
+            font-size: 0.82rem;
+            color: var(--gray-700);
+            margin-bottom: 0.3rem;
+        }
+        .input-icon-wrap { position: relative; }
+        .input-icon-wrap i:first-child {
             position: absolute;
-            left: 1rem;
+            left: 0.9rem;
             top: 50%;
             transform: translateY(-50%);
-            color: #9ca3af;
-            z-index: 10;
-            pointer-events: none;
-        }
-        .tg-form-control {
-            padding-left: 2.75rem;
-        }
-        .form-hint {
-            font-size: 0.75rem;
-            color: #94a3b8;
-            margin-top: 0.25rem;
-            padding-left: 0.25rem;
-        }
-        .password-strength {
-            margin-top: 0.35rem;
-            font-size: 0.75rem;
-        }
-        .strength-weak { color: #dc2626; }
-        .strength-medium { color: #d97706; }
-        .strength-strong { color: #16a34a; }
-        .register-footer {
-            margin-top: 1.5rem;
-            text-align: center;
-            font-size: 0.9rem;
-            color: #64748b;
-        }
-        .register-footer a {
-            color: var(--tg-blue);
-            text-decoration: none;
-            font-weight: 500;
-        }
-        .register-footer a:hover {
-            text-decoration: underline;
-        }
-        .terms-check {
-            display: flex;
-            align-items: flex-start;
-            gap: 0.5rem;
-            margin-bottom: 1.25rem;
+            color: var(--gray-400);
             font-size: 0.85rem;
-            color: #64748b;
         }
-        .terms-check input[type="checkbox"] {
-            margin-top: 3px;
-            accent-color: var(--tg-blue);
+        .input-icon-wrap .ielts-input { padding-left: 2.5rem; }
+        .password-toggle {
+            position: absolute;
+            right: 0.9rem;
+            top: 50%;
+            transform: translateY(-50%);
+            background: none;
+            border: none;
+            color: var(--gray-400);
+            cursor: pointer;
+            font-size: 0.85rem;
         }
-        .terms-check a {
-            color: var(--tg-blue);
-            text-decoration: none;
+        .form-row { display: flex; gap: 0.75rem; }
+        .form-row > div { flex: 1; }
+        .select-custom {
+            width: 100%;
+            padding: 0.65rem 1rem 0.65rem 2.5rem;
+            border: 2px solid var(--gray-200);
+            border-radius: var(--radius-md);
+            font-family: var(--font-primary);
+            font-size: 0.9rem;
+            color: var(--gray-800);
+            background: #fff;
+            transition: all 0.2s;
+            outline: none;
+            -webkit-appearance: none;
         }
-        .terms-check a:hover {
-            text-decoration: underline;
+        .select-custom:focus {
+            border-color: var(--ielts-primary);
+            box-shadow: 0 0 0 3px rgba(var(--ielts-primary-rgb), 0.1);
+        }
+
+        .password-strength {
+            height: 4px;
+            background: var(--gray-200);
+            border-radius: 2px;
+            margin-top: 0.4rem;
+            overflow: hidden;
+        }
+        .password-strength-bar {
+            height: 100%;
+            border-radius: 2px;
+            transition: width 0.3s, background 0.3s;
+            width: 0%;
+        }
+
+        @media (max-width: 768px) {
+            .auth-panel { display: none; }
+            .form-row { flex-direction: column; gap: 0; }
         }
     </style>
 </head>
-<body class="tg-body">
+<body>
+    <div class="auth-wrapper">
+        <!-- Left Panel -->
+        <div class="auth-panel">
+            <div class="auth-panel-content">
+                <h2>Start Your IELTS Preparation Journey</h2>
+                <p>Create a free account and begin practicing with realistic IELTS simulations. Track your progress toward your target band score.</p>
 
-    <div class="register-card">
-        <div class="register-header">
-            <div class="logo-box">
-                <?php if (!empty($website_logo) && file_exists($website_logo)): ?>
-                    <img src="<?php echo htmlspecialchars($website_logo); ?>" alt="Logo" style="width:40px;height:40px;object-fit:contain;">
-                <?php else: ?>
-                    <i class="fas fa-graduation-cap"></i>
-                <?php endif; ?>
+                <div class="band-preview-mini">
+                    <div class="title">Your Progress Dashboard Preview</div>
+                    <div class="band-bars">
+                        <div class="band-bar-row">
+                            <span class="band-bar-label">Listening</span>
+                            <div class="band-bar-track">
+                                <div class="band-bar-fill" style="width: 82%; background: var(--section-listening);"></div>
+                            </div>
+                            <span style="color:#fff;font-weight:700;font-size:0.85rem;width:30px;text-align:right;">7.5</span>
+                        </div>
+                        <div class="band-bar-row">
+                            <span class="band-bar-label">Reading</span>
+                            <div class="band-bar-track">
+                                <div class="band-bar-fill" style="width: 72%; background: var(--section-reading);"></div>
+                            </div>
+                            <span style="color:#fff;font-weight:700;font-size:0.85rem;width:30px;text-align:right;">6.5</span>
+                        </div>
+                        <div class="band-bar-row">
+                            <span class="band-bar-label">Writing</span>
+                            <div class="band-bar-track">
+                                <div class="band-bar-fill" style="width: 65%; background: var(--section-writing);"></div>
+                            </div>
+                            <span style="color:#fff;font-weight:700;font-size:0.85rem;width:30px;text-align:right;">6.0</span>
+                        </div>
+                        <div class="band-bar-row">
+                            <span class="band-bar-label">Speaking</span>
+                            <div class="band-bar-track">
+                                <div class="band-bar-fill" style="width: 78%; background: var(--section-speaking);"></div>
+                            </div>
+                            <span style="color:#fff;font-weight:700;font-size:0.85rem;width:30px;text-align:right;">7.0</span>
+                        </div>
+                    </div>
+                </div>
             </div>
-            <h2 style="font-size:1.5rem; font-weight:700; color:#1e293b; margin-bottom:0.5rem;">Create Account</h2>
-            <p style="color:#64748b; margin:0;">Join us and start your TOEFL preparation</p>
         </div>
 
-        <?php if (!empty($error)): ?>
-            <div class="tg-alert error" style="margin-bottom:1.5rem;">
-                <i class="fas fa-exclamation-circle"></i> <?php echo $error; ?>
-            </div>
-        <?php endif; ?>
+        <!-- Register Form -->
+        <div class="auth-form-panel">
+            <div class="auth-form-box">
+                <a href="index.php" class="brand">
+                    IELTS<span class="accent"> Practice</span>
+                </a>
 
-        <?php if (!empty($success)): ?>
-            <div class="tg-alert success" style="margin-bottom:1.5rem;">
-                <i class="fas fa-check-circle"></i> <?php echo $success; ?>
-                <p style="font-size:0.8rem; margin:0.5rem 0 0; opacity:0.8;">Redirecting to login...</p>
-            </div>
-        <?php endif; ?>
+                <h1>Create Your Account</h1>
+                <p class="subtitle">Start preparing for IELTS Academic — it's free</p>
 
-        <form action="register.php" method="POST" id="registerForm">
-            <div class="form-group">
-                <i class="fas fa-user form-icon"></i>
-                <input type="text" class="tg-form-control" name="full_name" id="full_name" placeholder="Nama Lengkap" required
-                    value="<?php echo htmlspecialchars($_POST['full_name'] ?? ''); ?>">
-            </div>
+                <?php if ($error): ?>
+                    <div class="ielts-alert error" style="margin-bottom: 1rem;">
+                        <i class="fas fa-circle-exclamation"></i>
+                        <?php echo htmlspecialchars($error); ?>
+                    </div>
+                <?php endif; ?>
 
-            <div class="form-group">
-                <i class="fas fa-envelope form-icon"></i>
-                <input type="email" class="tg-form-control" name="email" id="email" placeholder="Email" required
-                    value="<?php echo htmlspecialchars($_POST['email'] ?? ''); ?>">
-            </div>
+                <form method="POST" action="register.php" id="registerForm">
+                    <div class="mb-3">
+                        <label class="form-label-custom">Full Name</label>
+                        <div class="input-icon-wrap">
+                            <i class="fas fa-user"></i>
+                            <input type="text" name="full_name" class="ielts-input" placeholder="Your full name"
+                                   value="<?php echo htmlspecialchars($_POST['full_name'] ?? ''); ?>" required>
+                        </div>
+                    </div>
 
-            <div class="form-group">
-                <i class="fas fa-phone form-icon"></i>
-                <input type="tel" class="tg-form-control" name="phone" id="phone" placeholder="No. HP (opsional)"
-                    value="<?php echo htmlspecialchars($_POST['phone'] ?? ''); ?>">
-            </div>
+                    <div class="form-row">
+                        <div class="mb-3">
+                            <label class="form-label-custom">Username</label>
+                            <div class="input-icon-wrap">
+                                <i class="fas fa-at"></i>
+                                <input type="text" name="username" class="ielts-input" placeholder="Choose a username"
+                                       value="<?php echo htmlspecialchars($_POST['username'] ?? ''); ?>" required minlength="3">
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label-custom">Email</label>
+                            <div class="input-icon-wrap">
+                                <i class="fas fa-envelope"></i>
+                                <input type="email" name="email" class="ielts-input" placeholder="you@example.com"
+                                       value="<?php echo htmlspecialchars($_POST['email'] ?? ''); ?>" required>
+                            </div>
+                        </div>
+                    </div>
 
-            <div class="form-group">
-                <i class="fas fa-at form-icon"></i>
-                <input type="text" class="tg-form-control" name="username" id="username" placeholder="Username" required
-                    minlength="3" pattern="[a-zA-Z0-9_]+"
-                    value="<?php echo htmlspecialchars($_POST['username'] ?? ''); ?>">
-            </div>
-            <div class="form-group">
-                <i class="fas fa-lock form-icon"></i>
-                <input type="password" class="tg-form-control" name="password" id="password" placeholder="Password" required minlength="6">
-                <div id="passwordStrength" class="password-strength"></div>
-            </div>
+                    <div class="form-row">
+                        <div class="mb-3">
+                            <label class="form-label-custom">Password</label>
+                            <div class="input-icon-wrap">
+                                <i class="fas fa-lock"></i>
+                                <input type="password" name="password" class="ielts-input" id="passwordField"
+                                       placeholder="Min 6 characters" required minlength="6" oninput="checkStrength(this.value)">
+                                <button type="button" class="password-toggle" onclick="togglePassword('passwordField','pwIcon1')">
+                                    <i class="fas fa-eye" id="pwIcon1"></i>
+                                </button>
+                            </div>
+                            <div class="password-strength">
+                                <div class="password-strength-bar" id="strengthBar"></div>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label-custom">Confirm Password</label>
+                            <div class="input-icon-wrap">
+                                <i class="fas fa-lock"></i>
+                                <input type="password" name="confirm_password" class="ielts-input" id="confirmField"
+                                       placeholder="Repeat password" required minlength="6">
+                                <button type="button" class="password-toggle" onclick="togglePassword('confirmField','pwIcon2')">
+                                    <i class="fas fa-eye" id="pwIcon2"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
 
-            <div class="form-group">
-                <i class="fas fa-check form-icon"></i>
-                <input type="password" class="tg-form-control" name="confirm_password" id="confirm_password" placeholder="Konfirmasi Password" required minlength="6">
+                    <div class="mb-3">
+                        <label class="form-label-custom">Target Band Score <span style="color:var(--gray-400);font-weight:400;">(optional)</span></label>
+                        <div class="input-icon-wrap">
+                            <i class="fas fa-bullseye"></i>
+                            <select name="target_band" class="select-custom">
+                                <option value="">Select your target...</option>
+                                <option value="5.0">Band 5.0</option>
+                                <option value="5.5">Band 5.5</option>
+                                <option value="6.0">Band 6.0</option>
+                                <option value="6.5">Band 6.5 (Most common)</option>
+                                <option value="7.0">Band 7.0</option>
+                                <option value="7.5">Band 7.5</option>
+                                <option value="8.0">Band 8.0</option>
+                                <option value="8.5">Band 8.5+</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn-ielts-primary ielts-w-full" style="justify-content: center; padding: 0.8rem; font-size: 0.95rem; border-radius: var(--radius-md); margin-top: 0.5rem;">
+                        <i class="fas fa-rocket"></i> Create Account
+                    </button>
+                </form>
+
+                <div style="text-align:center;margin-top:1.25rem;">
+                    <p style="font-size: 0.9rem; color: var(--gray-600);">
+                        Already have an account?
+                        <a href="login.php" style="font-weight: 600;">Sign in</a>
+                    </p>
+                </div>
+
+                <div style="margin-top: 1.5rem; text-align: center;">
+                    <a href="index.php" style="font-size: 0.82rem; color: var(--gray-400);">
+                        <i class="fas fa-arrow-left"></i> Back to homepage
+                    </a>
+                </div>
             </div>
-
-            <div class="terms-check">
-                <input type="checkbox" id="terms" required>
-                <label for="terms">
-                    I agree to the <a href="#">Terms of Service</a> and <a href="#">Privacy Policy</a>
-                </label>
-            </div>
-
-            <button type="submit" class="btn-tg-primary tg-w-full" style="padding:0.75rem;">
-                <i class="fas fa-user-plus" style="margin-right:0.5rem;"></i> Create Account
-            </button>
-        </form>
-
-        <div class="register-footer">
-            <p style="margin-bottom:0.5rem;">Already have an account? <a href="login.php">Login</a></p>
-            <a href="index.php" style="color:#94a3b8; font-size:0.85rem;"><i class="fas fa-arrow-left" style="margin-right:0.25rem;"></i> Back to Home</a>
         </div>
     </div>
 
     <script>
-        // Password strength checker
-        document.getElementById('password').addEventListener('input', function() {
-            const password = this.value;
-            const strengthDiv = document.getElementById('passwordStrength');
-            let strength = 0;
-
-            if (password.length >= 6) strength++;
-            if (password.match(/[a-z]/)) strength++;
-            if (password.match(/[A-Z]/)) strength++;
-            if (password.match(/[0-9]/)) strength++;
-            if (password.match(/[^a-zA-Z0-9]/)) strength++;
-
-            if (password.length === 0) {
-                strengthDiv.innerHTML = '';
-            } else if (strength <= 1) {
-                strengthDiv.innerHTML = '<span class="strength-weak"><i class="fas fa-circle" style="font-size:0.5rem;margin-right:4px;"></i> Weak</span>';
-            } else if (strength <= 3) {
-                strengthDiv.innerHTML = '<span class="strength-medium"><i class="fas fa-circle" style="font-size:0.5rem;margin-right:4px;"></i> Medium</span>';
+        function togglePassword(fieldId, iconId) {
+            const field = document.getElementById(fieldId);
+            const icon = document.getElementById(iconId);
+            if (field.type === 'password') {
+                field.type = 'text';
+                icon.className = 'fas fa-eye-slash';
             } else {
-                strengthDiv.innerHTML = '<span class="strength-strong"><i class="fas fa-circle" style="font-size:0.5rem;margin-right:4px;"></i> Strong</span>';
-            }
-
-            validatePasswordMatch();
-        });
-
-        // Password match validation
-        function validatePasswordMatch() {
-            const password = document.getElementById('password').value;
-            const confirmPassword = document.getElementById('confirm_password').value;
-            const confirmField = document.getElementById('confirm_password');
-
-            if (confirmPassword && password !== confirmPassword) {
-                confirmField.style.borderColor = '#dc2626';
-            } else {
-                confirmField.style.borderColor = '';
+                field.type = 'password';
+                icon.className = 'fas fa-eye';
             }
         }
 
-        document.getElementById('confirm_password').addEventListener('input', validatePasswordMatch);
+        function checkStrength(pw) {
+            const bar = document.getElementById('strengthBar');
+            let strength = 0;
+            if (pw.length >= 6) strength++;
+            if (pw.length >= 10) strength++;
+            if (/[A-Z]/.test(pw)) strength++;
+            if (/[0-9]/.test(pw)) strength++;
+            if (/[^A-Za-z0-9]/.test(pw)) strength++;
 
-        // Form submit validation
-        document.getElementById('registerForm').addEventListener('submit', function(e) {
-            const password = document.getElementById('password').value;
-            const confirmPassword = document.getElementById('confirm_password').value;
-
-            if (password !== confirmPassword) {
-                e.preventDefault();
-                alert('Passwords do not match!');
-                return false;
-            }
-        });
-
-        // Redirect after successful registration
-        <?php if (!empty($success)): ?>
-            setTimeout(() => { window.location.href = 'login.php'; }, 3000);
-        <?php endif; ?>
+            const percent = Math.min(100, (strength / 5) * 100);
+            const colors = ['#DC2626', '#EF4444', '#F59E0B', '#22C55E', '#16A34A'];
+            bar.style.width = percent + '%';
+            bar.style.background = colors[strength - 1] || '#DC2626';
+        }
     </script>
 </body>
 </html>

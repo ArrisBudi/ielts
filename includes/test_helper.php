@@ -70,9 +70,10 @@ if (!function_exists('getTimerSettings')) {
     function getTimerSettings()
     {
         return [
-            'listening' => 35 * 60,  // 35 min for 50 questions (TOEFL ITP standard)
-            'structure' => 25 * 60,
-            'reading' => 55 * 60
+            'listening' => 30 * 60,  // 30 min for 40 questions (IELTS standard)
+            'reading' => 60 * 60,    // 60 min for 40 questions
+            'writing' => 60 * 60,    // 60 min for 2 tasks
+            'speaking' => 15 * 60    // ~14 min for 3 parts
         ];
     }
 }
@@ -924,199 +925,158 @@ if (!function_exists('getAudioById')) {
 }
 
 // Ensure calculate functions needed for result.php are here if not in result.php
-if (!function_exists('calculateListeningScore')) {
-    function calculateListeningScore($correct)
+// ===== IELTS BAND SCORE CONVERSION =====
+
+if (!function_exists('calculateListeningBand')) {
+    /**
+     * Convert raw listening score (out of 40) to IELTS Band
+     * Based on official IELTS Academic conversion table
+     */
+    function calculateListeningBand($correct)
     {
-        // Standard TOEFL ITP Conversion Table (Approx)
-        // 0-50 Correct -> 31-68 Scaled
-        $scores = [
-            0 => 24,
-            1 => 25,
-            2 => 26,
-            3 => 27,
-            4 => 28,
-            5 => 29,
-            6 => 30,
-            7 => 31,
-            8 => 32,
-            9 => 32,
-            10 => 33,
-            11 => 35,
-            12 => 37,
-            13 => 37,
-            14 => 38,
-            15 => 41,
-            16 => 41,
-            17 => 42,
-            18 => 43,
-            19 => 44,
-            20 => 45,
-            21 => 45,
-            22 => 46,
-            23 => 47,
-            24 => 47,
-            25 => 48,
-            26 => 48,
-            27 => 49,
-            28 => 49,
-            29 => 50,
-            30 => 51,
-            31 => 51,
-            32 => 52,
-            33 => 52,
-            34 => 53,
-            35 => 54,
-            36 => 54,
-            37 => 55,
-            38 => 56,
-            39 => 57,
-            40 => 57,
-            41 => 58,
-            42 => 59,
-            43 => 60,
-            44 => 61,
-            45 => 62,
-            46 => 63,
-            47 => 65,
-            48 => 66,
-            49 => 67,
-            50 => 68
-        ];
-        return $scores[$correct] ?? ($correct > 50 ? 68 : 24);
+        $correct = max(0, min(40, (int)$correct));
+        if ($correct >= 39) return 9.0;
+        if ($correct >= 37) return 8.5;
+        if ($correct >= 35) return 8.0;
+        if ($correct >= 33) return 7.5;
+        if ($correct >= 30) return 7.0;
+        if ($correct >= 27) return 6.5;
+        if ($correct >= 23) return 6.0;
+        if ($correct >= 19) return 5.5;
+        if ($correct >= 15) return 5.0;
+        if ($correct >= 13) return 4.5;
+        if ($correct >= 10) return 4.0;
+        if ($correct >= 6)  return 3.5;
+        if ($correct >= 4)  return 3.0;
+        if ($correct >= 2)  return 2.5;
+        if ($correct >= 1)  return 2.0;
+        return 0.0;
+    }
+}
+
+if (!function_exists('calculateReadingBand')) {
+    /**
+     * Convert raw reading score (out of 40) to IELTS Academic Band
+     */
+    function calculateReadingBand($correct)
+    {
+        $correct = max(0, min(40, (int)$correct));
+        if ($correct >= 39) return 9.0;
+        if ($correct >= 37) return 8.5;
+        if ($correct >= 35) return 8.0;
+        if ($correct >= 33) return 7.5;
+        if ($correct >= 30) return 7.0;
+        if ($correct >= 27) return 6.5;
+        if ($correct >= 23) return 6.0;
+        if ($correct >= 19) return 5.5;
+        if ($correct >= 15) return 5.0;
+        if ($correct >= 13) return 4.5;
+        if ($correct >= 10) return 4.0;
+        if ($correct >= 6)  return 3.5;
+        if ($correct >= 4)  return 3.0;
+        if ($correct >= 2)  return 2.5;
+        if ($correct >= 1)  return 2.0;
+        return 0.0;
+    }
+}
+
+if (!function_exists('calculateWritingBand')) {
+    /**
+     * Calculate Writing band from sub-criteria
+     * TA/TR, CC, LR, GRA — each 0-9, averaged and rounded to nearest 0.5
+     */
+    function calculateWritingBand($ta, $cc, $lr, $gra)
+    {
+        $avg = ($ta + $cc + $lr + $gra) / 4;
+        return roundToHalfBand($avg);
+    }
+}
+
+if (!function_exists('calculateSpeakingBand')) {
+    /**
+     * Calculate Speaking band from sub-criteria
+     * FC, LR, GRA, Pronunciation — each 0-9, averaged and rounded to nearest 0.5
+     */
+    function calculateSpeakingBand($fc, $lr, $gra, $pronunciation)
+    {
+        $avg = ($fc + $lr + $gra + $pronunciation) / 4;
+        return roundToHalfBand($avg);
+    }
+}
+
+if (!function_exists('calculateOverallBand')) {
+    /**
+     * Calculate overall IELTS band score
+     * Average of 4 section bands, rounded to nearest 0.5
+     */
+    function calculateOverallBand($listening, $reading, $writing, $speaking)
+    {
+        $avg = ($listening + $reading + $writing + $speaking) / 4;
+        return roundToHalfBand($avg);
+    }
+}
+
+if (!function_exists('roundToHalfBand')) {
+    /**
+     * Round a score to the nearest 0.5 band
+     * IELTS rounding: .25 rounds up to .5, .75 rounds up to next whole
+     */
+    function roundToHalfBand($score)
+    {
+        return round($score * 2) / 2;
+    }
+}
+
+// Legacy compatibility wrappers
+if (!function_exists('calculateListeningScore')) {
+    function calculateListeningScore($correct) {
+        return calculateListeningBand($correct);
     }
 }
 if (!function_exists('calculateStructureScore')) {
-    function calculateStructureScore($correct)
-    {
-        // 0-40 Correct -> 20-68 Scaled
-        $scores = [
-            0 => 20,
-            1 => 20,
-            2 => 21,
-            3 => 22,
-            4 => 23,
-            5 => 25,
-            6 => 26,
-            7 => 27,
-            8 => 29,
-            9 => 31,
-            10 => 33,
-            11 => 36,
-            12 => 38,
-            13 => 40,
-            14 => 41,
-            15 => 43,
-            16 => 44,
-            17 => 45,
-            18 => 46,
-            19 => 47,
-            20 => 48,
-            21 => 49,
-            22 => 50,
-            23 => 51,
-            24 => 52,
-            25 => 53,
-            26 => 54,
-            27 => 55,
-            28 => 56,
-            29 => 57,
-            30 => 58,
-            31 => 59,
-            32 => 60,
-            33 => 61,
-            34 => 63,
-            35 => 65,
-            36 => 66,
-            37 => 67,
-            38 => 68,
-            39 => 68,
-            40 => 68
-        ];
-        return $scores[$correct] ?? ($correct > 40 ? 68 : 20);
+    function calculateStructureScore($correct) {
+        // No Structure section in IELTS — return 0
+        return 0;
     }
 }
 if (!function_exists('calculateReadingScore')) {
-    function calculateReadingScore($correct)
-    {
-        // 0-50 Correct -> 21-67 Scaled
-        $scores = [
-            0 => 21,
-            1 => 22,
-            2 => 23,
-            3 => 23,
-            4 => 24,
-            5 => 25,
-            6 => 26,
-            7 => 27,
-            8 => 28,
-            9 => 28,
-            10 => 29,
-            11 => 30,
-            12 => 31,
-            13 => 32,
-            14 => 34,
-            15 => 35,
-            16 => 36,
-            17 => 37,
-            18 => 38,
-            19 => 39,
-            20 => 40,
-            21 => 41,
-            22 => 42,
-            23 => 43,
-            24 => 43,
-            25 => 44,
-            26 => 45,
-            27 => 46,
-            28 => 46,
-            29 => 47,
-            30 => 48,
-            31 => 48,
-            32 => 49,
-            33 => 50,
-            34 => 51,
-            35 => 52,
-            36 => 52,
-            37 => 53,
-            38 => 54,
-            39 => 54,
-            40 => 55,
-            41 => 56,
-            42 => 57,
-            43 => 58,
-            44 => 59,
-            45 => 60,
-            46 => 61,
-            47 => 63,
-            48 => 65,
-            49 => 66,
-            50 => 67
-        ];
-        return $scores[$correct] ?? ($correct > 50 ? 67 : 21);
+    function calculateReadingScore($correct) {
+        return calculateReadingBand($correct);
     }
 }
 if (!function_exists('calculateTotalScore')) {
     function calculateTotalScore($l, $s, $r)
     {
-        return round(($l + $s + $r) * 10 / 3);
+        // For backward compatibility: calculate from listening + reading bands
+        // Writing and Speaking default to 0 if not provided
+        $listening_band = is_numeric($l) && $l <= 9 ? $l : calculateListeningBand($l);
+        $reading_band = is_numeric($r) && $r <= 9 ? $r : calculateReadingBand($r);
+        return roundToHalfBand(($listening_band + $reading_band) / 2);
     }
 }
 if (!function_exists('getScoreLevel')) {
     function getScoreLevel($score)
     {
-        if ($score >= 600)
-            return ['Advanced', 'C1'];
-        if ($score >= 500)
-            return ['Intermediate', 'B2'];
-        if ($score >= 400)
-            return ['Basic', 'B1'];
-        return ['Novice', 'A2'];
+        // Handle both IELTS bands (0-9) and legacy TOEFL scores (200-677)
+        if ($score > 9) {
+            // Legacy TOEFL score — convert roughly
+            if ($score >= 600) return ['Expert', 'C2'];
+            if ($score >= 500) return ['Very Good', 'C1'];
+            if ($score >= 400) return ['Competent', 'B2'];
+            return ['Limited', 'B1'];
+        }
+        // IELTS Band Score
+        if ($score >= 8.5) return ['Expert', 'C2'];
+        if ($score >= 7.0) return ['Very Good', 'C1'];
+        if ($score >= 5.5) return ['Competent', 'B2'];
+        if ($score >= 4.0) return ['Limited', 'B1'];
+        return ['Extremely Limited', 'A2'];
     }
 }
 if (!function_exists('getWebsiteTitle')) {
     function getWebsiteTitle()
     {
-        return "TOEFL ITP";
+        return "IELTS Academic Practice";
     }
 }
 if (!function_exists('getWebsiteLogo')) {

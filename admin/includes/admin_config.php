@@ -17,19 +17,25 @@ function getAdminNavigation()
         'manage_listening.php' => [
             'icon' => 'fa-headphones',
             'title' => 'Listening',
-            'description' => 'Manage listening questions',
-            'group' => 'content'
-        ],
-        'manage_structure.php' => [
-            'icon' => 'fa-spell-check',
-            'title' => 'Structure',
-            'description' => 'Manage structure questions',
+            'description' => 'Manage IELTS listening questions (4 parts, 40 Qs)',
             'group' => 'content'
         ],
         'manage_reading.php' => [
             'icon' => 'fa-book-open',
             'title' => 'Reading',
-            'description' => 'Manage reading questions',
+            'description' => 'Manage IELTS reading passages and questions',
+            'group' => 'content'
+        ],
+        'manage_writing.php' => [
+            'icon' => 'fa-pen-nib',
+            'title' => 'Writing',
+            'description' => 'Manage IELTS writing prompts (Task 1 & 2)',
+            'group' => 'content'
+        ],
+        'manage_speaking.php' => [
+            'icon' => 'fa-microphone',
+            'title' => 'Speaking',
+            'description' => 'Manage IELTS speaking topics (3 parts)',
             'group' => 'content'
         ],
         'bulk_question_import.php' => [
