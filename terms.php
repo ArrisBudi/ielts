@@ -16,7 +16,7 @@ $is_user = isset($_SESSION['role']) && $_SESSION['role'] === 'student';
     <title>Ketentuan Layanan - <?php echo htmlspecialchars($website_title); ?></title>
     <?php echo getFaviconHTML(); ?>
     <?php echo getHreflangTags(); ?>
-    <meta name="description" content="Ketentuan Layanan <?php echo htmlspecialchars($website_title); ?> - Syarat dan ketentuan penggunaan platform simulasi TOEFL ITP.">
+    <meta name="description" content="Ketentuan Layanan <?php echo htmlspecialchars($website_title); ?> - Syarat dan ketentuan penggunaan platform simulasi IELTS Academic.">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
@@ -137,7 +137,7 @@ $is_user = isset($_SESSION['role']) && $_SESSION['role'] === 'student';
     <div class="tg-hero">
         <div class="hero-icon"><i class="fas fa-file-contract"></i></div>
         <h1>Ketentuan Layanan</h1>
-        <p>Syarat dan ketentuan penggunaan platform simulasi TOEFL ITP</p>
+        <p>Syarat dan ketentuan penggunaan platform simulasi IELTS Academic</p>
     </div>
 
     <!-- CONTENT -->
@@ -154,7 +154,7 @@ $is_user = isset($_SESSION['role']) && $_SESSION['role'] === 'student';
             <h2><span class="section-number">1</span> Definisi dan Ruang Lingkup</h2>
             <p>Ketentuan ini berlaku untuk seluruh fitur dan layanan yang tersedia di Platform, termasuk namun tidak terbatas pada:</p>
             <ul>
-                <li>Simulasi tes TOEFL ITP (Listening, Structure, Reading).</li>
+                <li>Simulasi tes IELTS Academic (Listening, Structure, Reading).</li>
                 <li>Predictive scoring dan analisis performa.</li>
                 <li>Paket latihan dan materi pembelajaran.</li>
                 <li>Free trial dan tes percobaan.</li>
@@ -201,18 +201,18 @@ $is_user = isset($_SESSION['role']) && $_SESSION['role'] === 'student';
                 <li>Anda memperoleh lisensi terbatas dan non-eksklusif untuk menggunakan konten secara pribadi.</li>
             </ul>
 
-            <h2><span class="section-number">6</span> Disclaimer TOEFL® dan ETS®</h2>
+            <h2><span class="section-number">6</span> Disclaimer IELTS® dan ETS®</h2>
             <div class="policy-highlight">
-                <i class="fas fa-info-circle me-1"></i> <strong>TOEFL®</strong> adalah merek dagang terdaftar milik ETS (Educational Testing Service). Platform ini <strong>tidak berafiliasi, tidak disetujui, dan tidak diedarkan oleh ETS</strong>. Semua soal simulasi adalah konten orisinal untuk tujuan latihan dan tidak merepresentasikan konten tes ETS yang sebenarnya.
+                <i class="fas fa-info-circle me-1"></i> <strong>IELTS®</strong> adalah merek dagang terdaftar milik ETS (Educational Testing Service). Platform ini <strong>tidak berafiliasi, tidak disetujui, dan tidak diedarkan oleh ETS</strong>. Semua soal simulasi adalah konten orisinal untuk tujuan latihan dan tidak merepresentasikan konten tes ETS yang sebenarnya.
             </div>
-            <p>Skor yang ditampilkan merupakan <strong>predictive score</strong> berdasarkan simulasi dan bukan skor resmi TOEFL ITP dari ETS. Skor ini dimaksudkan sebagai alat bantu evaluasi untuk memantau progres belajar Anda.</p>
+            <p>Skor yang ditampilkan merupakan <strong>predictive score</strong> berdasarkan simulasi dan bukan skor resmi IELTS Academic dari ETS. Skor ini dimaksudkan sebagai alat bantu evaluasi untuk memantau progres belajar Anda.</p>
 
             <h2><span class="section-number">7</span> Batasan Tanggung Jawab</h2>
             <p>Dengan menggunakan Platform, Anda memahami dan menyetujui bahwa:</p>
             <ul>
                 <li>Platform disediakan "as is" tanpa jaminan apapun secara tersurat maupun tersirat.</li>
                 <li>Kami tidak bertanggung jawab atas kerugian tidak langsung yang timbul dari penggunaan layanan.</li>
-                <li>Kami tidak menjamin bahwa predictive score akan sesuai dengan skor tes TOEFL ITP resmi.</li>
+                <li>Kami tidak menjamin bahwa predictive score akan sesuai dengan skor tes IELTS Academic resmi.</li>
                 <li>Gangguan teknis atau maintenance berkala dapat terjadi dan kami akan berupaya menminimalkan dampaknya.</li>
             </ul>
 
@@ -231,7 +231,7 @@ $is_user = isset($_SESSION['role']) && $_SESSION['role'] === 'student';
             <p>Jika Anda memiliki pertanyaan mengenai Ketentuan Layanan ini, silakan hubungi kami:</p>
             <ul>
                 <li><strong>Halaman Kontak:</strong> <a href="contact.php" style="color:var(--tg-blue);text-decoration:none;font-weight:500;">Contact Support</a></li>
-                <li><strong>Email:</strong> <a href="mailto:support@toefl-itp.com" style="color:var(--tg-blue);text-decoration:none;font-weight:500;">support@toefl-itp.com</a></li>
+                <li><strong>Email:</strong> <a href="mailto:support@IELTS-itp.com" style="color:var(--tg-blue);text-decoration:none;font-weight:500;">support@IELTS-itp.com</a></li>
             </ul>
 
             <p style="margin-top:2rem;padding-top:1.5rem;border-top:1px solid var(--tg-border);font-size:0.85rem;color:#9ca3af;">
@@ -253,7 +253,7 @@ $is_user = isset($_SESSION['role']) && $_SESSION['role'] === 'student';
             <div class="tg-footer-col">
                 <h6>Practice</h6>
                 <a href="<?php echo $is_logged_in ? 'user/test.php?section=listening' : 'login.php'; ?>">Listening</a>
-                <a href="<?php echo $is_logged_in ? 'user/test.php?section=structure' : 'login.php'; ?>">Structure</a>
+                <a href="<?php echo $is_logged_in ? 'user/test.php?section=writing' : 'login.php'; ?>">Writing</a>
                 <a href="<?php echo $is_logged_in ? 'user/test.php?section=reading' : 'login.php'; ?>">Reading</a>
             </div>
             <div class="tg-footer-col">

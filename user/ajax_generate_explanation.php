@@ -69,7 +69,7 @@ try {
         exit();
     }
 
-    $prompt = "You are a TOEFL ITP expert tutor. Explain why the correct answer is correct for this question. Be concise (2-3 sentences max). Use simple English.\n\n";
+    $prompt = "You are a IELTS Academic expert tutor. Explain why the correct answer is correct for this question. Be concise (2-3 sentences max). Use simple English.\n\n";
     $prompt .= "Section: " . ucfirst($section) . "\n";
     $prompt .= "Question: " . $question['pertanyaan'] . "\n";
     $prompt .= "A) " . $question['opsi_a'] . "\n";

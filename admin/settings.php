@@ -211,7 +211,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 }
 
 // Get current settings
-$current_title = getSetting('website_title', 'TOEFL ITP System');
+$current_title = getSetting('website_title', 'IELTS Academic System');
 $current_logo = getSetting('website_logo');
 $current_favicon = getSetting('website_favicon');
 

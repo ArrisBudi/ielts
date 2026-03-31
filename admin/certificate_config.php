@@ -47,9 +47,9 @@ while ($row = $result->fetch_assoc()) {
 // Default values if not set
 $defaults = [
     'cert_title' => 'Certificate of Achievement',
-    'cert_subtitle' => 'Test of English as a Foreign Language<br><strong>Institutional Testing Program (TOEFL ITP)</strong>',
-    'cert_body' => 'This is to certify that<br><br><div class="student-name">{name}</div><br><br>has successfully completed the TOEFL Institutional Testing Program<br>and demonstrated English language proficiency at the<br><br><div class="level-badge"><i class="fas fa-award me-2"></i>{level} Level</div>',
-    'cert_signature_name' => 'TOEFL ITP Administrator',
+    'cert_subtitle' => 'Test of English as a Foreign Language<br><strong>Institutional Testing Program (IELTS Academic)</strong>',
+    'cert_body' => 'This is to certify that<br><br><div class="student-name">{name}</div><br><br>has successfully completed the IELTS Institutional Testing Program<br>and demonstrated English language proficiency at the<br><br><div class="level-badge"><i class="fas fa-award me-2"></i>{level} Level</div>',
+    'cert_signature_name' => 'IELTS Academic Administrator',
     'cert_signature_title' => 'Digital Certificate',
     'cert_primary_color' => '#2859bd',
     'cert_secondary_color' => '#4a7be0'

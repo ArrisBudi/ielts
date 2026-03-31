@@ -39,7 +39,7 @@ if (!$api_key || !$llm) {
 }
 
 // Create system prompt for reading passage generation
-$system_prompt = "You are an expert English teacher creating TOEFL reading passages. 
+$system_prompt = "You are an expert English teacher creating IELTS reading passages. 
 
 Create a reading passage about the given topic. Respond with ONLY this format:
 
@@ -195,7 +195,7 @@ function callOpenRouter($api_key, $model, $system_prompt, $user_prompt) {
         'Content-Type: application/json',
         'Authorization: Bearer ' . $api_key,
         'HTTP-Referer: ' . $_SERVER['HTTP_HOST'],
-        'X-Title: TOEFL Reading Generator'
+        'X-Title: IELTS Reading Generator'
     ];
     
     return makeCurlRequest($url, $data, $headers);

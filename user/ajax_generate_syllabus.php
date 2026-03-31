@@ -130,7 +130,7 @@ if (!$api_key || !$model) {
 }
 
 // 4. Construct Prompt
-$system_prompt = "You are an expert TOEFL tutor. Create a personalized 4-week study syllabus (total $meeting_hours hours) based on the student's test scores and specific weaknesses.
+$system_prompt = "You are an expert IELTS tutor. Create a personalized 4-week study syllabus (total $meeting_hours hours) based on the student's test scores and specific weaknesses.
 Respond ONLY with valid JSON. Do not include markdown formatting (like ```json).
 JSON Structure:
 {

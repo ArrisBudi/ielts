@@ -191,7 +191,7 @@ class TripayHelper
             'customer_phone' => $params['customer_phone'] ?? '',
             'order_items' => $params['order_items'] ?? [
                 [
-                    'name' => $params['item_name'] ?? 'TOEFL ITP Package',
+                    'name' => $params['item_name'] ?? 'IELTS Academic Package',
                     'price' => $amount,
                     'quantity' => 1,
                 ]
@@ -248,7 +248,7 @@ class TripayHelper
      */
     public static function generateMerchantRef()
     {
-        return 'ITP-' . date('Ymd') . '-' . strtoupper(substr(md5(uniqid(mt_rand(), true)), 0, 8));
+        return 'IELTS-' . date('Ymd') . '-' . strtoupper(substr(md5(uniqid(mt_rand(), true)), 0, 8));
     }
 
     /**

@@ -31,7 +31,7 @@ try {
         // Create admin account
         $username = 'admin';
         $password = password_hash('admin123', PASSWORD_DEFAULT);
-        $email = 'admin@toefl.local';
+        $email = 'admin@IELTS.local';
         $full_name = 'Administrator';
         $role = 'admin';
 
@@ -43,7 +43,7 @@ try {
             echo "<h3>✅ Admin Account Created!</h3>";
             echo "<strong>Username:</strong> admin<br>";
             echo "<strong>Password:</strong> admin123<br>";
-            echo "<strong>Email:</strong> admin@toefl.local<br>";
+            echo "<strong>Email:</strong> admin@IELTS.local<br>";
             echo "<br><a href='login.php' style='color: #155724;'>→ Go to Login Page</a>";
             echo "</div>";
         } else {

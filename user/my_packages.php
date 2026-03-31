@@ -198,7 +198,7 @@ try {
                     <i class="fas fa-box-open"></i>
                 </div>
                 <p style="font-size:0.88rem;font-weight:600;color:#334155;margin:0 0 0.25rem;">Belum Ada Paket</p>
-                <p style="font-size:0.75rem; color:#64748b; margin:0 0 1rem;">Mulai perjalanan TOEFL kamu dengan membeli paket simulasi.</p>
+                <p style="font-size:0.75rem; color:#64748b; margin:0 0 1rem;">Mulai perjalanan IELTS kamu dengan membeli paket simulasi.</p>
                 <a href="packages.php" style="display:inline-block;font-size:0.78rem;font-weight:700;padding:0.45rem 1.25rem;border-radius:8px;background:linear-gradient(135deg,#2563eb,#1d4ed8);color:#fff;text-decoration:none;"><i class="fas fa-shopping-cart me-1"></i>Lihat Paket</a>
             </div>
         <?php else: ?>

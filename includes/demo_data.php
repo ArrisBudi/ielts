@@ -8,7 +8,7 @@ function getDemoTestData($user_id, $test_session)
     $structure_correct = 28;
     $reading_correct = 42;
 
-    // Calculate TOEFL scores using standard formula
+    // Calculate IELTS scores using standard formula
     $listening_score = round(31 + (($listening_correct / 48) * 37));
     $structure_score = round(31 + (($structure_correct / 40) * 37));
     $reading_score = round(31 + (($reading_correct / 50) * 37));
@@ -41,7 +41,7 @@ function getScoreLevel($score)
     return ['Weak', 'danger', 'Elementary proficiency'];
 }
 
-// TOEFL PBT Scoring Functions
+// IELTS PBT Scoring Functions
 // Each section is scored from 31-68 based on correct answers
 
 function calculateListeningScore($correct_answers)

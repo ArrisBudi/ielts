@@ -143,7 +143,7 @@ try {
     <div class="pkg-hero">
         <div style="max-width:var(--tg-max-w); margin:0 auto; padding:0 1.5rem;">
             <h1>Pilih Paket Simulasi Anda</h1>
-            <p>Latihan soal TOEFL ITP dengan skor prediktif, analisis kelemahan, dan rekomendasi belajar berbasis AI.</p>
+            <p>Latihan soal IELTS Academic dengan skor prediktif, analisis kelemahan, dan rekomendasi belajar berbasis AI.</p>
             <div class="trust-pills">
                 <div class="trust-pill"><i class="fas fa-shield-alt"></i> Soal Terverifikasi</div>
                 <div class="trust-pill"><i class="fas fa-chart-line"></i> Skor Real-time</div>

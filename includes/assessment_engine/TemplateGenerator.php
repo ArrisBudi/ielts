@@ -2,7 +2,7 @@
 /**
  * TemplateGenerator - Methodology A: Template-Based Question Generation
  * 
- * Generates questions from predefined TOEFL ITP-compliant templates
+ * Generates questions from predefined IELTS Academic-compliant templates
  * with variable slots for placeholders
  */
 

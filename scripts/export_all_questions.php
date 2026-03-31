@@ -40,7 +40,7 @@ header('Content-Type: text/html; charset=utf-8');
 
 <body>
 
-    <h1>TOEFL Questions Database Export</h1>
+    <h1>IELTS Questions Database Export</h1>
 
     <!-- LISTENING SECTION -->
     <div class="section">

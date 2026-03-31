@@ -1,5 +1,5 @@
 <?php
-// AI Helper Functions for TOEFL Question Paraphrasing
+// AI Helper Functions for IELTS Question Paraphrasing
 
 /**
  * Get active AI provider configuration from site_settings
@@ -204,8 +204,8 @@ function callOpenRouterAPI($prompt, $api_key, $model, $max_tokens)
 
     // OpenRouter uses custom headers
     $response = makeHttpRequestWithHeaders($url, $api_key, $data, [
-        'HTTP-Referer' => 'https://toefl-itp.app',
-        'X-Title' => 'TOEFL ITP Question Generator'
+        'HTTP-Referer' => 'https://IELTS-itp.app',
+        'X-Title' => 'IELTS Academic Question Generator'
     ]);
 
     if (isset($response['choices'][0]['message']['content'])) {
@@ -305,7 +305,7 @@ function makeHttpRequest($url, $api_key, $data, $use_auth_header = true)
 }
 
 /**
- * Paraphrase a single TOEFL question
+ * Paraphrase a single IELTS question
  */
 function paraphraseQuestion($question_data, $variations = 2, $difficulty = 'same')
 {
@@ -343,7 +343,7 @@ function paraphraseQuestion($question_data, $variations = 2, $difficulty = 'same
 function buildParaphrasePrompt($q, $variations, $difficulty_instruction)
 {
     $prompt = <<<PROMPT
-You are a TOEFL question generator expert. Your task is to paraphrase the following TOEFL question while maintaining its educational value and correctness.
+You are a IELTS question generator expert. Your task is to paraphrase the following IELTS question while maintaining its educational value and correctness.
 
 Original Question:
 {$q['question']}
@@ -361,7 +361,7 @@ Requirements:
 2. {$difficulty_instruction}
 3. Keep the same correct answer logic
 4. Use similar academic vocabulary
-5. Maintain professional TOEFL style
+5. Maintain professional IELTS style
 6. Ensure all options remain plausible
 
 Return ONLY a JSON array in this exact format:

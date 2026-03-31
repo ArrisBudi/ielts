@@ -47,7 +47,7 @@ if (empty($api_key) || empty($model)) {
     exit;
 }
 
-$system_prompt = "You are an expert TOEFL listening test question creator. Based on the provided transcript, generate $num_questions multiple-choice questions. Each question must have 4 options (A, B, C, D) and a single correct answer.\n\n$additional_prompt\n\nRespond with a single valid JSON object. The object must have a single key named \"soal\" which contains an array of the question objects. Do not include any text outside of the JSON object. The format for each question object must be: {\"pertanyaan\": \"The question text...\", \"opsi_a\": \"Option A text...\", \"opsi_b\": \"Option B text...\", \"opsi_c\": \"Option C text...\", \"opsi_d\": \"Option D text...\", \"jawaban_benar\": \"A\"}";
+$system_prompt = "You are an expert IELTS listening test question creator. Based on the provided transcript, generate $num_questions multiple-choice questions. Each question must have 4 options (A, B, C, D) and a single correct answer.\n\n$additional_prompt\n\nRespond with a single valid JSON object. The object must have a single key named \"soal\" which contains an array of the question objects. Do not include any text outside of the JSON object. The format for each question object must be: {\"pertanyaan\": \"The question text...\", \"opsi_a\": \"Option A text...\", \"opsi_b\": \"Option B text...\", \"opsi_c\": \"Option C text...\", \"opsi_d\": \"Option D text...\", \"jawaban_benar\": \"A\"}";
 
 $user_prompt = "Transcript:\n$transcript";
 
@@ -124,7 +124,7 @@ function makeCurlRequest($url, $data, $headers, $provider = 'openai', $retries =
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_TIMEOUT => 120,
             CURLOPT_SSL_VERIFYPEER => false,
-            CURLOPT_USERAGENT => 'TOEFL-App/1.0',
+            CURLOPT_USERAGENT => 'IELTS-App/1.0',
             CURLOPT_FOLLOWLOCATION => true,
         ]);
 
@@ -264,7 +264,7 @@ function callOpenRouter($api_key, $model, $system_prompt, $user_prompt) {
         'Content-Type: application/json',
         'Authorization: Bearer ' . $api_key,
         'HTTP-Referer: ' . ($_SERVER['HTTP_HOST'] ?? 'localhost'),
-        'X-Title: TOEFL Generator'
+        'X-Title: IELTS Generator'
     ];
     return makeCurlRequest($url, $data, $headers);
 }

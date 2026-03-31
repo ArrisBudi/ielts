@@ -1,10 +1,10 @@
 <?php
 // includes/skill_taxonomy.php
-// Standard Micro-Skills Taxonomy for TOEFL ITP
+// Standard Micro-Skills Taxonomy for IELTS Academic
 
 /**
  * Listening Section Micro-Skills
- * Based on TOEFL ITP official skill categories
+ * Based on IELTS Academic official skill categories
  */
 function getListeningSkillTaxonomy()
 {
@@ -50,7 +50,7 @@ function getListeningSkillTaxonomy()
 
 /**
  * Reading Section Micro-Skills
- * Based on TOEFL ITP official skill categories
+ * Based on IELTS Academic official skill categories
  */
 function getReadingSkillTaxonomy()
 {

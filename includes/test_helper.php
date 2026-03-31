@@ -824,9 +824,9 @@ if (!function_exists('calculateTotalScore')) {
 if (!function_exists('getScoreLevel')) {
     function getScoreLevel($score)
     {
-        // Handle both IELTS bands (0-9) and legacy TOEFL scores (200-677)
+        // Handle both IELTS bands (0-9) and legacy IELTS scores (200-677)
         if ($score > 9) {
-            // Legacy TOEFL score — convert roughly
+            // Legacy IELTS score — convert roughly
             if ($score >= 600) return ['Expert', 'C2'];
             if ($score >= 500) return ['Very Good', 'C1'];
             if ($score >= 400) return ['Competent', 'B2'];

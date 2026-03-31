@@ -1,12 +1,12 @@
 <?php
 /**
  * Quick Question Creator - Admin Tool
- * Fast interface for creating TOEFL-compliant questions
+ * Fast interface for creating IELTS-compliant questions
  */
 
 session_start();
 require_once '../includes/config.php';
-require_once '../includes/toefl_question_templates.php';
+require_once '../includes/IELTS_question_templates.php';
 
 if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'admin') {
     header("Location: ../login.php");
@@ -20,7 +20,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['create_question'])) {
     if ($section == 'listening') {
         $stmt = $conn->prepare("
             INSERT INTO soal_listening 
-            (id_audio, pertanyaan, opsi_a, opsi_b, opsi_c, opsi_d, jawaban_benar, difficulty, question_type, toefl_compliant)
+            (id_audio, pertanyaan, opsi_a, opsi_b, opsi_c, opsi_d, jawaban_benar, difficulty, question_type, IELTS_compliant)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
         ");
         $stmt->bind_param(
@@ -128,7 +128,7 @@ $audio_files = $conn->query("SELECT id_audio, judul, part_type FROM audio_listen
                         <div class="list-group list-group-flush">
                             <h6 class="list-group-item bg-light"><strong>Part A Templates</strong></h6>
                             <?php
-                            $part_a_templates = TOEFLQuestionTemplates::$listening_part_a_questions;
+                            $part_a_templates = IELTSQuestionTemplates::$listening_part_a_questions;
                             foreach (array_slice($part_a_templates, 0, 8) as $template):
                                 ?>
                                 <a href="#" class="list-group-item list-group-item-action template-selector"
@@ -142,7 +142,7 @@ $audio_files = $conn->query("SELECT id_audio, judul, part_type FROM audio_listen
 
                 <div class="card mt-3">
                     <div class="card-header bg-success text-white">
-                        <h6 class="mb-0"><i class="fas fa-check"></i> TOEFL Compliance</h6>
+                        <h6 class="mb-0"><i class="fas fa-check"></i> IELTS Compliance</h6>
                     </div>
                     <div class="card-body">
                         <small>
@@ -190,7 +190,7 @@ $audio_files = $conn->query("SELECT id_audio, judul, part_type FROM audio_listen
                                         class="text-danger">*</span></label>
                                 <input type="text" name="question" id="question" class="form-control"
                                     placeholder="What does the woman mean?" required>
-                                <small class="text-muted">Use TOEFL templates (click from sidebar)</small>
+                                <small class="text-muted">Use IELTS templates (click from sidebar)</small>
                             </div>
 
                             <!-- Answer Options -->
@@ -263,7 +263,7 @@ $audio_files = $conn->query("SELECT id_audio, judul, part_type FROM audio_listen
 
                             <!-- Preview -->
                             <div class="preview-box" id="preview">
-                                <h6><i class="fas fa-eye"></i> Preview (TOEFL Format)</h6>
+                                <h6><i class="fas fa-eye"></i> Preview (IELTS Format)</h6>
                                 <div id="previewContent">
                                     <p><em>Fill in the form to see preview...</em></p>
                                 </div>

@@ -13,7 +13,7 @@ echo "<h1>Seeding Question Tags...</h1>";
 // ==========================================
 // 1. LISTENING TAGS
 // ==========================================
-// Standard TOEFL ITP Pattern:
+// Standard IELTS Academic Pattern:
 // Part A (1-30): Short Dialogues
 // - Types: Detailed Meaning, Inference, Idioms, Suggestions, Negative Expressions
 // Part B (31-38): Long Conversations

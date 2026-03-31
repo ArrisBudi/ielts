@@ -133,7 +133,7 @@ $instructions = !empty($payment['instructions']) ? json_decode($payment['instruc
                 </div>
             </div>
             <a href="test.php?section=listening&start=1&type=exam&package=<?php echo urlencode($payment['package_id']); ?>" class="btn btn-primary w-100 py-3 fw-bold">
-                <i class="fas fa-play me-2"></i>Mulai Simulasi TOEFL ITP
+                <i class="fas fa-play me-2"></i>Mulai simulasi IELTS Academic
             </a>
 
         <?php elseif ($isExpired || $payment['status'] === 'EXPIRED'): ?>

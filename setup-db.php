@@ -75,7 +75,7 @@ $create_queries = [
         `jawaban_benar` CHAR(1),
         `difficulty` ENUM('easy', 'medium', 'hard') DEFAULT 'medium',
         `question_type` VARCHAR(50),
-        `toefl_compliant` TINYINT(1) DEFAULT 1,
+        `IELTS_compliant` TINYINT(1) DEFAULT 1,
         FOREIGN KEY (`id_audio`) REFERENCES `audio_listening`(`id_audio`) ON DELETE CASCADE
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
 
@@ -217,7 +217,7 @@ $admin_pass = password_hash('password', PASSWORD_DEFAULT);
 $user_pass = password_hash('password', PASSWORD_DEFAULT);
 
 $conn->query("INSERT INTO users (username, password, full_name, email, role) VALUES 
-    ('admin', '$admin_pass', 'Administrator', 'admin@toefl.com', 'admin'),
+    ('admin', '$admin_pass', 'Administrator', 'admin@IELTS.com', 'admin'),
     ('testuser', '$user_pass', 'Test User', 'test@example.com', 'student')
 ");
 
@@ -225,7 +225,7 @@ echo "<p style='color: green;'>✅ Default users created</p>";
 
 // Insert site settings
 $conn->query("INSERT INTO site_settings (setting_key, setting_value) VALUES 
-    ('website_title', 'TOEFL ITP Practice Test'),
+    ('website_title', 'IELTS Academic Practice Test'),
     ('website_logo', '')
 ");
 

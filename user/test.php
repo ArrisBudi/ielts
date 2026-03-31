@@ -1353,7 +1353,7 @@ $total_questions = getTotalQuestions($_SESSION['test_session'], $section);
             </div>
 
             <?php
-            // Section Directions — TOEFL ITP style
+            // Section Directions — IELTS Academic style
             $structSubType = $question['sub_type'] ?? 'structure';
             $directions_collapsed = ($question_num > 1) ? 'collapsed' : '';
             ?>

@@ -105,7 +105,7 @@ function parseQuestionsWithAI($text)
     if (empty($api_key) || empty($model))
         throw new Exception('API key or model not configured.');
 
-    $system_prompt = "You are a specialized data parser. Your task is to extract TOEFL-style multiple choice questions from unstructured text.
+    $system_prompt = "You are a specialized data parser. Your task is to extract IELTS-style multiple choice questions from unstructured text.
     
     Output Format: JSON Array with objects having keys: 'question', 'option_a', 'option_b', 'option_c', 'option_d', 'correct_answer'.
     

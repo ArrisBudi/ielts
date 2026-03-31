@@ -108,8 +108,8 @@ try {
     <title><?php echo htmlspecialchars($website_title); ?> - Free Trial</title>
     <?php echo getFaviconHTML(); ?>
     <meta name="description"
-        content="Try our TOEFL ITP practice test for free. Experience all three sections: Listening, Structure, and Reading Comprehension.">
-    <meta name="keywords" content="TOEFL trial, free practice test, TOEFL sample questions, English test trial">
+        content="Try our IELTS Academic practice test for free. Experience all three sections: Listening, Structure, and Reading Comprehension.">
+    <meta name="keywords" content="IELTS trial, free practice test, IELTS sample questions, English test trial">
 
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
@@ -267,8 +267,8 @@ try {
     <div class="tg-hero">
         <div style="max-width:var(--tg-max-w); margin:0 auto; padding:0 1.5rem;">
             <div class="hero-icon"><i class="fas fa-flask"></i></div>
-            <h1>Try TOEFL ITP for Free!</h1>
-            <p>Experience our comprehensive TOEFL Institutional Testing Program platform with sample questions from all three sections.</p>
+            <h1>Try IELTS Academic for Free!</h1>
+            <p>Experience our comprehensive IELTS Institutional Testing Program platform with sample questions from all three sections.</p>
             <div style="margin-top:1.5rem; display:flex; gap:0.75rem; justify-content:center; flex-wrap:wrap;">
                 <a href="#trial-sections" class="btn-tg-primary btn-tg-lg" style="background:rgba(255,255,255,0.15); border:1.5px solid rgba(255,255,255,0.3);">
                     <i class="fas fa-play" style="margin-right:0.4rem"></i> Start Free Trial
@@ -296,7 +296,7 @@ try {
                     <span class="icon"><i class="fas fa-flask"></i></span>
                     What's Included in This Trial
                 </div>
-                <p class="tg-text-muted tg-text-sm">Get a taste of our complete TOEFL ITP preparation system</p>
+                <p class="tg-text-muted tg-text-sm">Get a taste of our complete IELTS Academic preparation system</p>
             </div>
 
             <div class="trial-feature-grid">
@@ -571,7 +571,7 @@ try {
             navbar.classList.toggle('scrolled', window.scrollY > 30);
         });
 
-        // ===== TOEFL ITP CONVERSION TABLES (from test_helper.php) =====
+        // ===== IELTS Academic CONVERSION TABLES (from test_helper.php) =====
         const listeningTable = {0:24,1:25,2:26,3:27,4:28,5:29,6:30,7:32,8:34,9:35,10:37,11:38,12:39,13:41,14:42,15:43,16:44,17:45,18:46,19:47,20:48,21:49,22:49,23:50,24:51,25:52,26:52,27:53,28:54,29:54,30:55,31:56,32:57,33:57,34:58,35:59,36:60,37:61,38:62,39:63,40:63,41:64,42:65,43:66,44:66,45:67,46:67,47:68,48:68,49:68,50:68};
         const structureTable = {0:20,1:21,2:22,3:23,4:25,5:26,6:27,7:29,8:31,9:33,10:35,11:37,12:38,13:40,14:41,15:42,16:43,17:44,18:45,19:46,20:47,21:48,22:49,23:50,24:51,25:52,26:53,27:54,28:55,29:56,30:57,31:58,32:59,33:60,34:61,35:63,36:65,37:67,38:68,39:68,40:68};
         const readingTable  = {0:21,1:22,2:23,3:23,4:24,5:25,6:26,7:27,8:28,9:28,10:29,11:30,12:31,13:32,14:34,15:35,16:36,17:37,18:38,19:39,20:40,21:41,22:42,23:43,24:43,25:44,26:45,27:46,28:46,29:47,30:48,31:48,32:49,33:50,34:51,35:52,36:52,37:53,38:54,39:54,40:55,41:56,42:57,43:58,44:59,45:60,46:61,47:63,48:64,49:66,50:67};
@@ -701,7 +701,7 @@ try {
             // Close quiz modal
             bootstrap.Modal.getInstance(document.getElementById('sampleModal')).hide();
 
-            // Calculate TOEFL scores using official conversion tables
+            // Calculate IELTS scores using official conversion tables
             // Scale up from sample (3 questions) to full test proportionally
             const lScale = Math.round((listeningCorrect / Math.max(listeningTotal, 1)) * 50);
             const sScale = Math.round((structureCorrect / Math.max(structureTotal, 1)) * 40);
@@ -743,7 +743,7 @@ try {
                     <h5 style="color:#fff; margin-bottom:0.5rem;"><i class="fas fa-info-circle" style="margin-right:0.4rem;"></i> Note</h5>
                     <p style="opacity:0.9; margin:0; font-size:0.9rem;">
                         This is a <strong>predictive estimate</strong> based on ${totalAnswered} sample questions only. 
-                        The actual TOEFL ITP exam has <strong>140 questions</strong> (50 Listening + 40 Structure + 50 Reading). 
+                        The actual IELTS Academic exam has <strong>140 questions</strong> (50 Listening + 40 Structure + 50 Reading). 
                         Take the full simulation for an accurate score.
                     </p>
                 </div>
@@ -812,7 +812,7 @@ try {
             let recs = [];
 
             if (totalScore < 350) {
-                recs.push({ icon: 'book', text: '<strong>Foundation Building:</strong> Focus on basic English vocabulary and grammar fundamentals before tackling TOEFL-specific preparation.' });
+                recs.push({ icon: 'book', text: '<strong>Foundation Building:</strong> Focus on basic English vocabulary and grammar fundamentals before tackling IELTS-specific preparation.' });
             }
 
             // Section-specific recommendations

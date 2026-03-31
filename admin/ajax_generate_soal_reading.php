@@ -41,7 +41,7 @@ if (!$api_key || !$llm) {
 }
 
 // Create system prompt for question generation
-$system_prompt = "You are an expert TOEFL test creator. Create EXACTLY $jumlah multiple choice reading comprehension questions.
+$system_prompt = "You are an expert IELTS test creator. Create EXACTLY $jumlah multiple choice reading comprehension questions.
 
 IMPORTANT: You MUST generate exactly $jumlah questions, no more, no less.
 
@@ -49,7 +49,7 @@ Requirements for each question:
 - Test different reading skills (main idea, details, inference, vocabulary, author's purpose)
 - 4 options (A, B, C, D) 
 - Only one correct answer
-- TOEFL difficulty level
+- IELTS difficulty level
 - Clear and unambiguous
 
 Additional focus: $prompt
@@ -72,7 +72,7 @@ ANSWER: [A, B, C, or D]
 
 Continue this pattern for all $jumlah questions.";
 
-$user_prompt = "Reading Passage Title: $judul\n\nReading Passage:\n$isi_teks\n\nGenerate exactly $jumlah TOEFL reading comprehension questions for this passage.";
+$user_prompt = "Reading Passage Title: $judul\n\nReading Passage:\n$isi_teks\n\nGenerate exactly $jumlah IELTS reading comprehension questions for this passage.";
 
 // Initialize variables
 $soal = [];
@@ -204,7 +204,7 @@ function callOpenRouter($api_key, $model, $system_prompt, $user_prompt) {
         'Content-Type: application/json',
         'Authorization: Bearer ' . $api_key,
         'HTTP-Referer: ' . $_SERVER['HTTP_HOST'],
-        'X-Title: TOEFL Question Generator'
+        'X-Title: IELTS Question Generator'
     ];
     
     return makeCurlRequest($url, $data, $headers);

@@ -149,7 +149,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && empty($error)) {
             'customer_name' => $_SESSION['full_name'] ?? 'Student',
             'customer_email' => $userEmail,
             'customer_phone' => $userPhone,
-            'item_name' => $package['name'] . ' - TOEFL ITP',
+            'item_name' => $package['name'] . ' - IELTS Academic',
             'return_url' => $scheme . '://' . $host . $basePath . '/payment_status.php?ref=' . urlencode($merchantRef),
         ]);
 

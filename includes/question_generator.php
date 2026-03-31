@@ -1,13 +1,13 @@
 <?php
 /**
- * TOEFL ITP Question Generator Service
- * Generates TOEFL-compliant questions following official format
+ * IELTS Academic Question Generator Service
+ * Generates IELTS-compliant questions following official format
  */
 
-require_once 'toefl_question_templates.php';
+require_once 'IELTS_question_templates.php';
 require_once 'config.php';
 
-class TOEFLQuestionGenerator
+class IELTSQuestionGenerator
 {
 
     private $conn;
@@ -16,7 +16,7 @@ class TOEFLQuestionGenerator
     public function __construct($db_connection)
     {
         $this->conn = $db_connection;
-        $this->templates = new TOEFLQuestionTemplates();
+        $this->templates = new IELTSQuestionTemplates();
     }
 
     /**
@@ -56,7 +56,7 @@ class TOEFLQuestionGenerator
      */
     private function generatePartAQuestion($audio_id, $transcript)
     {
-        $templates = TOEFLQuestionTemplates::$listening_part_a_questions;
+        $templates = IELTSQuestionTemplates::$listening_part_a_questions;
         $template = $templates[array_rand($templates)];
 
         // Extract speakers from transcript
@@ -94,7 +94,7 @@ class TOEFLQuestionGenerator
      */
     private function generatePartBQuestion($audio_id, $transcript, $question_index)
     {
-        $templates = TOEFLQuestionTemplates::$listening_part_b_questions;
+        $templates = IELTSQuestionTemplates::$listening_part_b_questions;
 
         // First question should be about main topic/location
         if ($question_index == 0) {
@@ -122,7 +122,7 @@ class TOEFLQuestionGenerator
      */
     private function generatePartCQuestion($audio_id, $transcript, $question_index)
     {
-        $templates = TOEFLQuestionTemplates::$listening_part_c_questions;
+        $templates = IELTSQuestionTemplates::$listening_part_c_questions;
 
         // First question should be about main topic
         if ($question_index == 0) {
@@ -186,7 +186,7 @@ class TOEFLQuestionGenerator
      */
     private function generateReadingQuestion($passage_id, $passage_text, $type, $line_number)
     {
-        $templates = TOEFLQuestionTemplates::$reading_question_types[$type];
+        $templates = IELTSQuestionTemplates::$reading_question_types[$type];
         $template = $templates[array_rand($templates)];
 
         // Process template based on type
@@ -275,7 +275,7 @@ class TOEFLQuestionGenerator
      */
     private function extractAcademicWords($text)
     {
-        // Common TOEFL academic words
+        // Common IELTS academic words
         $academic_words = [
             'implement',
             'facilitate',
@@ -400,7 +400,7 @@ class TOEFLQuestionGenerator
 
         foreach ($questions as $q) {
             $stmt = $this->conn->prepare("
-                INSERT INTO {$table} (id_audio, pertanyaan, opsi_a, opsi_b, opsi_c, opsi_d, jawaban_benar, question_type, toefl_compliant) 
+                INSERT INTO {$table} (id_audio, pertanyaan, opsi_a, opsi_b, opsi_c, opsi_d, jawaban_benar, question_type, IELTS_compliant) 
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)
             ");
 

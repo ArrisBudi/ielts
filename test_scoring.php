@@ -1,7 +1,7 @@
 <?php
 // Test scoring calculations
 
-echo "<h2>TOEFL ITP Scoring Test</h2>";
+echo "<h2>IELTS Academic Scoring Test</h2>";
 
 // Demo data from demo_data.php
 $listening_correct = 35;
@@ -13,7 +13,7 @@ echo "Listening: $listening_correct / 48<br>";
 echo "Structure: $structure_correct / 40<br>";
 echo "Reading: $reading_correct / 50<br><br>";
 
-// Calculate TOEFL scores using standard formula
+// Calculate IELTS scores using standard formula
 $listening_score = round(31 + (($listening_correct / 48) * 37));
 $structure_score = round(31 + (($structure_correct / 40) * 37));
 $reading_score = round(31 + (($reading_correct / 50) * 37));
@@ -59,7 +59,7 @@ foreach ($test_scores as $test_score) {
     echo "Score $test_score: {$test_level[0]} - {$test_level[2]}<br>";
 }
 
-echo "<br><h3>TOEFL ITP Score Scale Verification:</h3>";
+echo "<br><h3>IELTS Academic Score Scale Verification:</h3>";
 echo "Section scores: 31-68 (range of 37 points)<br>";
 echo "Total score: 310-677 (theoretical range)<br>";
 echo "Maximum total: (68 + 68 + 68) × 10 ÷ 3 = " . round((68 + 68 + 68) * 10 / 3) . "<br>";

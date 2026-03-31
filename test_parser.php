@@ -6,7 +6,7 @@ $str3 = "Some (A) species of birds (B) migrate thousands (C) of miles each year 
 function normalizePbtStructure($text) {
     // If it already has <u> tags, it's mostly in standard format and maybe we don't need to touch it
     // Wait, some might just say <u>word</u> WITHOUT the (A). 
-    // In TOEFL ITP, it's better if we just do: `<u>word</u>` without the (A) in the text itself, since the options are A, B, C, D below.
+    // In IELTS Academic, it's better if we just do: `<u>word</u>` without the (A) in the text itself, since the options are A, B, C, D below.
     
     // First, let's normalize the case where the text has "word (A)" or "word (A )"
     // Regex matches one or more words right before a letter in parentheses.

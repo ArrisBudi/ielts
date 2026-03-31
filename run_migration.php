@@ -69,13 +69,13 @@ $res = $conn->query("
         CASE sub_type 
             WHEN 'structure' THEN 'Target: 15 (Part A)'
             WHEN 'written_expression' THEN 'Target: 25 (Part B)'
-        END as toefl_target
+        END as IELTS_target
     FROM soal_structure 
     GROUP BY sub_type
 ");
 
 while ($row = $res->fetch_assoc()) {
-    echo sprintf("%-20s : %d questions (%s)\n", $row['sub_type'], $row['total'], $row['toefl_target']);
+    echo sprintf("%-20s : %d questions (%s)\n", $row['sub_type'], $row['total'], $row['IELTS_target']);
 }
 echo "Migration Complete.\n";
 ?>

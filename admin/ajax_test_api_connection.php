@@ -180,7 +180,7 @@ function makeCurlRequest($url, $data, $headers, $provider) {
     curl_setopt($ch, CURLOPT_TIMEOUT, 30);
     curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
     curl_setopt($ch, CURLOPT_FOLLOWLOCATION, true);
-    curl_setopt($ch, CURLOPT_USERAGENT, 'TOEFL-App/1.0');
+    curl_setopt($ch, CURLOPT_USERAGENT, 'IELTS-App/1.0');
     curl_setopt($ch, CURLOPT_VERBOSE, true);
     curl_setopt($ch, CURLOPT_STDERR, $log_handle);
     

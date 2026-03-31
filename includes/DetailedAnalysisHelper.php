@@ -290,7 +290,7 @@ function generateComprehensiveRecommendations($weaknesses)
             'Vocabulary' => [
                 'focus' => 'Use context clues in surrounding sentences',
                 'strategy' => 'Look for synonyms, antonyms, or definitions in the same paragraph',
-                'practice' => 'Build academic vocabulary with flashcards (500+ TOEFL words)',
+                'practice' => 'Build academic vocabulary with flashcards (500+ IELTS words)',
                 'tip' => 'Eliminate obviously wrong options first, then use context'
             ],
             'Detail' => [
@@ -333,7 +333,7 @@ function generateComprehensiveRecommendations($weaknesses)
         if (!$rec) {
             $rec = [
                 'focus' => "Review the fundamentals of $type questions",
-                'strategy' => "Practice regularly with authentic TOEFL materials",
+                'strategy' => "Practice regularly with authentic IELTS materials",
                 'practice' => "Complete 20-30 practice questions daily",
                 'tip' => "Analyze your mistakes to identify patterns"
             ];
@@ -454,7 +454,7 @@ function generateDetailedSyllabus($weaknesses, $performance_data)
             $week_plan['practice_tests'][] = 'Complete one section practice test (50-60 min)';
         }
         if ($week == 4 || $week == 8 || $week == 12) {
-            $week_plan['practice_tests'][] = 'Complete Full-Length TOEFL ITP Practice Exam';
+            $week_plan['practice_tests'][] = 'Complete Full-Length IELTS Academic Practice Exam';
         }
 
         $syllabus[] = $week_plan;
@@ -498,7 +498,7 @@ function generateWeeklyActivities($section, $weakness_type)
             'Day 4' => "Skimming and scanning drills: 5 passages, find key information in 2 min each.",
             'Day 5' => "Timed practice: 2 full passages (13-14 questions each) in 25 minutes.",
             'Day 6' => "Mixed reading practice: 3 passages, all question types, focus on $weakness_type.",
-            'Day 7' => "Read one long academic article (non-TOEFL). Summarize main ideas."
+            'Day 7' => "Read one long academic article (non-IELTS). Summarize main ideas."
         ];
     }
 

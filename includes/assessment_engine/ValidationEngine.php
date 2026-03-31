@@ -5,7 +5,7 @@
  * Performs multiple validation checks:
  * - Identity Check: Text similarity <85%
  * - Structure Validation: Required fields, answer format
- * - TOEFL Compliance: Word limits, question type accuracy
+ * - IELTS Compliance: Word limits, question type accuracy
  * - Difficulty Calibration: Cognitive level alignment
  */
 
@@ -13,7 +13,7 @@ class ValidationEngine
 {
     private $conn;
     
-    // TOEFL compliance rules
+    // IELTS compliance rules
     const MAX_STEM_LENGTH = 120;
     const MAX_OPTION_LENGTH = 80;
     const MIN_QUESTION_LENGTH = 10;
@@ -60,11 +60,11 @@ class ValidationEngine
             $results['errors'] = array_merge($results['errors'], $structureCheck['errors']);
         }
         
-        // 3. TOEFL Compliance
-        $toeflCheck = $this->validateTOEFLCompliance($question);
-        $results['checks']['toefl_compliance'] = $toeflCheck;
-        if (!$toeflCheck['compliant']) {
-            $results['warnings'] = array_merge($results['warnings'], $toeflCheck['issues']);
+        // 3. IELTS Compliance
+        $IELTSCheck = $this->validateIELTSCompliance($question);
+        $results['checks']['IELTS_compliance'] = $IELTSCheck;
+        if (!$IELTSCheck['compliant']) {
+            $results['warnings'] = array_merge($results['warnings'], $IELTSCheck['issues']);
         }
         
         // 4. Difficulty Calibration
@@ -196,9 +196,9 @@ class ValidationEngine
     }
     
     /**
-     * Validate TOEFL compliance
+     * Validate IELTS compliance
      */
-    public function validateTOEFLCompliance($question)
+    public function validateIELTSCompliance($question)
     {
         $issues = [];
         

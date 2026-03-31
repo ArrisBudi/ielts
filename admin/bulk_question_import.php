@@ -464,7 +464,7 @@ Correct: B
             const url = window.URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
-            a.download = 'toefl_questions_template.txt';
+            a.download = 'IELTS_questions_template.txt';
             document.body.appendChild(a);
             a.click();
             document.body.removeChild(a);

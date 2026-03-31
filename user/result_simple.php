@@ -22,7 +22,7 @@ $listening_correct = 35;
 $structure_correct = 28;
 $reading_correct = 42;
 
-// Calculate TOEFL scores
+// Calculate IELTS scores
 $listening_score = round(31 + (($listening_correct / 48) * 37));
 $structure_score = round(31 + (($structure_correct / 40) * 37));
 $reading_score = round(31 + (($reading_correct / 50) * 37));
@@ -285,7 +285,7 @@ $test_session = 'DEMO_' . $_SESSION['user_id'] . '_' . time();
                     <i class="fas fa-certificate me-2"></i>Simulation Result • Predictive Score
                 </span>
 
-                <h1 class="mt-3">TOEFL ITP Test Results</h1>
+                <h1 class="mt-3">IELTS Academic Test Results</h1>
             </div>
 
             <!-- Full Exam Result -->
@@ -370,7 +370,7 @@ $test_session = 'DEMO_' . $_SESSION['user_id'] . '_' . time();
             <div class="certificate-section">
                 <h3><i class="fas fa-certificate me-2"></i>Practice Completion Certificate</h3>
                 <p>This acknowledges that <strong><?php echo htmlspecialchars($_SESSION['full_name']); ?></strong> has
-                    completed a TOEFL ITP-style practice session</p>
+                    completed a IELTS Academic-style practice session</p>
                 <p><strong>Total Score: <?php echo $total_score; ?> / 677</strong></p>
                 <p><strong>Proficiency Level: <?php echo $level[0]; ?></strong></p>
                 <p><small>Test Session: <?php echo $test_session; ?> | Date: <?php echo date('F j, Y'); ?></small></p>

@@ -145,7 +145,7 @@ $is_user = isset($_SESSION['role']) && $_SESSION['role'] === 'student';
                 <span><i class="fas fa-file-alt me-1"></i> Versi 1.0</span>
             </div>
 
-            <p>Kebijakan Privasi ini menjelaskan bagaimana <strong><?php echo htmlspecialchars($website_title); ?></strong> ("kami", "Platform") mengumpulkan, menggunakan, menyimpan, dan melindungi informasi pribadi Anda saat menggunakan layanan simulasi TOEFL ITP kami.</p>
+            <p>Kebijakan Privasi ini menjelaskan bagaimana <strong><?php echo htmlspecialchars($website_title); ?></strong> ("kami", "Platform") mengumpulkan, menggunakan, menyimpan, dan melindungi informasi pribadi Anda saat menggunakan layanan simulasi IELTS Academic kami.</p>
 
             <h2><span class="section-number">1</span> Informasi yang Kami Kumpulkan</h2>
             <p>Kami mengumpulkan informasi berikut saat Anda menggunakan Platform:</p>
@@ -159,7 +159,7 @@ $is_user = isset($_SESSION['role']) && $_SESSION['role'] === 'student';
             <h2><span class="section-number">2</span> Penggunaan Informasi</h2>
             <p>Informasi yang kami kumpulkan digunakan untuk:</p>
             <ul>
-                <li>Menyediakan dan meningkatkan layanan simulasi TOEFL ITP.</li>
+                <li>Menyediakan dan meningkatkan layanan simulasi IELTS Academic.</li>
                 <li>Menghitung predictive score dan analisis performa per section.</li>
                 <li>Mengelola akun pengguna dan menyimpan riwayat aktivitas belajar.</li>
                 <li>Memproses transaksi pembelian paket secara aman.</li>
@@ -213,7 +213,7 @@ $is_user = isset($_SESSION['role']) && $_SESSION['role'] === 'student';
             <p>Jika Anda memiliki pertanyaan mengenai Kebijakan Privasi ini, silakan hubungi kami melalui:</p>
             <ul>
                 <li><strong>Halaman Kontak:</strong> <a href="contact.php" style="color:var(--tg-blue);text-decoration:none;font-weight:500;">Contact Support</a></li>
-                <li><strong>Email:</strong> <a href="mailto:support@toefl-itp.com" style="color:var(--tg-blue);text-decoration:none;font-weight:500;">support@toefl-itp.com</a></li>
+                <li><strong>Email:</strong> <a href="mailto:support@IELTS-itp.com" style="color:var(--tg-blue);text-decoration:none;font-weight:500;">support@IELTS-itp.com</a></li>
             </ul>
         </div>
 
@@ -231,7 +231,7 @@ $is_user = isset($_SESSION['role']) && $_SESSION['role'] === 'student';
             <div class="tg-footer-col">
                 <h6>Practice</h6>
                 <a href="<?php echo $is_logged_in ? 'user/test.php?section=listening' : 'login.php'; ?>">Listening</a>
-                <a href="<?php echo $is_logged_in ? 'user/test.php?section=structure' : 'login.php'; ?>">Structure</a>
+                <a href="<?php echo $is_logged_in ? 'user/test.php?section=writing' : 'login.php'; ?>">Writing</a>
                 <a href="<?php echo $is_logged_in ? 'user/test.php?section=reading' : 'login.php'; ?>">Reading</a>
             </div>
             <div class="tg-footer-col">

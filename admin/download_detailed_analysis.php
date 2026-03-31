@@ -681,7 +681,7 @@ ob_start();
                 <p style="margin-bottom: 30px; color: var(--text-light); line-height: 1.8;">
                     This personalized study plan is designed based on your specific weaknesses and current proficiency
                     level.
-                    Follow this schedule consistently to improve your TOEFL ITP score significantly.
+                    Follow this schedule consistently to improve your IELTS Academic score significantly.
                 </p>
                 <?php foreach ($analysis['study_syllabus'] as $week): ?>
                     <div class="syllabus-week">

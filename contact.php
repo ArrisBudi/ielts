@@ -34,7 +34,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <title>Kontak Support - <?php echo htmlspecialchars($website_title); ?></title>
     <?php echo getFaviconHTML(); ?>
     <?php echo getHreflangTags(); ?>
-    <meta name="description" content="Hubungi tim support <?php echo htmlspecialchars($website_title); ?> untuk bantuan, pertanyaan, atau masukan terkait platform simulasi TOEFL ITP.">
+    <meta name="description" content="Hubungi tim support <?php echo htmlspecialchars($website_title); ?> untuk bantuan, pertanyaan, atau masukan terkait platform simulasi IELTS Academic.">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
@@ -357,7 +357,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     <div class="info-icon blue"><i class="fas fa-envelope"></i></div>
                     <div>
                         <h6>Email Support</h6>
-                        <p><a href="mailto:support@toefl-itp.com">support@toefl-itp.com</a></p>
+                        <p><a href="mailto:support@IELTS-itp.com">support@IELTS-itp.com</a></p>
                         <p>Balas dalam 1-2 hari kerja</p>
                     </div>
                 </div>
@@ -437,7 +437,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <div class="tg-footer-col">
                 <h6>Practice</h6>
                 <a href="<?php echo $is_logged_in ? 'user/test.php?section=listening' : 'login.php'; ?>">Listening</a>
-                <a href="<?php echo $is_logged_in ? 'user/test.php?section=structure' : 'login.php'; ?>">Structure</a>
+                <a href="<?php echo $is_logged_in ? 'user/test.php?section=writing' : 'login.php'; ?>">Writing</a>
                 <a href="<?php echo $is_logged_in ? 'user/test.php?section=reading' : 'login.php'; ?>">Reading</a>
             </div>
             <div class="tg-footer-col">

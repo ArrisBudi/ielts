@@ -304,7 +304,7 @@ function getAIRecommendations($user_id, $test_session, $weaknesses, $total_score
         $level_name = $level[0] ?? 'Intermediate';
 
         $prompt = <<<PROMPT
-Anda adalah tutor TOEFL ITP yang berpengalaman. Siswa baru saja menyelesaikan tes dengan hasil berikut:
+Anda adalah tutor IELTS Academic yang berpengalaman. Siswa baru saja menyelesaikan tes dengan hasil berikut:
 
 **Skor Total**: {$total_score}/677 (Level: {$level_name})
 

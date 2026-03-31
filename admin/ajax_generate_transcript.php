@@ -36,7 +36,7 @@ if (empty($api_key) || empty($model)) {
     exit;
 }
 
-$system_prompt = "You are an expert TOEFL listening test creator. Create a listening passage based on the given topic.\n\nType: $listening_type\nDifficulty: $difficulty\nDuration: approximately $duration seconds\n\nRespond with this EXACT format:\n\nTITLE: [A short, descriptive title for the passage]\n\nTRANSCRIPT: [The full transcript. Use speaker labels (e.g., Man:, Woman:, Narrator:) for dialogues and conversations.]";
+$system_prompt = "You are an expert IELTS listening test creator. Create a listening passage based on the given topic.\n\nType: $listening_type\nDifficulty: $difficulty\nDuration: approximately $duration seconds\n\nRespond with this EXACT format:\n\nTITLE: [A short, descriptive title for the passage]\n\nTRANSCRIPT: [The full transcript. Use speaker labels (e.g., Man:, Woman:, Narrator:) for dialogues and conversations.]";
 
 $user_prompt = "Topic: $prompt";
 

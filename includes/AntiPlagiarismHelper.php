@@ -2,7 +2,7 @@
 /**
  * Anti-Plagiarism Helper for AI Generator Pro
  *
- * Provides plagiarism detection and quality scoring for AI-generated TOEFL questions.
+ * Provides plagiarism detection and quality scoring for AI-generated IELTS questions.
  * Implements two-tier plagiarism detection:
  * - Tier 1: Word Span Detection (10-word sequences)
  * - Tier 2: Jaccard Trigram Similarity (35% threshold)

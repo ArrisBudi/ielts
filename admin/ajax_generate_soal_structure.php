@@ -15,7 +15,7 @@ $difficulty = $_POST['difficulty'] ?? 'medium';
 $jumlah = (int) ($_POST['jumlah'] ?? 5);
 $instructions = $_POST['instructions'] ?? '';
 
-// Sample TOEFL Written Expression questions with proper HTML format
+// Sample IELTS Written Expression questions with proper HTML format
 // Get active API settings
 $active_api = getSiteSetting('active_ai_api', '');
 if (!$active_api) {
@@ -33,7 +33,7 @@ if (empty($api_key) || empty($model)) {
     exit;
 }
 
-$system_prompt = "You are an expert TOEFL Structure and Written Expression test creator. Generate $jumlah multiple-choice questions based on the topic: '$prompt'. 
+$system_prompt = "You are an expert IELTS Structure and Written Expression test creator. Generate $jumlah multiple-choice questions based on the topic: '$prompt'. 
 Difficulty: $difficulty.
 Instructions: $instructions
 
@@ -48,7 +48,7 @@ Respond with a single valid JSON object. The object must have a single key named
     {\"pertanyaan\": \"...\", \"opsi_a\": \"...\", \"opsi_b\": \"...\", \"opsi_c\": \"...\", \"opsi_d\": \"...\", \"jawaban_benar\": \"A\", \"penjelasan\": \"...\"}
 ]}";
 
-$user_prompt = "Generate $jumlah TOEFL structure questions about '$prompt'.";
+$user_prompt = "Generate $jumlah IELTS structure questions about '$prompt'.";
 
 $response_data = [];
 

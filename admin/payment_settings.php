@@ -153,7 +153,7 @@ try {
                         <h1 class="fw-bold mb-1" style="color: #0f172a; font-size: 1.6rem;">
                             <i class="fas fa-credit-card me-2" style="color: #64748b;"></i>Payment Settings
                         </h1>
-                        <p class="text-muted mb-0" style="font-size: 0.9rem;">Configure Tripay payment gateway for your TOEFL ITP packages</p>
+                        <p class="text-muted mb-0" style="font-size: 0.9rem;">Configure Tripay payment gateway for your IELTS Academic Packages</p>
                     </div>
                     <div class="d-flex gap-2">
                         <a href="payments.php" class="btn btn-outline-primary rounded-pill px-3">

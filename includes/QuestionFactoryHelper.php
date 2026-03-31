@@ -2,7 +2,7 @@
 /**
  * Question Factory Helper
  * 
- * Core logic for the 5-stage TOEFL question generation pipeline:
+ * Core logic for the 5-stage IELTS question generation pipeline:
  * 1. Blueprint Analyzer - Extract patterns from reference questions
  * 2. Question Generator - Generate new questions using AI
  * 3. Validator - Check for plagiarism and duplicates
@@ -422,12 +422,12 @@ class QuestionFactoryHelper
         $difficulty = $options['difficulty'] ?? 'medium';
         $skillFocus = $options['skill_focus'] ?? null;
 
-        $basePrompt = "You are a TOEFL ITP question generation expert. Generate {$count} COMPLETELY ORIGINAL questions.\n\n";
+        $basePrompt = "You are a IELTS Academic question generation expert. Generate {$count} COMPLETELY ORIGINAL questions.\n\n";
         $basePrompt .= "IMPORTANT RULES:\n";
         $basePrompt .= "1. Questions must be 100% ORIGINAL - do not copy or closely paraphrase the examples\n";
         $basePrompt .= "2. Use the examples only to understand the FORMAT and STYLE\n";
         $basePrompt .= "3. Create content about DIFFERENT topics than the examples\n";
-        $basePrompt .= "4. Ensure questions are academically appropriate for TOEFL ITP\n\n";
+        $basePrompt .= "4. Ensure questions are academically appropriate for IELTS Academic\n\n";
 
         $expectsObject = false;
 

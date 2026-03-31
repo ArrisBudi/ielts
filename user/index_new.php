@@ -238,7 +238,7 @@ $test_history = $stmt->get_result();
     <section class="hero-section">
         <div class="container">
             <div class="hero-content animate-fade-in-up text-center">
-                <h1 class="display-4 fw-bold mb-3">Welcome to TOEFL ITP</h1>
+                <h1 class="display-4 fw-bold mb-3">Welcome to IELTS Academic</h1>
                 <p class="lead mb-4">Test of English as a Foreign Language - Institutional Testing Program</p>
                 <p class="mb-4">Choose between Trial (practice sections) or Full Simulation (with practice certificate)</p>
             </div>

@@ -184,7 +184,7 @@ function makeCurlRequest($url, $data, $headers, $provider = 'openai') {
     curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
     curl_setopt($ch, CURLOPT_TIMEOUT, 15);
     curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
-    curl_setopt($ch, CURLOPT_USERAGENT, 'TOEFL-App/1.0');
+    curl_setopt($ch, CURLOPT_USERAGENT, 'IELTS-App/1.0');
     
     $response = curl_exec($ch);
     $http_code = curl_getinfo($ch, CURLINFO_HTTP_CODE);

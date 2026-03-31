@@ -357,7 +357,7 @@ class VoucherHelper
      */
     private static function generateCode()
     {
-        $prefix = 'ITP';
+        $prefix = 'IELTS';
         $chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
         $code = $prefix . '-';
         for ($i = 0; $i < 8; $i++) {

@@ -1,6 +1,6 @@
 <?php
 /**
- * Seed 280 TOEFL ITP reference questions from the local PDF into `reference_questions`.
+ * Seed 280 IELTS Academic reference questions from the local PDF into `reference_questions`.
  *
  * Requirements satisfied:
  * - Uses DB connection from includes/config.php ($conn)
