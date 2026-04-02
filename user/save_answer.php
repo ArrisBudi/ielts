@@ -43,10 +43,12 @@ if ($question_id <= 0 || empty($answer)) {
     exit();
 }
 
-// Validate answer option
-if (!in_array($answer, ['A', 'B', 'C', 'D'])) {
-    echo json_encode(['success' => false, 'error' => 'Invalid answer option']);
-    exit();
+// Validate answer option (A-D for listening/reading, free text for writing/speaking)
+if (in_array($section, ['listening', 'reading'])) {
+    if (!in_array($answer, ['A', 'B', 'C', 'D'])) {
+        echo json_encode(['success' => false, 'error' => 'Invalid answer option']);
+        exit();
+    }
 }
 
 try {

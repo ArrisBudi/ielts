@@ -87,14 +87,15 @@ if ($section === 'reading' && isset($current['id_teks'])) {
 }
 
 $section_titles = [
-    'listening' => 'Listening Comprehension',
-    'structure' => 'Structure & Written Expression',
-    'reading' => 'Reading Comprehension'
+    'listening' => 'Listening',
+    'reading' => 'Reading',
+    'writing' => 'Writing',
+    'speaking' => 'Speaking'
 ];
 
 // Available sections for this test
 $available_sections = [];
-foreach (['listening', 'structure', 'reading'] as $sec) {
+foreach (['listening', 'reading', 'writing', 'speaking'] as $sec) {
     $cnt = count(getReviewData($_SESSION['user_id'], $test_session, $sec));
     if ($cnt > 0) $available_sections[$sec] = $cnt;
 }

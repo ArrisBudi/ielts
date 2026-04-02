@@ -50,11 +50,11 @@ try {
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-    <link href="../includes/tg-theme.css" rel="stylesheet">
+    <link href="../includes/ielts-theme.css" rel="stylesheet">
     <?php include __DIR__ . "/../includes/theme_loader.php"; ?>
     <style>
-        body{background:#f0f4f8;}
-        .pkg-hero{background:linear-gradient(135deg,#1e3a5f 0%,#2563eb 50%,#7c3aed 100%);padding:7rem 0 3rem;position:relative;overflow:hidden;}
+        body{background:var(--bg-body);}
+        .pkg-hero{background:linear-gradient(135deg,var(--ielts-navy-dark) 0%,var(--ielts-navy) 50%,var(--ielts-primary) 100%);padding:7rem 0 3rem;position:relative;overflow:hidden;}
         .pkg-hero::before{content:'';position:absolute;top:-30%;right:-5%;width:500px;height:500px;background:radial-gradient(circle,rgba(255,255,255,0.06) 0%,transparent 70%);border-radius:50%;}
         .pkg-hero h1{color:#fff;font-size:1.8rem;font-weight:800;margin:0;position:relative;z-index:1;}
         .pkg-hero p{color:rgba(255,255,255,0.8);font-size:0.92rem;margin-top:0.4rem;position:relative;z-index:1;max-width:550px;}
@@ -63,9 +63,9 @@ try {
         .trust-pill i{color:#fbbf24;font-size:0.7rem;}
 
         .pkg-card{background:#fff;border:1px solid #e2e8f0;border-radius:16px;overflow:hidden;transition:all 0.3s cubic-bezier(0.4,0,0.2,1);position:relative;display:flex;flex-direction:column;height:100%;}
-        .pkg-card:hover{transform:translateY(-3px);box-shadow:0 12px 28px -8px rgba(0,0,0,0.1);border-color:#93c5fd;}
-        .pkg-card.popular{border:2px solid #2563eb;box-shadow:0 4px 12px rgba(37,99,235,0.1);}
-        .pkg-card.popular:hover{box-shadow:0 12px 28px -8px rgba(37,99,235,0.15);}
+        .pkg-card:hover{transform:translateY(-3px);box-shadow:0 12px 28px -8px rgba(0,0,0,0.1);border-color:rgba(var(--ielts-primary-rgb),0.4);}
+        .pkg-card.popular{border:2px solid var(--ielts-primary);box-shadow:0 4px 12px rgba(var(--ielts-primary-rgb),0.1);}
+        .pkg-card.popular:hover{box-shadow:0 12px 28px -8px rgba(var(--ielts-primary-rgb),0.15);}
         .pkg-ribbon{position:absolute;top:12px;right:-6px;background:linear-gradient(135deg,#f59e0b,#d97706);color:#fff;font-size:0.6rem;font-weight:800;padding:0.15rem 0.7rem 0.15rem 0.6rem;border-radius:4px 0 0 4px;letter-spacing:0.5px;text-transform:uppercase;z-index:2;box-shadow:0 2px 6px rgba(217,119,6,0.25);}
         .pkg-ribbon::after{content:'';position:absolute;right:0;bottom:-6px;border:3px solid transparent;border-top-color:#92400e;border-right-color:#92400e;}
         .pkg-header{padding:1rem 1rem 0;}
@@ -79,7 +79,7 @@ try {
         .pkg-name{font-size:0.95rem;font-weight:800;color:#0f172a;margin:0.4rem 0 0.2rem;line-height:1.3;}
         .pkg-desc{font-size:0.75rem;color:#64748b;line-height:1.5;margin:0;}
         .pkg-price{display:flex;align-items:baseline;gap:0.2rem;margin:0.6rem 0 0.4rem;}
-        .pkg-price .amount{font-size:1.25rem;font-weight:800;color:#1e3a5f;}
+        .pkg-price .amount{font-size:1.25rem;font-weight:800;color:var(--ielts-navy);}
         .pkg-price .currency{font-size:0.72rem;font-weight:600;color:#64748b;}
         .pkg-free{display:inline-flex;align-items:center;gap:0.3rem;background:linear-gradient(135deg,#dcfce7,#bbf7d0);color:#15803d;font-size:0.72rem;font-weight:800;padding:0.25rem 0.6rem;border-radius:6px;}
         .pkg-owned{display:inline-flex;align-items:center;gap:0.3rem;background:linear-gradient(135deg,#dbeafe,#bfdbfe);color:#1d4ed8;font-size:0.7rem;font-weight:700;padding:0.2rem 0.6rem;border-radius:6px;}
@@ -94,54 +94,40 @@ try {
 
         .btn-buy{background:linear-gradient(135deg,#22c55e,#16a34a);border:none;color:#fff;font-weight:700;border-radius:8px;padding:0.45rem 0.75rem;font-size:0.8rem;transition:all 0.3s;width:100%;text-align:center;display:block;text-decoration:none;}
         .btn-buy:hover{background:linear-gradient(135deg,#16a34a,#15803d);color:#fff;transform:translateY(-1px);box-shadow:0 4px 12px rgba(22,163,74,0.25);}
-        .btn-start{background:linear-gradient(135deg,#2563eb,#1d4ed8);border:none;color:#fff;font-weight:700;border-radius:8px;padding:0.45rem 0.75rem;font-size:0.8rem;transition:all 0.3s;width:100%;text-align:center;display:block;text-decoration:none;}
-        .btn-start:hover{background:linear-gradient(135deg,#1d4ed8,#1e40af);color:#fff;transform:translateY(-1px);box-shadow:0 4px 12px rgba(37,99,235,0.25);}
+        .btn-start{background:linear-gradient(135deg,var(--ielts-primary),var(--ielts-primary-hover));border:none;color:#fff;font-weight:700;border-radius:8px;padding:0.45rem 0.75rem;font-size:0.8rem;transition:all 0.3s;width:100%;text-align:center;display:block;text-decoration:none;}
+        .btn-start:hover{background:linear-gradient(135deg,var(--ielts-primary-hover),#8a0a22);color:#fff;transform:translateY(-1px);box-shadow:0 4px 12px rgba(var(--ielts-primary-rgb),0.3);}
         .btn-resume{background:linear-gradient(135deg,#f59e0b,#d97706);border:none;color:#fff;font-weight:700;border-radius:8px;padding:0.45rem 0.75rem;font-size:0.8rem;transition:all 0.3s;width:100%;text-align:center;display:block;text-decoration:none;}
         .btn-resume:hover{background:linear-gradient(135deg,#d97706,#b45309);color:#fff;transform:translateY(-1px);box-shadow:0 4px 12px rgba(217,119,6,0.25);}
         .btn-trial{border:1px solid #e2e8f0;background:#fff;color:#64748b;font-weight:600;border-radius:8px;padding:0.35rem 0.75rem;font-size:0.72rem;width:100%;margin-top:0.4rem;transition:all 0.2s;text-align:center;display:block;text-decoration:none;}
-        .btn-trial:hover{border-color:#2563eb;color:#2563eb;background:#eff6ff;}
+        .btn-trial:hover{border-color:var(--ielts-primary);color:var(--ielts-primary);background:rgba(var(--ielts-primary-rgb),0.05);}
         .btn-disabled{background:#e2e8f0;border:none;color:#94a3b8;font-weight:600;border-radius:8px;padding:0.45rem 0.75rem;font-size:0.8rem;width:100%;cursor:not-allowed;}
 
         .filter-tabs{display:flex;gap:0.4rem;flex-wrap:wrap;margin-bottom:1.25rem;}
         .filter-tab{padding:0.3rem 0.85rem;border-radius:20px;font-size:0.75rem;font-weight:600;border:1px solid #e2e8f0;background:#fff;color:#64748b;cursor:pointer;transition:all 0.2s;}
-        .filter-tab:hover,.filter-tab.active{background:#2563eb;color:#fff;border-color:#2563eb;}
+        .filter-tab:hover,.filter-tab.active{background:var(--ielts-navy);color:#fff;border-color:var(--ielts-navy);}
     </style>
 </head>
-<body class="tg-body">
+<body>
 
     <!-- ===== NAVBAR ===== -->
-    <nav class="tg-navbar" id="tgNavbar">
+    <nav class="ielts-navbar">
         <div class="container">
-            <a class="tg-brand" href="../index.php">
-                <?php if (!empty($website_logo) && file_exists('../' . $website_logo)): ?>
-                    <img src="../<?php echo htmlspecialchars($website_logo); ?>" alt="Logo">
-                <?php else: ?>
-                    <i class="fas fa-graduation-cap"></i>
-                <?php endif; ?>
-                <?php echo htmlspecialchars($website_title); ?>
+            <a class="ielts-brand" href="../index.php">
+                IELTS<span class="brand-accent"> Practice</span>
             </a>
-            <button class="tg-menu-toggle" onclick="document.getElementById('tgNavLinks').classList.toggle('mobile-open')">
-                <i class="fas fa-bars fs-4"></i>
-            </button>
-            <ul class="tg-nav-links" id="tgNavLinks">
-                <li><a href="index.php" class="text-decoration-none"><i class="fas fa-tachometer-alt me-1"></i> Dashboard</a></li>
-                <li class="divider d-none d-md-block"></li>
-                <li><a href="my_packages.php" class="text-decoration-none"><i class="fas fa-layer-group me-1"></i> My Packages</a></li>
-                <li class="divider d-none d-md-block"></li>
-                <li><a href="packages.php" class="active text-decoration-none"><i class="fas fa-box-open me-1"></i> Paket</a></li>
-                <li class="divider d-none d-md-block"></li>
-                <li><a href="transactions.php" class="text-decoration-none"><i class="fas fa-receipt me-1"></i> Transaksi</a></li>
-                <li class="divider d-none d-md-block"></li>
-                <li><a href="profile.php" class="text-decoration-none"><i class="fas fa-user-circle me-1"></i> Profile</a></li>
-                <li class="divider d-none d-md-block"></li>
-                <li><a href="../logout.php" class="text-decoration-none"><i class="fas fa-sign-out-alt me-1"></i> Logout</a></li>
-            </ul>
+            <div class="ielts-nav-links">
+                <a href="index.php"><i class="fas fa-tachometer-alt"></i> Dashboard</a>
+                <a href="my_packages.php"><i class="fas fa-layer-group"></i> My Packages</a>
+                <a href="packages.php" class="active"><i class="fas fa-box-open"></i> Packages</a>
+                <a href="profile.php"><i class="fas fa-user-circle"></i> Profile</a>
+                <a href="../logout.php"><i class="fas fa-sign-out-alt"></i> Logout</a>
+            </div>
         </div>
     </nav>
 
     <!-- ===== HERO ===== -->
     <div class="pkg-hero">
-        <div style="max-width:var(--tg-max-w); margin:0 auto; padding:0 1.5rem;">
+        <div style="max-width:var(--max-w); margin:0 auto; padding:0 1.5rem;">
             <h1>Pilih Paket Simulasi Anda</h1>
             <p>Latihan soal IELTS Academic dengan skor prediktif, analisis kelemahan, dan rekomendasi belajar berbasis AI.</p>
             <div class="trust-pills">
@@ -155,7 +141,7 @@ try {
         </div>
     </div>
 
-    <div class="tg-main with-hero">
+    <div style="max-width:1140px; margin:0 auto; padding:1.5rem;">
 
         <?php if ($pkg_error): ?>
             <div class="alert alert-warning alert-dismissible fade show" role="alert" style="border-radius:12px; border:1px solid #fbbf24;">
@@ -227,29 +213,29 @@ try {
                             $pkgTags = strtolower($p['tags'] ?? '');
                             $pkgName = strtolower($p['name'] ?? '');
                             $isListeningPkg = strpos($pkgTags, 'listening') !== false || strpos($pkgName, 'listening') !== false;
-                            $isStructurePkg = strpos($pkgTags, 'structure') !== false || strpos($pkgName, 'structure') !== false;
+                            $isWritingPkg = strpos($pkgTags, 'writing') !== false || strpos($pkgName, 'writing') !== false;
                             $isReadingPkg = strpos($pkgTags, 'reading') !== false || strpos($pkgName, 'reading') !== false;
                             $isFullPkg = strpos($pkgTags, 'full') !== false || strpos($pkgTags, 'simulation') !== false;
                             ?>
                             <ul class="pkg-features">
                                 <?php if ($isFullPkg): ?>
-                                <li><i class="fas fa-check-circle"></i> 140 soal (Listening + Structure + Reading)</li>
-                                <li><i class="fas fa-check-circle"></i> Timer per section sesuai format resmi</li>
-                                <li><i class="fas fa-check-circle"></i> Skor prediktif & analisis kelemahan</li>
+                                <li><i class="fas fa-check-circle"></i> 4 section (Listening, Reading, Writing, Speaking)</li>
+                                <li><i class="fas fa-check-circle"></i> Timer per section sesuai format IELTS resmi</li>
+                                <li><i class="fas fa-check-circle"></i> Band score prediktif & analisis kelemahan</li>
                                 <li><i class="fas fa-check-circle"></i> Rekomendasi belajar berbasis AI</li>
                                 <?php elseif ($isListeningPkg): ?>
-                                <li><i class="fas fa-check-circle"></i> 50 soal Listening Comprehension</li>
-                                <li><i class="fas fa-check-circle"></i> Part A, B, C (Short & Long Conversation, Talk)</li>
+                                <li><i class="fas fa-check-circle"></i> 40 soal Listening</li>
+                                <li><i class="fas fa-check-circle"></i> Parts 1-4 (conversations, monologues, lectures)</li>
                                 <li><i class="fas fa-check-circle"></i> Audio berkualitas tinggi</li>
                                 <li><i class="fas fa-check-circle"></i> Analisis kelemahan per tipe soal</li>
-                                <?php elseif ($isStructurePkg): ?>
-                                <li><i class="fas fa-check-circle"></i> 40 soal Structure & Written Expression</li>
-                                <li><i class="fas fa-check-circle"></i> Sentence Completion & Error Recognition</li>
-                                <li><i class="fas fa-check-circle"></i> Penguatan grammar akademik</li>
-                                <li><i class="fas fa-check-circle"></i> Penjelasan jawaban detail</li>
+                                <?php elseif ($isWritingPkg): ?>
+                                <li><i class="fas fa-check-circle"></i> 2 Writing Tasks (Task 1 & Task 2)</li>
+                                <li><i class="fas fa-check-circle"></i> Deskripsi data & argumentative essay</li>
+                                <li><i class="fas fa-check-circle"></i> Penilaian otomatis berbasis AI</li>
+                                <li><i class="fas fa-check-circle"></i> Feedback detail per kriteria</li>
                                 <?php elseif ($isReadingPkg): ?>
-                                <li><i class="fas fa-check-circle"></i> 50 soal Reading Comprehension</li>
-                                <li><i class="fas fa-check-circle"></i> Main idea, inference, vocabulary in context</li>
+                                <li><i class="fas fa-check-circle"></i> 40 soal Reading Comprehension</li>
+                                <li><i class="fas fa-check-circle"></i> 3 passages dari jurnal & buku akademik</li>
                                 <li><i class="fas fa-check-circle"></i> Bacaan akademik autentik</li>
                                 <li><i class="fas fa-check-circle"></i> Strategi membaca efektif</li>
                                 <?php else: ?>
@@ -316,39 +302,37 @@ try {
     </div>
 
     <!-- ===== FOOTER ===== -->
-    <footer class="tg-footer mt-5">
+    <footer style="background:var(--ielts-navy-dark); padding:2rem 0 1rem; margin-top:3rem;">
         <div class="container">
-            <div class="tg-footer-grid">
-                <div class="tg-footer-col">
-                    <h6>Quick Links</h6>
-                    <a href="../index.php">Home</a>
-                    <a href="index.php">Dashboard</a>
-                    <a href="packages.php">Packages</a>
+            <div class="row g-4">
+                <div class="col-md-4">
+                    <h6 style="color:#fff;font-size:0.85rem;margin-bottom:0.75rem;">Quick Links</h6>
+                    <a href="../index.php" style="display:block;color:rgba(255,255,255,0.6);font-size:0.82rem;margin-bottom:0.35rem;text-decoration:none;">Home</a>
+                    <a href="index.php" style="display:block;color:rgba(255,255,255,0.6);font-size:0.82rem;margin-bottom:0.35rem;text-decoration:none;">Dashboard</a>
+                    <a href="packages.php" style="display:block;color:rgba(255,255,255,0.6);font-size:0.82rem;margin-bottom:0.35rem;text-decoration:none;">Packages</a>
                 </div>
-                <div class="tg-footer-col">
-                    <h6>Practice</h6>
-                    <a href="test.php?section=listening&start=1&type=trial">Listening</a>
-                    <a href="test.php?section=structure&start=1&type=trial">Structure</a>
-                    <a href="test.php?section=reading&start=1&type=trial">Reading</a>
+                <div class="col-md-4">
+                    <h6 style="color:#fff;font-size:0.85rem;margin-bottom:0.75rem;">Practice</h6>
+                    <a href="test.php?section=listening&start=1&type=trial" style="display:block;color:rgba(255,255,255,0.6);font-size:0.82rem;margin-bottom:0.35rem;text-decoration:none;">Listening</a>
+                    <a href="test.php?section=reading&start=1&type=trial" style="display:block;color:rgba(255,255,255,0.6);font-size:0.82rem;margin-bottom:0.35rem;text-decoration:none;">Reading</a>
+                    <a href="test.php?section=writing&start=1&type=trial" style="display:block;color:rgba(255,255,255,0.6);font-size:0.82rem;margin-bottom:0.35rem;text-decoration:none;">Writing</a>
                 </div>
-                <div class="tg-footer-col">
-                    <h6>Account</h6>
-                    <a href="profile.php">Profile Settings</a>
-                    <a href="../logout.php">Logout</a>
+                <div class="col-md-4">
+                    <h6 style="color:#fff;font-size:0.85rem;margin-bottom:0.75rem;">Account</h6>
+                    <a href="profile.php" style="display:block;color:rgba(255,255,255,0.6);font-size:0.82rem;margin-bottom:0.35rem;text-decoration:none;">Profile Settings</a>
+                    <a href="../logout.php" style="display:block;color:rgba(255,255,255,0.6);font-size:0.82rem;margin-bottom:0.35rem;text-decoration:none;">Logout</a>
                 </div>
             </div>
-            <div class="tg-footer-copyright">
-                <span>&copy; 2025 <?php echo htmlspecialchars($website_title); ?>. All rights reserved.</span>
-                <span>Developed with <span style="color:#ef4444">❤️</span> by <a href="https://google.com" target="_blank">Osee Digital</a></span>
+            <div style="border-top:1px solid rgba(255,255,255,0.1); margin-top:1.5rem; padding-top:1rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
+                <span style="color:rgba(255,255,255,0.4);font-size:0.75rem;">&copy; 2025 <?php echo htmlspecialchars($website_title); ?>. All rights reserved.</span>
+                <span style="color:rgba(255,255,255,0.4);font-size:0.75rem;">Developed with <span style='color:#ef4444'>❤️</span> by <a href='https://google.com' target='_blank' style='color:rgba(255,255,255,0.5);'>Osee Digital</a></span>
             </div>
         </div>
     </footer>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script>
-        window.addEventListener('scroll', function() {
-            document.getElementById('tgNavbar').classList.toggle('scrolled', window.scrollY > 30);
-        });
+        // No scroll handler needed for dark navbar
 
         function filterPkgs(cat, btn) {
             document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));

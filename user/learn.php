@@ -24,7 +24,7 @@ $question_num = max(1, (int)($_GET['q'] ?? 1));
 $start_new = $_GET['start'] ?? 0;
 
 // Validate section
-if (!in_array($section, ['listening', 'structure', 'reading'])) {
+if (!in_array($section, ['listening', 'reading'])) {
     $section = 'listening';
 }
 
@@ -83,7 +83,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['answer'])) {
     $sec = $_POST['section'] ?? $section;
     
     // Get correct answer
-    $table_map = ['listening' => 'soal_listening', 'structure' => 'soal_structure', 'reading' => 'soal_reading'];
+    $table_map = ['listening' => 'soal_listening', 'reading' => 'soal_reading'];
     $table = $table_map[$sec];
     $stmt = $conn->prepare("SELECT jawaban_benar, explanation FROM $table WHERE id_soal = ?");
     $stmt->bind_param("i", $qid);
@@ -153,7 +153,6 @@ if (!$show_summary && $section === 'reading' && isset($question['id_teks'])) {
 
 $section_titles = [
     'listening' => 'Listening',
-    'structure' => 'Structure',
     'reading' => 'Reading'
 ];
 
@@ -171,7 +170,7 @@ if ($skill) {
     <?php echo getFaviconHTML(); ?>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link href="../includes/tg-theme.css" rel="stylesheet">
+    <link href="../includes/ielts-theme.css" rel="stylesheet">
     <?php include __DIR__ . "/../includes/theme_loader.php"; ?>
     <style>
         body { background: #f8fafc; min-height: 100vh; }
@@ -287,27 +286,21 @@ if ($skill) {
         @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
     </style>
 </head>
-<body class="tg-body">
+<body>
     <!-- Navbar -->
-    <nav class="tg-navbar" id="tgNavbar">
+    <nav class="ielts-navbar">
         <div class="container">
-            <a class="tg-brand" href="index.php">
-                <?php if (!empty($website_logo) && file_exists('../' . $website_logo)): ?>
-                    <img src="../<?php echo htmlspecialchars($website_logo); ?>" alt="Logo">
-                <?php else: ?>
-                    <i class="fas fa-graduation-cap"></i>
-                <?php endif; ?>
-                <?php echo htmlspecialchars($website_title); ?>
+            <a class="ielts-brand" href="../index.php">
+                IELTS<span class="brand-accent"> Practice</span>
             </a>
-            <ul class="tg-nav-links" id="tgNavLinks">
-                <li><a href="index.php"><i class="fas fa-tachometer-alt"></i> Dashboard</a></li>
-                <li class="divider"></li>
-                <li><a href="practice.php" class="active"><i class="fas fa-brain"></i> Practice</a></li>
-            </ul>
+            <div class="ielts-nav-links">
+                <a href="index.php"><i class="fas fa-tachometer-alt"></i> Dashboard</a>
+                <a href="practice.php" class="active"><i class="fas fa-brain"></i> Practice</a>
+            </div>
         </div>
     </nav>
 
-    <div class="tg-main with-hero" style="margin-top: 48px;">
+    <div style="max-width:var(--max-w); margin:0 auto; padding:1.5rem; margin-top: 48px;">
 
         <?php if ($show_summary): ?>
             <!-- Summary Screen -->
@@ -510,10 +503,8 @@ if ($skill) {
             btn.classList.add('active');
         }
 
-        // Navbar scroll
-        window.addEventListener('scroll', () => {
-            document.getElementById('tgNavbar')?.classList.toggle('scrolled', window.scrollY > 30);
-        });
+        // Navbar scroll - no longer needed
+
     </script>
 </body>
 </html>

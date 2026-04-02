@@ -31,26 +31,24 @@ try {
     
     // Simple test data
     $test_type = $_GET['type'] ?? 'exam';
-    $listening_correct = 35;
-    $structure_correct = 28;
-    $reading_correct = 42;
+    $listening_band = 7.5;
+    $reading_band = 7.0;
+    $writing_band = 6.5;
+    $speaking_band = 7.0;
     
     echo "Test data set<br>";
     
     // Simple score calculation
-    $listening_score = round(31 + (($listening_correct / 48) * 37));
-    $structure_score = round(31 + (($structure_correct / 40) * 37));
-    $reading_score = round(31 + (($reading_correct / 50) * 37));
-    $total_score = round(($listening_score + $structure_score + $reading_score) * 10 / 3);
+    $total_score = round(($listening_band + $reading_band + $writing_band + $speaking_band) / 4 * 2) / 2;
     
-    echo "Scores calculated: L=$listening_score, S=$structure_score, R=$reading_score, Total=$total_score<br>";
+    echo "Scores calculated: L=$listening_band, R=$reading_band, W=$writing_band, S=$speaking_band, Total=$total_score<br>";
     
     function getScoreLevel($score) {
-        if ($score >= 600) return ['Excellent', 'success', 'University level proficiency'];
-        if ($score >= 550) return ['Good', 'primary', 'Advanced proficiency'];
-        if ($score >= 500) return ['Fair', 'warning', 'Intermediate proficiency'];
-        if ($score >= 450) return ['Limited', 'info', 'Basic proficiency'];
-        return ['Weak', 'danger', 'Elementary proficiency'];
+        if ($score >= 8.5) return ['Expert', 'success', 'C2 level proficiency'];
+        if ($score >= 7.0) return ['Very Good', 'primary', 'C1 proficiency'];
+        if ($score >= 5.5) return ['Competent', 'warning', 'B2 proficiency'];
+        if ($score >= 4.0) return ['Limited', 'info', 'B1 proficiency'];
+        return ['Extremely Limited', 'danger', 'A2 proficiency'];
     }
     
     $level = getScoreLevel($total_score);

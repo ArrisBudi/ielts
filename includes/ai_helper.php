@@ -204,7 +204,7 @@ function callOpenRouterAPI($prompt, $api_key, $model, $max_tokens)
 
     // OpenRouter uses custom headers
     $response = makeHttpRequestWithHeaders($url, $api_key, $data, [
-        'HTTP-Referer' => 'https://IELTS-itp.app',
+        'HTTP-Referer' => 'https://ielts-practice.app',
         'X-Title' => 'IELTS Academic Question Generator'
     ]);
 

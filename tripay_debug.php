@@ -1,7 +1,7 @@
 <?php
 /**
  * Temporary diagnostic script to debug Tripay status check
- * Access via browser: http://localhost/2026/itp/tripay_debug.php
+ * Access via browser: http://localhost/2026/ielts/tripay_debug.php
  * DELETE THIS FILE AFTER DEBUGGING
  */
 session_start();

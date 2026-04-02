@@ -45,11 +45,11 @@ $transactions->data_seek(0);
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
-    <link href="../includes/tg-theme.css" rel="stylesheet">
+    <link href="../includes/ielts-theme.css" rel="stylesheet">
     <?php include __DIR__ . "/../includes/theme_loader.php"; ?>
     <style>
-        body{background:#f0f4f8;}
-        .page-hero{background:linear-gradient(135deg,#1e3a5f 0%,#2563eb 50%,#7c3aed 100%);padding:7rem 0 3rem;position:relative;overflow:hidden;}
+        body{background:var(--bg-body);}
+        .page-hero{background:linear-gradient(135deg,var(--ielts-navy-dark) 0%,var(--ielts-navy) 50%,var(--ielts-primary) 100%);padding:7rem 0 3rem;position:relative;overflow:hidden;}
         .page-hero::before{content:'';position:absolute;top:-30%;right:-5%;width:400px;height:400px;background:radial-gradient(circle,rgba(255,255,255,0.06) 0%,transparent 70%);border-radius:50%;}
         .page-hero h1{color:#fff;font-size:1.8rem;font-weight:800;margin:0;position:relative;z-index:1;}
         .page-hero p{color:rgba(255,255,255,0.8);font-size:0.88rem;margin-top:0.3rem;position:relative;z-index:1;}
@@ -98,45 +98,32 @@ $transactions->data_seek(0);
         }
     </style>
 </head>
-<body class="tg-body">
+<body>
 
-    <nav class="tg-navbar" id="tgNavbar">
+    <nav class="ielts-navbar">
         <div class="container">
-            <a class="tg-brand" href="../index.php">
-                <?php if (!empty($website_logo) && file_exists('../' . $website_logo)): ?>
-                    <img src="../<?php echo htmlspecialchars($website_logo); ?>" alt="Logo">
-                <?php else: ?>
-                    <i class="fas fa-graduation-cap"></i>
-                <?php endif; ?>
-                <?php echo htmlspecialchars($website_title); ?>
+            <a class="ielts-brand" href="../index.php">
+                IELTS<span class="brand-accent"> Practice</span>
             </a>
-            <button class="tg-menu-toggle" onclick="document.getElementById('tgNavLinks').classList.toggle('mobile-open')">
-                <i class="fas fa-bars"></i>
-            </button>
-            <ul class="tg-nav-links" id="tgNavLinks">
-                <li><a href="index.php"><i class="fas fa-tachometer-alt me-1"></i> Dashboard</a></li>
-                <li class="divider d-none d-md-block"></li>
-                <li><a href="my_packages.php"><i class="fas fa-layer-group me-1"></i> My Packages</a></li>
-                <li class="divider d-none d-md-block"></li>
-                <li><a href="packages.php"><i class="fas fa-box-open me-1"></i> Paket</a></li>
-                <li class="divider d-none d-md-block"></li>
-                <li><a href="transactions.php" class="active"><i class="fas fa-receipt me-1"></i> Transaksi</a></li>
-                <li class="divider d-none d-md-block"></li>
-                <li><a href="profile.php"><i class="fas fa-user-circle me-1"></i> Profile</a></li>
-                <li class="divider d-none d-md-block"></li>
-                <li><a href="../logout.php"><i class="fas fa-sign-out-alt me-1"></i> Logout</a></li>
-            </ul>
+            <div class="ielts-nav-links">
+                <a href="index.php"><i class="fas fa-tachometer-alt"></i> Dashboard</a>
+                <a href="my_packages.php"><i class="fas fa-layer-group"></i> My Packages</a>
+                <a href="packages.php"><i class="fas fa-box-open"></i> Packages</a>
+                <a href="transactions.php" class="active"><i class="fas fa-receipt"></i> Transactions</a>
+                <a href="profile.php"><i class="fas fa-user-circle"></i> Profile</a>
+                <a href="../logout.php"><i class="fas fa-sign-out-alt"></i> Logout</a>
+            </div>
         </div>
     </nav>
 
     <div class="page-hero">
-        <div style="max-width:var(--tg-max-w); margin:0 auto; padding:0 1.5rem;">
+        <div style="max-width:var(--max-w); margin:0 auto; padding:0 1.5rem;">
             <h1>Riwayat Transaksi</h1>
             <p>Kelola invoice dan riwayat pembayaran paket simulasi Anda.</p>
         </div>
     </div>
 
-    <div class="tg-main with-hero">
+    <div style="max-width:1140px; margin:0 auto; padding:1.5rem;">
 
         <!-- Quick Stats -->
         <div class="row g-3 mb-4">
@@ -269,33 +256,32 @@ $transactions->data_seek(0);
         <?php endif; ?>
     </div>
 
-    <footer class="tg-footer mt-5">
+    <footer style="background:var(--ielts-navy-dark); padding:2rem 0 1rem; margin-top:3rem;">
         <div class="container">
-            <div class="tg-footer-grid">
-                <div class="tg-footer-col">
-                    <h6>Quick Links</h6>
-                    <a href="../index.php">Home</a>
-                    <a href="index.php">Dashboard</a>
-                    <a href="packages.php">Packages</a>
+            <div class="row g-4">
+                <div class="col-md-4">
+                    <h6 style="color:#fff;font-size:0.85rem;margin-bottom:0.75rem;">Quick Links</h6>
+                    <a href="../index.php" style="display:block;color:rgba(255,255,255,0.6);font-size:0.82rem;margin-bottom:0.35rem;text-decoration:none;">Home</a>
+                    <a href="index.php" style="display:block;color:rgba(255,255,255,0.6);font-size:0.82rem;margin-bottom:0.35rem;text-decoration:none;">Dashboard</a>
+                    <a href="packages.php" style="display:block;color:rgba(255,255,255,0.6);font-size:0.82rem;margin-bottom:0.35rem;text-decoration:none;">Packages</a>
                 </div>
-                <div class="tg-footer-col">
-                    <h6>My Account</h6>
-                    <a href="my_packages.php">My Packages</a>
-                    <a href="transactions.php">My Transactions</a>
-                    <a href="profile.php">Profile Settings</a>
+                <div class="col-md-4">
+                    <h6 style="color:#fff;font-size:0.85rem;margin-bottom:0.75rem;">My Account</h6>
+                    <a href="my_packages.php" style="display:block;color:rgba(255,255,255,0.6);font-size:0.82rem;margin-bottom:0.35rem;text-decoration:none;">My Packages</a>
+                    <a href="transactions.php" style="display:block;color:rgba(255,255,255,0.6);font-size:0.82rem;margin-bottom:0.35rem;text-decoration:none;">My Transactions</a>
+                    <a href="profile.php" style="display:block;color:rgba(255,255,255,0.6);font-size:0.82rem;margin-bottom:0.35rem;text-decoration:none;">Profile Settings</a>
                 </div>
             </div>
-            <div class="tg-footer-copyright">
-                <span>&copy; 2025 <?php echo htmlspecialchars($website_title); ?>. All rights reserved.</span>
+            <div style="border-top:1px solid rgba(255,255,255,0.1); margin-top:1.5rem; padding-top:1rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
+                <span style="color:rgba(255,255,255,0.4);font-size:0.75rem;">&copy; 2025 <?php echo htmlspecialchars($website_title); ?>. All rights reserved.</span>
+                <span style="color:rgba(255,255,255,0.4);font-size:0.75rem;">Developed with <span style='color:#ef4444'>❤️</span> by <a href='https://google.com' target='_blank' style='color:rgba(255,255,255,0.5);'>Osee Digital</a></span>
             </div>
         </div>
     </footer>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script>
-        window.addEventListener('scroll', function() {
-            document.getElementById('tgNavbar').classList.toggle('scrolled', window.scrollY > 30);
-        });
+        // No scroll handler needed for dark navbar
         function filterTx(status, btn) {
             document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
             btn.classList.add('active');

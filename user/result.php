@@ -103,9 +103,8 @@ $band_color_hex = getBandColor($overall_band);
             left: 0;
             right: 0;
             z-index: 1000;
-            background: rgba(255,255,255,0.96);
-            backdrop-filter: blur(16px);
-            border-bottom: 1px solid var(--border-color);
+            background: var(--ielts-navy-dark);
+            border-bottom: 1px solid rgba(255,255,255,0.08);
             padding: 0.55rem 0;
         }
         .dash-navbar .container {
@@ -124,9 +123,10 @@ $band_color_hex = getBandColor($overall_band);
             font-family: var(--font-display);
             font-weight: 800;
             font-size: 1.2rem;
-            color: var(--ielts-navy);
+            color: #fff;
         }
-        .dash-brand .accent { color: var(--ielts-primary); }
+        .dash-brand:hover { color: #fff; }
+        .dash-brand .accent { color: var(--ielts-gold-light); }
 
         .container-result {
             max-width: 900px;
@@ -293,7 +293,7 @@ $band_color_hex = getBandColor($overall_band);
                 IELTS<span class="accent"> Practice</span>
             </a>
             <div>
-                <a href="index.php" class="btn-ielts-ghost" style="padding: 0.4rem 0.85rem; font-size: 0.82rem;">
+                <a href="index.php" class="btn-ielts-ghost" style="padding: 0.4rem 0.85rem; font-size: 0.82rem; color: rgba(255,255,255,0.7) !important; border-color: rgba(255,255,255,0.2);">
                     <i class="fas fa-home me-1"></i> Dashboard
                 </a>
             </div>

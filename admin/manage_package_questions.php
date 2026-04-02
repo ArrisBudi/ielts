@@ -37,7 +37,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
     // Format: array of question_ids passed as questions[]
     $selected_questions = $_POST['questions'] ?? [];
     
-    if (in_array($section, ['listening', 'structure', 'reading'])) {
+    if (in_array($section, ['listening', 'reading', 'writing', 'speaking', 'structure'])) {
         $conn->begin_transaction();
         try {
             // Clear existing questions for this package and section
@@ -70,8 +70,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
 // Get current selections for the package
 $current_selections = [
     'listening' => [],
-    'structure' => [],
-    'reading' => []
+    'reading' => [],
+    'writing' => [],
+    'speaking' => []
 ];
 $stmt_sel = $conn->prepare("SELECT section, question_id FROM test_package_questions WHERE package_id = ? ORDER BY section, sequence_num ASC");
 $stmt_sel->bind_param("s", $package_id);
@@ -96,17 +97,6 @@ function fetchListeningBank($conn) {
     return $data;
 }
 
-function fetchStructureBank($conn) {
-    $data = [];
-    $res = $conn->query("SELECT id_soal, pertanyaan, part FROM soal_structure ORDER BY id_soal ASC");
-    if ($res) {
-        while ($r = $res->fetch_assoc()) {
-            $data[] = $r;
-        }
-    }
-    return $data;
-}
-
 function fetchReadingBank($conn) {
     $data = [];
     $res = $conn->query("
@@ -123,12 +113,35 @@ function fetchReadingBank($conn) {
     return $data;
 }
 
+function fetchWritingBank($conn) {
+    $data = [];
+    $res = $conn->query("SELECT id, task_type, title, prompt_text FROM ielts_writing_prompts WHERE status = 'active' ORDER BY task_type, id ASC");
+    if ($res) {
+        while ($r = $res->fetch_assoc()) {
+            $data[] = $r;
+        }
+    }
+    return $data;
+}
+
+function fetchSpeakingBank($conn) {
+    $data = [];
+    $res = $conn->query("SELECT id, part, topic, prompt_text FROM ielts_speaking_prompts WHERE status = 'active' ORDER BY part, id ASC");
+    if ($res) {
+        while ($r = $res->fetch_assoc()) {
+            $data[] = $r;
+        }
+    }
+    return $data;
+}
+
 $listening_bank = fetchListeningBank($conn);
-$structure_bank = fetchStructureBank($conn);
 $reading_bank = fetchReadingBank($conn);
+$writing_bank = fetchWritingBank($conn);
+$speaking_bank = fetchSpeakingBank($conn);
 
 $active_tab = $_GET['tab'] ?? 'listening';
-if (!in_array($active_tab, ['listening', 'structure', 'reading'])) {
+if (!in_array($active_tab, ['listening', 'reading', 'writing', 'speaking'])) {
     $active_tab = 'listening';
 }
 ?>
@@ -191,11 +204,14 @@ if (!in_array($active_tab, ['listening', 'structure', 'reading'])) {
                         <button class="tab-btn <?php echo $active_tab === 'listening' ? 'active' : ''; ?>" onclick="switchTab('listening')">
                             <i class="fas fa-headphones me-2"></i>Listening (<span id="count-listening"><?php echo count($current_selections['listening']); ?></span>)
                         </button>
-                        <button class="tab-btn <?php echo $active_tab === 'structure' ? 'active' : ''; ?>" onclick="switchTab('structure')">
-                            <i class="fas fa-code me-2"></i>Structure (<span id="count-structure"><?php echo count($current_selections['structure']); ?></span>)
-                        </button>
                         <button class="tab-btn <?php echo $active_tab === 'reading' ? 'active' : ''; ?>" onclick="switchTab('reading')">
                             <i class="fas fa-book-open me-2"></i>Reading (<span id="count-reading"><?php echo count($current_selections['reading']); ?></span>)
+                        </button>
+                        <button class="tab-btn <?php echo $active_tab === 'writing' ? 'active' : ''; ?>" onclick="switchTab('writing')">
+                            <i class="fas fa-pen-nib me-2"></i>Writing (<span id="count-writing"><?php echo count($current_selections['writing']); ?></span>)
+                        </button>
+                        <button class="tab-btn <?php echo $active_tab === 'speaking' ? 'active' : ''; ?>" onclick="switchTab('speaking')">
+                            <i class="fas fa-microphone me-2"></i>Speaking (<span id="count-speaking"><?php echo count($current_selections['speaking']); ?></span>)
                         </button>
                     </div>
 
@@ -207,7 +223,7 @@ if (!in_array($active_tab, ['listening', 'structure', 'reading'])) {
                                 <input type="hidden" name="section" value="listening">
                                 
                                 <div class="sticky-toolbar d-flex justify-content-between align-items-center">
-                                    <div class="text-muted small">Select questions from the Listening bank. (Typically 50 questions)</div>
+                                    <div class="text-muted small">Select questions from the Listening bank. (IELTS: 40 questions)</div>
                                     <button type="submit" class="btn btn-primary rounded-pill px-4"><i class="fas fa-save me-2"></i>Save Listening</button>
                                 </div>
                                 
@@ -236,36 +252,6 @@ if (!in_array($active_tab, ['listening', 'structure', 'reading'])) {
                             </form>
                         </div>
 
-                        <!-- STRUCTURE TAB -->
-                        <div id="tab-structure" class="tab-pane" style="display: <?php echo $active_tab === 'structure' ? 'block' : 'none'; ?>;">
-                            <form method="POST">
-                                <input type="hidden" name="action" value="save_questions">
-                                <input type="hidden" name="section" value="structure">
-                                
-                                <div class="sticky-toolbar d-flex justify-content-between align-items-center">
-                                    <div class="text-muted small">Select questions from the Structure bank. (Typically 40 questions)</div>
-                                    <button type="submit" class="btn btn-primary rounded-pill px-4"><i class="fas fa-save me-2"></i>Save Structure</button>
-                                </div>
-                                
-                                <?php if(empty($structure_bank)): echo "<div class='text-muted'>No questions found in bank.</div>"; else: ?>
-                                    <?php foreach ($structure_bank as $q): 
-                                        $is_selected = in_array($q['id_soal'], $current_selections['structure']);
-                                    ?>
-                                    <div class="question-row <?php echo $is_selected ? 'selected' : ''; ?>" onclick="toggleCheckbox('struc-<?php echo $q['id_soal']; ?>')">
-                                        <div class="form-check d-flex align-items-center">
-                                            <input class="form-check-input me-3" type="checkbox" name="questions[]" value="<?php echo $q['id_soal']; ?>" id="struc-<?php echo $q['id_soal']; ?>" <?php echo $is_selected ? 'checked' : ''; ?> onclick="event.stopPropagation(); toggleRowClass(this);">
-                                            <label class="form-check-label text-dark" for="struc-<?php echo $q['id_soal']; ?>" onclick="event.stopPropagation();">
-                                                <span class="badge bg-secondary me-2">#<?php echo $q['id_soal']; ?></span> 
-                                                <?php if($q['part']) echo '<span class="badge bg-light text-dark border me-2">Part '.$q['part'].'</span>'; ?>
-                                                <?php echo htmlspecialchars(strip_tags($q['pertanyaan'])); ?>
-                                            </label>
-                                        </div>
-                                    </div>
-                                    <?php endforeach; ?>
-                                <?php endif; ?>
-                            </form>
-                        </div>
-
                         <!-- READING TAB -->
                         <div id="tab-reading" class="tab-pane" style="display: <?php echo $active_tab === 'reading' ? 'block' : 'none'; ?>;">
                             <form method="POST">
@@ -273,7 +259,7 @@ if (!in_array($active_tab, ['listening', 'structure', 'reading'])) {
                                 <input type="hidden" name="section" value="reading">
                                 
                                 <div class="sticky-toolbar d-flex justify-content-between align-items-center">
-                                    <div class="text-muted small">Select questions from the Reading bank. (Typically 50 questions)</div>
+                                    <div class="text-muted small">Select questions from the Reading bank. (IELTS: 40 questions)</div>
                                     <button type="submit" class="btn btn-primary rounded-pill px-4"><i class="fas fa-save me-2"></i>Save Reading</button>
                                 </div>
                                 
@@ -294,6 +280,80 @@ if (!in_array($active_tab, ['listening', 'structure', 'reading'])) {
                                             <label class="form-check-label text-dark" for="read-<?php echo $q['id_soal']; ?>" onclick="event.stopPropagation();">
                                                 <span class="badge bg-secondary me-2">#<?php echo $q['id_soal']; ?></span> 
                                                 <?php echo htmlspecialchars(strip_tags($q['pertanyaan'])); ?>
+                                            </label>
+                                        </div>
+                                    </div>
+                                    <?php endforeach; ?>
+                                <?php endif; ?>
+                            </form>
+                        </div>
+
+                        <!-- WRITING TAB -->
+                        <div id="tab-writing" class="tab-pane" style="display: <?php echo $active_tab === 'writing' ? 'block' : 'none'; ?>;">
+                            <form method="POST">
+                                <input type="hidden" name="action" value="save_questions">
+                                <input type="hidden" name="section" value="writing">
+                                
+                                <div class="sticky-toolbar d-flex justify-content-between align-items-center">
+                                    <div class="text-muted small">Select Writing prompts for this package. (IELTS: Task 1 + Task 2)</div>
+                                    <button type="submit" class="btn btn-primary rounded-pill px-4"><i class="fas fa-save me-2"></i>Save Writing</button>
+                                </div>
+                                
+                                <?php if(empty($writing_bank)): echo "<div class='text-muted'>No writing prompts found. <a href='manage_writing.php'>Create some first</a>.</div>"; else: ?>
+                                    <?php 
+                                    $current_type = '';
+                                    foreach ($writing_bank as $q): 
+                                        $type_label = 'Task ' . $q['task_type'];
+                                        if ($type_label !== $current_type):
+                                            $current_type = $type_label;
+                                            echo '<h6 class="mt-4 mb-3 text-primary border-bottom pb-2 fw-bold"><i class="fas fa-pen-nib me-2"></i>' . htmlspecialchars($type_label) . '</h6>';
+                                        endif;
+                                        $is_selected = in_array($q['id'], $current_selections['writing']);
+                                    ?>
+                                    <div class="question-row <?php echo $is_selected ? 'selected' : ''; ?>" onclick="toggleCheckbox('write-<?php echo $q['id']; ?>')">
+                                        <div class="form-check d-flex align-items-center">
+                                            <input class="form-check-input me-3" type="checkbox" name="questions[]" value="<?php echo $q['id']; ?>" id="write-<?php echo $q['id']; ?>" <?php echo $is_selected ? 'checked' : ''; ?> onclick="event.stopPropagation(); toggleRowClass(this);">
+                                            <label class="form-check-label text-dark" for="write-<?php echo $q['id']; ?>" onclick="event.stopPropagation();">
+                                                <span class="badge bg-secondary me-2">#<?php echo $q['id']; ?></span>
+                                                <span class="badge bg-light text-dark border me-2"><?php echo htmlspecialchars($type_label); ?></span>
+                                                <?php echo htmlspecialchars($q['title'] ?: substr(strip_tags($q['prompt_text']), 0, 100)); ?>
+                                            </label>
+                                        </div>
+                                    </div>
+                                    <?php endforeach; ?>
+                                <?php endif; ?>
+                            </form>
+                        </div>
+
+                        <!-- SPEAKING TAB -->
+                        <div id="tab-speaking" class="tab-pane" style="display: <?php echo $active_tab === 'speaking' ? 'block' : 'none'; ?>;">
+                            <form method="POST">
+                                <input type="hidden" name="action" value="save_questions">
+                                <input type="hidden" name="section" value="speaking">
+                                
+                                <div class="sticky-toolbar d-flex justify-content-between align-items-center">
+                                    <div class="text-muted small">Select Speaking topics for this package. (IELTS: Parts 1-3)</div>
+                                    <button type="submit" class="btn btn-primary rounded-pill px-4"><i class="fas fa-save me-2"></i>Save Speaking</button>
+                                </div>
+                                
+                                <?php if(empty($speaking_bank)): echo "<div class='text-muted'>No speaking topics found. <a href='manage_speaking.php'>Create some first</a>.</div>"; else: ?>
+                                    <?php 
+                                    $current_part = '';
+                                    foreach ($speaking_bank as $q): 
+                                        $part_label = 'Part ' . $q['part'];
+                                        if ($part_label !== $current_part):
+                                            $current_part = $part_label;
+                                            echo '<h6 class="mt-4 mb-3 text-primary border-bottom pb-2 fw-bold"><i class="fas fa-microphone me-2"></i>' . htmlspecialchars($part_label) . '</h6>';
+                                        endif;
+                                        $is_selected = in_array($q['id'], $current_selections['speaking']);
+                                    ?>
+                                    <div class="question-row <?php echo $is_selected ? 'selected' : ''; ?>" onclick="toggleCheckbox('speak-<?php echo $q['id']; ?>')">
+                                        <div class="form-check d-flex align-items-center">
+                                            <input class="form-check-input me-3" type="checkbox" name="questions[]" value="<?php echo $q['id']; ?>" id="speak-<?php echo $q['id']; ?>" <?php echo $is_selected ? 'checked' : ''; ?> onclick="event.stopPropagation(); toggleRowClass(this);">
+                                            <label class="form-check-label text-dark" for="speak-<?php echo $q['id']; ?>" onclick="event.stopPropagation();">
+                                                <span class="badge bg-secondary me-2">#<?php echo $q['id']; ?></span>
+                                                <span class="badge bg-light text-dark border me-2"><?php echo htmlspecialchars($part_label); ?></span>
+                                                <?php echo htmlspecialchars($q['topic'] ?: substr(strip_tags($q['prompt_text']), 0, 100)); ?>
                                             </label>
                                         </div>
                                     </div>
@@ -347,13 +407,17 @@ if (!in_array($active_tab, ['listening', 'structure', 'reading'])) {
             const listeningCount = document.querySelectorAll('#tab-listening input[type="checkbox"]:checked').length;
             document.getElementById('count-listening').textContent = listeningCount;
             
-            // Count structure
-            const structureCount = document.querySelectorAll('#tab-structure input[type="checkbox"]:checked').length;
-            document.getElementById('count-structure').textContent = structureCount;
-            
             // Count reading
             const readingCount = document.querySelectorAll('#tab-reading input[type="checkbox"]:checked').length;
             document.getElementById('count-reading').textContent = readingCount;
+
+            // Count writing
+            const writingCount = document.querySelectorAll('#tab-writing input[type="checkbox"]:checked').length;
+            document.getElementById('count-writing').textContent = writingCount;
+
+            // Count speaking
+            const speakingCount = document.querySelectorAll('#tab-speaking input[type="checkbox"]:checked').length;
+            document.getElementById('count-speaking').textContent = speakingCount;
         }
 
         // Initialize counts on load

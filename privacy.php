@@ -213,7 +213,7 @@ $is_user = isset($_SESSION['role']) && $_SESSION['role'] === 'student';
             <p>Jika Anda memiliki pertanyaan mengenai Kebijakan Privasi ini, silakan hubungi kami melalui:</p>
             <ul>
                 <li><strong>Halaman Kontak:</strong> <a href="contact.php" style="color:var(--tg-blue);text-decoration:none;font-weight:500;">Contact Support</a></li>
-                <li><strong>Email:</strong> <a href="mailto:support@IELTS-itp.com" style="color:var(--tg-blue);text-decoration:none;font-weight:500;">support@IELTS-itp.com</a></li>
+                <li><strong>Email:</strong> <a href="mailto:support@ielts-practice.com" style="color:var(--tg-blue);text-decoration:none;font-weight:500;">support@ielts-practice.com</a></li>
             </ul>
         </div>
 

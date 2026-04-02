@@ -211,7 +211,7 @@ function generateFingerprint(
     $normC = normalizeText($optionC);
     $normD = normalizeText($optionD);
 
-    $fingerprintString = "itp|{$section}|{$part}|{$normQuestion}|{$normA}|{$normB}|{$normC}|{$normD}|{$correctAnswer}";
+    $fingerprintString = "ielts|{$section}|{$part}|{$normQuestion}|{$normA}|{$normB}|{$normC}|{$normD}|{$correctAnswer}";
     return hash('sha256', $fingerprintString);
 }
 

@@ -22,17 +22,22 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 $question_id = (int)($_POST['question_id'] ?? 0);
 $section = trim($_POST['section'] ?? '');
 
-if ($question_id <= 0 || !in_array($section, ['listening', 'structure', 'reading'])) {
+if ($question_id <= 0 || !in_array($section, ['listening', 'reading', 'writing', 'speaking'])) {
     echo json_encode(['success' => false, 'error' => 'Invalid input']);
+    exit();
+}
+
+if (in_array($section, ['writing', 'speaking'])) {
+    echo json_encode(['success' => false, 'error' => 'Explanations are not available for writing or speaking tasks.']);
     exit();
 }
 
 $table_map = [
     'listening' => 'soal_listening',
-    'structure' => 'soal_structure',
     'reading' => 'soal_reading'
 ];
 $table = $table_map[$section];
+
 
 // Check if explanation already exists
 $stmt = $conn->prepare("SELECT pertanyaan, opsi_a, opsi_b, opsi_c, opsi_d, jawaban_benar, explanation FROM $table WHERE id_soal = ?");

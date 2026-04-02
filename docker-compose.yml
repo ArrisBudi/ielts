@@ -9,7 +9,7 @@ services:
       DB_HOST: db
       DB_USERNAME: root
       DB_PASSWORD: example
-      DB_NAME: toefl_pbt_db
+      DB_NAME: ielts
     depends_on:
       - db
 
@@ -18,12 +18,12 @@ services:
     restart: unless-stopped
     environment:
       MYSQL_ROOT_PASSWORD: example
-      MYSQL_DATABASE: toefl_pbt_db
+      MYSQL_DATABASE: ielts
     ports:
       - "3306:3306"
     volumes:
       - db_data:/var/lib/mysql
-      - ./includes/toefl_pbt_db.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      - ./database_migration_ielts.sql:/docker-entrypoint-initdb.d/init.sql:ro
 
 volumes:
   db_data:

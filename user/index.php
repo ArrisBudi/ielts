@@ -86,9 +86,8 @@ if ($recent_tests->num_rows > 0) {
             left: 0;
             right: 0;
             z-index: 1000;
-            background: rgba(255,255,255,0.96);
-            backdrop-filter: blur(16px);
-            border-bottom: 1px solid var(--border-color);
+            background: var(--ielts-navy-dark);
+            border-bottom: 1px solid rgba(255,255,255,0.08);
             padding: 0.55rem 0;
         }
         .dash-navbar .container {
@@ -107,9 +106,10 @@ if ($recent_tests->num_rows > 0) {
             font-family: var(--font-display);
             font-weight: 800;
             font-size: 1.2rem;
-            color: var(--ielts-navy);
+            color: #fff;
         }
-        .dash-brand .accent { color: var(--ielts-primary); }
+        .dash-brand:hover { color: #fff; }
+        .dash-brand .accent { color: var(--ielts-gold-light); }
         .dash-nav-right {
             display: flex;
             align-items: center;
@@ -119,23 +119,23 @@ if ($recent_tests->num_rows > 0) {
             display: flex;
             align-items: center;
             gap: 0.5rem;
-            background: var(--gray-50);
-            border: 1px solid var(--border-color);
+            background: rgba(255,255,255,0.08);
+            border: 1px solid rgba(255,255,255,0.15);
             border-radius: var(--radius-pill);
             padding: 0.35rem 0.85rem 0.35rem 0.35rem;
             font-size: 0.85rem;
             font-weight: 600;
-            color: var(--gray-700);
+            color: rgba(255,255,255,0.85);
             text-decoration: none;
             cursor: pointer;
             transition: all 0.2s;
         }
-        .user-chip:hover { border-color: var(--ielts-primary); }
+        .user-chip:hover { border-color: rgba(255,255,255,0.3); color: #fff; }
         .user-avatar {
             width: 28px;
             height: 28px;
             border-radius: 50%;
-            background: linear-gradient(135deg, var(--ielts-navy), var(--ielts-primary));
+            background: linear-gradient(135deg, var(--ielts-primary), var(--ielts-primary-hover));
             color: #fff;
             font-weight: 700;
             font-size: 0.7rem;
@@ -418,7 +418,7 @@ if ($recent_tests->num_rows > 0) {
                     <div class="user-avatar"><?php echo strtoupper(substr($full_name, 0, 1)); ?></div>
                     <span><?php echo htmlspecialchars($full_name); ?></span>
                 </a>
-                <a href="../logout.php" class="btn-ielts-ghost" style="padding: 0.4rem 0.85rem; font-size: 0.82rem;">
+                <a href="../logout.php" class="btn-ielts-ghost" style="padding: 0.4rem 0.85rem; font-size: 0.82rem; color: rgba(255,255,255,0.7) !important; border-color: rgba(255,255,255,0.2);">
                     <i class="fas fa-right-from-bracket"></i>
                 </a>
             </div>

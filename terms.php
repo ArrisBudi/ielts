@@ -154,7 +154,7 @@ $is_user = isset($_SESSION['role']) && $_SESSION['role'] === 'student';
             <h2><span class="section-number">1</span> Definisi dan Ruang Lingkup</h2>
             <p>Ketentuan ini berlaku untuk seluruh fitur dan layanan yang tersedia di Platform, termasuk namun tidak terbatas pada:</p>
             <ul>
-                <li>Simulasi tes IELTS Academic (Listening, Structure, Reading).</li>
+                <li>Simulasi tes IELTS Academic (Listening, Reading, Writing, Speaking).</li>
                 <li>Predictive scoring dan analisis performa.</li>
                 <li>Paket latihan dan materi pembelajaran.</li>
                 <li>Free trial dan tes percobaan.</li>
@@ -201,11 +201,11 @@ $is_user = isset($_SESSION['role']) && $_SESSION['role'] === 'student';
                 <li>Anda memperoleh lisensi terbatas dan non-eksklusif untuk menggunakan konten secara pribadi.</li>
             </ul>
 
-            <h2><span class="section-number">6</span> Disclaimer IELTS® dan ETS®</h2>
+            <h2><span class="section-number">6</span> Disclaimer IELTS®</h2>
             <div class="policy-highlight">
-                <i class="fas fa-info-circle me-1"></i> <strong>IELTS®</strong> adalah merek dagang terdaftar milik ETS (Educational Testing Service). Platform ini <strong>tidak berafiliasi, tidak disetujui, dan tidak diedarkan oleh ETS</strong>. Semua soal simulasi adalah konten orisinal untuk tujuan latihan dan tidak merepresentasikan konten tes ETS yang sebenarnya.
+                <i class="fas fa-info-circle me-1"></i> <strong>IELTS®</strong> adalah merek dagang terdaftar milik British Council, IDP: IELTS Australia, dan Cambridge University Press & Assessment. Platform ini <strong>tidak berafiliasi, tidak disetujui, dan tidak diedarkan oleh pemilik IELTS</strong>. Semua soal simulasi adalah konten orisinal untuk tujuan latihan dan tidak merepresentasikan konten tes IELTS resmi.
             </div>
-            <p>Skor yang ditampilkan merupakan <strong>predictive score</strong> berdasarkan simulasi dan bukan skor resmi IELTS Academic dari ETS. Skor ini dimaksudkan sebagai alat bantu evaluasi untuk memantau progres belajar Anda.</p>
+            <p>Skor yang ditampilkan merupakan <strong>predictive score</strong> berdasarkan simulasi dan bukan skor resmi IELTS Academic. Skor ini dimaksudkan sebagai alat bantu evaluasi untuk memantau progres belajar Anda.</p>
 
             <h2><span class="section-number">7</span> Batasan Tanggung Jawab</h2>
             <p>Dengan menggunakan Platform, Anda memahami dan menyetujui bahwa:</p>
@@ -231,7 +231,7 @@ $is_user = isset($_SESSION['role']) && $_SESSION['role'] === 'student';
             <p>Jika Anda memiliki pertanyaan mengenai Ketentuan Layanan ini, silakan hubungi kami:</p>
             <ul>
                 <li><strong>Halaman Kontak:</strong> <a href="contact.php" style="color:var(--tg-blue);text-decoration:none;font-weight:500;">Contact Support</a></li>
-                <li><strong>Email:</strong> <a href="mailto:support@IELTS-itp.com" style="color:var(--tg-blue);text-decoration:none;font-weight:500;">support@IELTS-itp.com</a></li>
+                <li><strong>Email:</strong> <a href="mailto:support@ielts-practice.com" style="color:var(--tg-blue);text-decoration:none;font-weight:500;">support@ielts-practice.com</a></li>
             </ul>
 
             <p style="margin-top:2rem;padding-top:1.5rem;border-top:1px solid var(--tg-border);font-size:0.85rem;color:#9ca3af;">

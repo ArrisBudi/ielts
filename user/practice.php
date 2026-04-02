@@ -16,16 +16,13 @@ if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'student') {
 $website_title = getWebsiteTitle();
 $website_logo = getWebsiteLogo();
 
-// Get weak question counts
 $weak_listening = 0;
-$weak_structure = 0;
 $weak_reading = 0;
 try {
     $weak_listening = getWeakQuestionCount($_SESSION['user_id'], 'listening');
-    $weak_structure = getWeakQuestionCount($_SESSION['user_id'], 'structure');
     $weak_reading = getWeakQuestionCount($_SESSION['user_id'], 'reading');
 } catch (Exception $e) {}
-$total_weak = $weak_listening + $weak_structure + $weak_reading;
+$total_weak = $weak_listening + $weak_reading;
 
 $listening_skills = getListeningSkillTaxonomy();
 $reading_skills = getReadingSkillTaxonomy();
@@ -42,7 +39,7 @@ $msg = $_GET['msg'] ?? '';
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="../includes/tg-theme.css" rel="stylesheet">
+    <link href="../includes/ielts-theme.css" rel="stylesheet">
     <?php include __DIR__ . "/../includes/theme_loader.php"; ?>
     <style>
         .practice-hero {
@@ -99,34 +96,23 @@ $msg = $_GET['msg'] ?? '';
         .quick-btn.primary:hover { background: #1d4ed8; }
     </style>
 </head>
-<body class="tg-body">
+<body>
     <!-- Navbar -->
-    <nav class="tg-navbar" id="tgNavbar">
+    <nav class="ielts-navbar">
         <div class="container">
-            <a class="tg-brand" href="index.php">
-                <?php if (!empty($website_logo) && file_exists('../' . $website_logo)): ?>
-                    <img src="../<?php echo htmlspecialchars($website_logo); ?>" alt="Logo">
-                <?php else: ?>
-                    <i class="fas fa-graduation-cap"></i>
-                <?php endif; ?>
-                <?php echo htmlspecialchars($website_title); ?>
+            <a class="ielts-brand" href="../index.php">
+                IELTS<span class="brand-accent"> Practice</span>
             </a>
-            <button class="tg-menu-toggle" onclick="document.getElementById('tgNavLinks').classList.toggle('mobile-open')">
-                <i class="fas fa-bars"></i>
-            </button>
-            <ul class="tg-nav-links" id="tgNavLinks">
-                <li><a href="index.php"><i class="fas fa-tachometer-alt me-1"></i> Dashboard</a></li>
-                <li class="divider"></li>
-                <li><a href="practice.php" class="active"><i class="fas fa-brain me-1"></i> Practice</a></li>
-                <li class="divider"></li>
-                <li><a href="packages.php"><i class="fas fa-box-open me-1"></i> Packages</a></li>
-                <li class="divider"></li>
-                <li><a href="../logout.php"><i class="fas fa-sign-out-alt me-1"></i> Logout</a></li>
-            </ul>
+            <div class="ielts-nav-links">
+                <a href="index.php"><i class="fas fa-tachometer-alt"></i> Dashboard</a>
+                <a href="practice.php" class="active"><i class="fas fa-brain"></i> Practice</a>
+                <a href="packages.php"><i class="fas fa-box-open"></i> Packages</a>
+                <a href="../logout.php"><i class="fas fa-sign-out-alt"></i> Logout</a>
+            </div>
         </div>
     </nav>
 
-    <div class="tg-main with-hero" style="margin-top: 48px;">
+    <div style="max-width:var(--max-w); margin:0 auto; padding:1.5rem; margin-top: 48px;">
 
         <?php if ($msg === 'no_questions'): ?>
             <div class="alert alert-warning"><i class="fas fa-exclamation-triangle me-2"></i>No questions available for that skill. Try a different one.</div>
@@ -146,16 +132,13 @@ $msg = $_GET['msg'] ?? '';
                     <div style="font-weight:700; color:#92400e;">Review Weak Areas</div>
                     <div style="font-size:0.85rem; color:#a16207;">
                         You have <strong><?php echo $total_weak; ?></strong> questions to review
-                        (L: <?php echo $weak_listening; ?> | S: <?php echo $weak_structure; ?> | R: <?php echo $weak_reading; ?>)
+                        (L: <?php echo $weak_listening; ?> | R: <?php echo $weak_reading; ?>)
                     </div>
                 </div>
             </div>
             <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
                 <?php if ($weak_listening > 0): ?>
                     <a href="learn.php?section=listening&start=1&mode=weak" class="quick-btn"><i class="fas fa-headphones"></i> Listening</a>
-                <?php endif; ?>
-                <?php if ($weak_structure > 0): ?>
-                    <a href="learn.php?section=structure&start=1&mode=weak" class="quick-btn"><i class="fas fa-pencil-alt"></i> Structure</a>
                 <?php endif; ?>
                 <?php if ($weak_reading > 0): ?>
                     <a href="learn.php?section=reading&start=1&mode=weak" class="quick-btn"><i class="fas fa-book-open"></i> Reading</a>
@@ -190,20 +173,20 @@ $msg = $_GET['msg'] ?? '';
             </div>
         </div>
 
-        <!-- Structure Section -->
+        <!-- Writing Section -->
         <div class="section-card">
             <div class="section-header">
-                <div class="section-icon" style="background:#fef3c7; color:#f59e0b;">
-                    <i class="fas fa-pencil-alt"></i>
+                <div class="section-icon" style="background:#f3e8ff; color:#a855f7;">
+                    <i class="fas fa-pen-nib"></i>
                 </div>
                 <div>
-                    <div class="section-title">Structure & Written Expression</div>
-                    <div class="section-subtitle">Practice grammar and sentence construction</div>
+                    <div class="section-title">Writing Tasks</div>
+                    <div class="section-subtitle">Practice essay writing and data description</div>
                 </div>
             </div>
             <div class="quick-start">
-                <a href="learn.php?section=structure&start=1&mode=practice" class="quick-btn primary">
-                    <i class="fas fa-play"></i> Random Practice
+                <a href="test.php?action=start&id=0&type=trial" class="quick-btn primary">
+                    <i class="fas fa-play"></i> Start IELTS Practice
                 </a>
             </div>
         </div>
@@ -233,21 +216,34 @@ $msg = $_GET['msg'] ?? '';
                 <?php endforeach; ?>
             </div>
         </div>
+
+        <!-- Speaking Section -->
+        <div class="section-card">
+            <div class="section-header">
+                <div class="section-icon" style="background:#fef3c7; color:#f59e0b;">
+                    <i class="fas fa-microphone"></i>
+                </div>
+                <div>
+                    <div class="section-title">Speaking Prompts</div>
+                    <div class="section-subtitle">Practice face-to-face interview topics</div>
+                </div>
+            </div>
+            <div class="quick-start">
+                <a href="test.php?action=start&id=0&type=trial" class="quick-btn primary">
+                    <i class="fas fa-play"></i> Start IELTS Practice
+                </a>
+            </div>
+        </div>
     </div>
 
-    <footer class="tg-footer mt-5">
+    <footer style="background:var(--ielts-navy-dark); padding:2rem 0 1rem; margin-top:3rem;">
         <div class="container">
-            <div class="tg-footer-copyright">
-                <span>&copy; 2025 <?php echo htmlspecialchars($website_title); ?>. All rights reserved.</span>
+            <div style="border-top:1px solid rgba(255,255,255,0.1); padding-top:1rem;">
+                <span style="color:rgba(255,255,255,0.4);font-size:0.75rem;">&copy; 2025 <?php echo htmlspecialchars($website_title); ?>. All rights reserved.</span>
             </div>
         </div>
     </footer>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-    <script>
-        window.addEventListener('scroll', () => {
-            document.getElementById('tgNavbar')?.classList.toggle('scrolled', window.scrollY > 30);
-        });
-    </script>
 </body>
 </html>

@@ -35,41 +35,7 @@ if (!$test_data) {
 
 $test_session = $test_data['test_session'];
 
-// 1.1 Granular Analysis for Structure (Part A vs Part B)
-$structure_analysis = "";
-try {
-    // Count total questions for Part A and Part B
-    $stmt_struct = $conn->prepare("
-        SELECT 
-            s.part,
-            COUNT(*) as total_questions,
-            SUM(CASE WHEN UPPER(TRIM(ju.jawaban)) = UPPER(TRIM(s.jawaban_benar)) THEN 1 ELSE 0 END) as correct_answers
-        FROM jawaban_user ju
-        JOIN soal_structure s ON ju.id_soal = s.id_soal
-        WHERE ju.test_session = ? AND ju.section = 'structure'
-        GROUP BY s.part
-    ");
-    $stmt_struct->bind_param("s", $test_session);
-    $stmt_struct->execute();
-    $struct_result = $stmt_struct->get_result();
-
-    $part_a_score = "N/A";
-    $part_b_score = "N/A";
-
-    while ($row = $struct_result->fetch_assoc()) {
-        $accuracy = $row['total_questions'] > 0 ? round(($row['correct_answers'] / $row['total_questions']) * 100) : 0;
-        if ($row['part'] == 'A') {
-            $part_a_score = "Part A (Sentence Completion): {$accuracy}% ({$row['correct_answers']}/{$row['total_questions']})";
-        } elseif ($row['part'] == 'B') {
-            $part_b_score = "Part B (Error Recognition): {$accuracy}% ({$row['correct_answers']}/{$row['total_questions']})";
-        }
-    }
-    $structure_analysis = "Structure Breakdown: $part_a_score, $part_b_score";
-} catch (Exception $e) {
-    $structure_analysis = "Structure breakdown unavailable.";
-}
-
-// 1.2 Granular Analysis for Listening (Part A, B, C)
+// 1.1 Granular Analysis for Listening (Part A, B, C)
 $listening_analysis = "";
 try {
     $stmt_list = $conn->prepare("
@@ -99,15 +65,17 @@ try {
 
 // 2. Prepare Data for AI
 $listening_score = $test_data['listening_score'];
-$structure_score = $test_data['structure_score'];
 $reading_score = $test_data['reading_score'];
+$writing_score = $test_data['writing_score'] ?? 0;
+$speaking_score = $test_data['speaking_score'] ?? 0;
 $total_score = $test_data['total_score'];
 
 // Determine weak areas (simple logic for now)
 $scores = [
     'Listening' => $listening_score,
-    'Structure' => $structure_score,
-    'Reading' => $reading_score
+    'Reading' => $reading_score,
+    'Writing' => $writing_score,
+    'Speaking' => $speaking_score
 ];
 asort($scores); // Sort lowest first
 $weakest_section = array_key_first($scores);
@@ -130,11 +98,11 @@ if (!$api_key || !$model) {
 }
 
 // 4. Construct Prompt
-$system_prompt = "You are an expert IELTS tutor. Create a personalized 4-week study syllabus (total $meeting_hours hours) based on the student's test scores and specific weaknesses.
+$system_prompt = "You are an expert IELTS Academic tutor. Create a personalized 4-week study syllabus (total $meeting_hours hours) based on the student's test scores and specific weaknesses.
 Respond ONLY with valid JSON. Do not include markdown formatting (like ```json).
 JSON Structure:
 {
-    'analysis': 'Detailed analysis of strengths and weaknesses, specifically mentioning Structure Part A vs Part B performance if data is provided. (max 100 words).',
+    'analysis': 'Detailed analysis of strengths and weaknesses across the 4 IELTS sections (max 100 words).',
     'weeks': [
         {
             'week': 1,
@@ -151,19 +119,19 @@ JSON Structure:
 }";
 
 $user_prompt = "Student Scores:
-Listening: $listening_score (Scale 31-68)
-Structure: $structure_score (Scale 31-68)
-Reading: $reading_score (Scale 31-67)
-Total: $total_score
+Listening: $listening_score (Scale 0-9)
+Reading: $reading_score (Scale 0-9)
+Writing: $writing_score (Scale 0-9)
+Speaking: $speaking_score (Scale 0-9)
+Overall Band: $total_score
 
 Detailed Analysis:
-$structure_analysis
 $listening_analysis
 
 Weakest Section: $weakest_section.
 Target Duration: $meeting_hours hours total.
 
-Please generate a personalized study plan to improve the score to 550+. Specifically address the weaknesses found in the breakdown.";
+Please generate a personalized study plan to improve the score to IELTS Band 7.0+. Specifically address the weaknesses found in the breakdown.";
 
 // 5. Call AI
 try {

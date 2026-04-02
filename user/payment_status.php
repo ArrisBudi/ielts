@@ -55,7 +55,7 @@ $instructions = !empty($payment['instructions']) ? json_decode($payment['instruc
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-    <link href="../includes/tg-theme.css" rel="stylesheet">
+    <link href="../includes/ielts-theme.css" rel="stylesheet">
     <?php include __DIR__ . "/../includes/theme_loader.php"; ?>
     <style>
         body { background: #f1f5f9; font-family: 'Inter', sans-serif; }
@@ -76,30 +76,21 @@ $instructions = !empty($payment['instructions']) ? json_decode($payment['instruc
         @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
     </style>
 </head>
-<body class="tg-body">
+<body>
     <!-- ===== NAVBAR ===== -->
-    <nav class="tg-navbar" id="tgNavbar">
+    <nav class="ielts-navbar">
         <div class="container">
-            <a class="tg-brand" href="../index.php">
-                <i class="fas fa-graduation-cap"></i>
-                <?php echo htmlspecialchars($website_title); ?>
+            <a class="ielts-brand" href="../index.php">
+                IELTS<span class="brand-accent"> Practice</span>
             </a>
-            <button class="tg-menu-toggle" onclick="document.getElementById('tgNavLinks').classList.toggle('mobile-open')">
-                <i class="fas fa-bars"></i>
-            </button>
-            <ul class="tg-nav-links" id="tgNavLinks">
-                <li><a href="index.php"><i class="fas fa-tachometer-alt" style="margin-right:4px"></i> Dashboard</a></li>
-                <li class="divider"></li>
-                <li><a href="my_packages.php"><i class="fas fa-layer-group" style="margin-right:4px"></i> My Packages</a></li>
-                <li class="divider"></li>
-                <li><a href="packages.php"><i class="fas fa-box-open" style="margin-right:4px"></i> Buy Packages</a></li>
-                <li class="divider"></li>
-                <li><a href="transactions.php"><i class="fas fa-receipt" style="margin-right:4px"></i> Transactions</a></li>
-                <li class="divider"></li>
-                <li><a href="profile.php"><i class="fas fa-user-circle" style="margin-right:4px"></i> Profile</a></li>
-                <li class="divider"></li>
-                <li><a href="../logout.php"><i class="fas fa-sign-out-alt" style="margin-right:4px"></i> Logout</a></li>
-            </ul>
+            <div class="ielts-nav-links">
+                <a href="index.php"><i class="fas fa-tachometer-alt"></i> Dashboard</a>
+                <a href="my_packages.php"><i class="fas fa-layer-group"></i> My Packages</a>
+                <a href="packages.php"><i class="fas fa-box-open"></i> Packages</a>
+                <a href="transactions.php"><i class="fas fa-receipt"></i> Transactions</a>
+                <a href="profile.php"><i class="fas fa-user-circle"></i> Profile</a>
+                <a href="../logout.php"><i class="fas fa-sign-out-alt"></i> Logout</a>
+            </div>
         </div>
     </nav>
 
@@ -232,34 +223,31 @@ $instructions = !empty($payment['instructions']) ? json_decode($payment['instruc
         </div>
     </div>
 
-    <!-- ===== FOOTER ===== -->
-    <footer class="tg-footer" style="margin-top: 3rem;">
+    <footer style="background:var(--ielts-navy-dark); padding:2rem 0 1rem; margin-top:3rem;">
         <div class="container">
-            <div class="tg-footer-grid">
-                <div class="tg-footer-col">
-                    <h6>Quick Links</h6>
-                    <a href="../index.php">Home</a>
-                    <a href="index.php">Dashboard</a>
-                    <a href="packages.php">Packages</a>
+            <div class="row g-4">
+                <div class="col-md-4">
+                    <h6 style="color:#fff;font-size:0.85rem;margin-bottom:0.75rem;">Quick Links</h6>
+                    <a href="../index.php" style="display:block;color:rgba(255,255,255,0.6);font-size:0.82rem;margin-bottom:0.35rem;text-decoration:none;">Home</a>
+                    <a href="index.php" style="display:block;color:rgba(255,255,255,0.6);font-size:0.82rem;margin-bottom:0.35rem;text-decoration:none;">Dashboard</a>
+                    <a href="packages.php" style="display:block;color:rgba(255,255,255,0.6);font-size:0.82rem;margin-bottom:0.35rem;text-decoration:none;">Packages</a>
                 </div>
-                <div class="tg-footer-col">
-                    <h6>My Account</h6>
-                    <a href="my_packages.php">My Packages</a>
-                    <a href="transactions.php">My Transactions</a>
-                    <a href="profile.php">Profile Settings</a>
+                <div class="col-md-4">
+                    <h6 style="color:#fff;font-size:0.85rem;margin-bottom:0.75rem;">My Account</h6>
+                    <a href="my_packages.php" style="display:block;color:rgba(255,255,255,0.6);font-size:0.82rem;margin-bottom:0.35rem;text-decoration:none;">My Packages</a>
+                    <a href="transactions.php" style="display:block;color:rgba(255,255,255,0.6);font-size:0.82rem;margin-bottom:0.35rem;text-decoration:none;">My Transactions</a>
+                    <a href="profile.php" style="display:block;color:rgba(255,255,255,0.6);font-size:0.82rem;margin-bottom:0.35rem;text-decoration:none;">Profile Settings</a>
                 </div>
             </div>
-            <div class="tg-footer-copyright">
-                <span>&copy; 2025 <?php echo htmlspecialchars($website_title); ?>. All rights reserved.</span>
+            <div style="border-top:1px solid rgba(255,255,255,0.1); margin-top:1.5rem; padding-top:1rem;">
+                <span style="color:rgba(255,255,255,0.4);font-size:0.75rem;">&copy; 2025 <?php echo htmlspecialchars($website_title); ?>. All rights reserved.</span>
             </div>
         </div>
     </footer>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script>
-        window.addEventListener('scroll', function() {
-            document.getElementById('tgNavbar').classList.toggle('scrolled', window.scrollY > 30);
-        });
+
 
         function copyCode() {
             const code = document.getElementById('payCode').textContent;

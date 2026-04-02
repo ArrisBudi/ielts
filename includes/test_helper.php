@@ -631,9 +631,9 @@ if (!function_exists('checkSectionCompleted')) {
         $row = $res->fetch_assoc();
         $curr = $row['current_section'];
         
-        // Progression order: listening -> structure -> reading
-        if ($section === 'listening' && in_array($curr, ['structure', 'reading'])) return true;
-        if ($section === 'structure' && $curr === 'reading') return true;
+        // IELTS progression order: listening -> reading -> writing -> speaking
+        $order = ['listening' => 0, 'reading' => 1, 'writing' => 2, 'speaking' => 3];
+        if (isset($order[$section]) && isset($order[$curr]) && $order[$curr] > $order[$section]) return true;
     }
 
     $total = getTotalQuestions($test_session, $section);
@@ -649,43 +649,27 @@ if (!function_exists('checkSectionCompleted')) {
 }
 
 if (!function_exists('getReadingPassage')) {
-    function getReadingPassage($id_teks)
+    function getReadingPassage($passage_id)
     {
         global $conn;
-        // Assuming table `reading_texts` or similar? 
-        // Based on `generateReadingQuestions` in question_generator.php, it passes `passage_id`.
-        // Let's assume table `reading_passages` or similar. 
-        // Or maybe it's linked in `soal_reading`.
-        // Let's look for a `reading_texts` table in prior knowledge...
-        // Schema view in Step 54 said: `soal_reading` has `id_teks`.
-        // Let's guess the table is `reading_texts` (common convention) or just query where.
-        // Actually, looking at `soal_reading` usually it has the text directly OR a FK.
-        // The original `test.php` called `getReadingPassage`.
-        // I will assume table `reading_passages` exists or `soal_reading` has text if it's not normalized.
-        // But `id_teks` implies normalization.
-        // Let's try `reading_texts`.
-
-        $stmt = $conn->prepare("SELECT * FROM reading_texts WHERE id_teks = ?");
-        // If this fails, we might need `teks_reading` or similar.
-        // Let's use robust error handling.
+        $stmt = $conn->prepare("SELECT * FROM ielts_passages WHERE id = ?");
         if (!$stmt)
             return null;
 
-        $stmt->bind_param("i", $id_teks);
+        $stmt->bind_param("i", $passage_id);
         $stmt->execute();
         return $stmt->get_result()->fetch_assoc();
     }
 }
 
 if (!function_exists('getAudioById')) {
-    function getAudioById($id_audio)
+    function getAudioById($audio_id)
     {
         global $conn;
-        // Table `audio_files`?
-        $stmt = $conn->prepare("SELECT * FROM audio_files WHERE id_audio = ?");
+        $stmt = $conn->prepare("SELECT * FROM ielts_audio WHERE id = ?");
         if (!$stmt)
             return null;
-        $stmt->bind_param("i", $id_audio);
+        $stmt->bind_param("i", $audio_id);
         $stmt->execute();
         return $stmt->get_result()->fetch_assoc();
     }
@@ -906,19 +890,19 @@ if (!function_exists('recordWrongAnswers')) {
     {
         global $conn;
         $sections = [
-            'listening' => 'soal_listening',
-            'structure' => 'soal_structure',
-            'reading' => 'soal_reading'
+            'listening' => 'ielts_listening_questions',
+            'reading' => 'ielts_reading_questions'
         ];
 
         foreach ($sections as $section => $table) {
             $stmt = $conn->prepare("
                 SELECT ju.id_soal 
                 FROM jawaban_user ju 
-                JOIN $table s ON ju.id_soal = s.id_soal 
+                JOIN $table s ON ju.id_soal = s.id 
                 WHERE ju.id_user = ? AND ju.test_session = ? AND ju.section = ?
-                  AND UPPER(TRIM(ju.jawaban)) != UPPER(TRIM(s.jawaban_benar))
+                  AND UPPER(TRIM(ju.jawaban)) != UPPER(TRIM(s.correct_answer))
             ");
+            if (!$stmt) continue;
             $stmt->bind_param("iss", $user_id, $test_session, $section);
             $stmt->execute();
             $wrong = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
@@ -1042,18 +1026,17 @@ if (!function_exists('generateSkillPracticeQuestions')) {
     {
         global $conn;
         $table_map = [
-            'listening' => 'soal_listening',
-            'structure' => 'soal_structure',
-            'reading' => 'soal_reading'
+            'listening' => 'ielts_listening_questions',
+            'reading' => 'ielts_reading_questions'
         ];
         $table = $table_map[$section] ?? null;
         if (!$table) return;
 
-        if ($skill_type && $section !== 'structure') {
-            $stmt = $conn->prepare("SELECT id_soal FROM $table WHERE question_type = ? ORDER BY RAND() LIMIT ?");
+        if ($skill_type) {
+            $stmt = $conn->prepare("SELECT id FROM $table WHERE question_type = ? AND status = 'active' ORDER BY RAND() LIMIT ?");
             $stmt->bind_param("si", $skill_type, $limit);
         } else {
-            $stmt = $conn->prepare("SELECT id_soal FROM $table ORDER BY RAND() LIMIT ?");
+            $stmt = $conn->prepare("SELECT id FROM $table WHERE status = 'active' ORDER BY RAND() LIMIT ?");
             $stmt->bind_param("i", $limit);
         }
         $stmt->execute();
@@ -1064,7 +1047,7 @@ if (!function_exists('generateSkillPracticeQuestions')) {
         $ins = $conn->prepare("INSERT INTO test_questions (test_session, user_id, question_id, section, question_order) VALUES (?, ?, ?, ?, ?)");
         foreach ($questions as $q) {
             $o = $order_num;
-            $ins->bind_param("siisi", $test_session, $user_id, $q['id_soal'], $section, $o);
+            $ins->bind_param("siisi", $test_session, $user_id, $q['id'], $section, $o);
             $ins->execute();
             $order_num++;
         }
@@ -1105,9 +1088,8 @@ if (!function_exists('getReviewData')) {
     {
         global $conn;
         $table_map = [
-            'listening' => 'soal_listening',
-            'structure' => 'soal_structure',
-            'reading' => 'soal_reading'
+            'listening' => 'ielts_listening_questions',
+            'reading' => 'ielts_reading_questions'
         ];
         $table = $table_map[$section] ?? null;
         if (!$table) return [];
@@ -1115,9 +1097,9 @@ if (!function_exists('getReviewData')) {
         $stmt = $conn->prepare("
             SELECT tq.question_order, s.*, 
                    COALESCE(ju.jawaban, '') as user_answer,
-                   s.jawaban_benar as correct_answer
+                   s.correct_answer as correct_answer
             FROM test_questions tq
-            JOIN $table s ON tq.question_id = s.id_soal
+            JOIN $table s ON tq.question_id = s.id
             LEFT JOIN jawaban_user ju ON ju.id_soal = tq.question_id 
                 AND ju.test_session = tq.test_session AND ju.section = tq.section
             WHERE tq.test_session = ? AND tq.section = ?
@@ -1137,10 +1119,11 @@ if (!function_exists('getUserScoreHistory')) {
     {
         global $conn;
         $stmt = $conn->prepare("
-            SELECT test_session, test_type, listening_score, structure_score, reading_score, 
-                   total_score, completed_at
+            SELECT test_session, test_type, 
+                   listening_band, reading_band, writing_band, speaking_band, overall_band,
+                   completed_at
             FROM test_results 
-            WHERE id_user = ? AND total_score > 0
+            WHERE id_user = ? AND overall_band > 0
             ORDER BY completed_at ASC 
             LIMIT ?
         ");
@@ -1160,14 +1143,14 @@ if (!function_exists('getUserQuickStats')) {
         $stmt = $conn->prepare("
             SELECT 
                 COUNT(*) as total_tests,
-                COALESCE(MAX(total_score), 0) as best_score,
-                COALESCE(ROUND(AVG(total_score)), 0) as avg_score,
-                COALESCE(MIN(total_score), 0) as first_score,
-                COALESCE((SELECT total_score FROM test_results WHERE id_user = ? ORDER BY completed_at DESC LIMIT 1), 0) as latest_score
+                COALESCE(MAX(overall_band), 0) as best_score,
+                COALESCE(ROUND(AVG(overall_band), 1), 0) as avg_score,
+                COALESCE((SELECT overall_band FROM test_results WHERE id_user = ? ORDER BY completed_at ASC LIMIT 1), 0) as first_score,
+                COALESCE((SELECT overall_band FROM test_results WHERE id_user = ? ORDER BY completed_at DESC LIMIT 1), 0) as latest_score
             FROM test_results 
-            WHERE id_user = ? AND total_score > 0
+            WHERE id_user = ? AND overall_band > 0
         ");
-        $stmt->bind_param("ii", $user_id, $user_id);
+        $stmt->bind_param("iii", $user_id, $user_id, $user_id);
         $stmt->execute();
         $stats = $stmt->get_result()->fetch_assoc();
 
@@ -1189,14 +1172,13 @@ if (!function_exists('getSkillQuestionCount')) {
     {
         global $conn;
         $table_map = [
-            'listening' => 'soal_listening',
-            'structure' => 'soal_structure',
-            'reading' => 'soal_reading'
+            'listening' => 'ielts_listening_questions',
+            'reading' => 'ielts_reading_questions'
         ];
         $table = $table_map[$section] ?? null;
         if (!$table) return 0;
 
-        $stmt = $conn->prepare("SELECT COUNT(*) as cnt FROM $table WHERE question_type = ?");
+        $stmt = $conn->prepare("SELECT COUNT(*) as cnt FROM $table WHERE question_type = ? AND status = 'active'");
         $stmt->bind_param("s", $skill_type);
         $stmt->execute();
         $row = $stmt->get_result()->fetch_assoc();

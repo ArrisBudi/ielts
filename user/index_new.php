@@ -80,7 +80,9 @@ $test_history = $stmt->get_result();
             box-shadow: var(--shadow-hover);
         }
         .section-listening { border-left-color: var(--maroon-primary); }
-        .section-structure { border-left-color: var(--maroon-secondary); }
+        .section-reading { border-left-color: #10b981; }
+        .section-writing { border-left-color: #8b5cf6; }
+        .section-speaking { border-left-color: #f59e0b; }
         .section-reading { border-left-color: var(--maroon-light); }
         
         .test-card {
@@ -239,7 +241,7 @@ $test_history = $stmt->get_result();
         <div class="container">
             <div class="hero-content animate-fade-in-up text-center">
                 <h1 class="display-4 fw-bold mb-3">Welcome to IELTS Academic</h1>
-                <p class="lead mb-4">Test of English as a Foreign Language - Institutional Testing Program</p>
+                <p class="lead mb-4">International English Language Testing System — Academic Module</p>
                 <p class="mb-4">Choose between Trial (practice sections) or Full Simulation (with practice certificate)</p>
             </div>
         </div>
@@ -275,13 +277,16 @@ $test_history = $stmt->get_result();
                                         </button>
                                         <ul class="dropdown-menu w-100">
                                             <li><a class="dropdown-item" href="test.php?section=listening&start=1&type=trial">
-                                                <i class="fas fa-headphones me-2"></i>Listening (35 min)
-                                            </a></li>
-                                            <li><a class="dropdown-item" href="test.php?section=structure&start=1&type=trial">
-                                                <i class="fas fa-spell-check me-2"></i>Structure (25 min)
+                                                <i class="fas fa-headphones me-2"></i>Listening (30 min)
                                             </a></li>
                                             <li><a class="dropdown-item" href="test.php?section=reading&start=1&type=trial">
-                                                <i class="fas fa-book-open me-2"></i>Reading (55 min)
+                                                <i class="fas fa-book-open me-2"></i>Reading (60 min)
+                                            </a></li>
+                                            <li><a class="dropdown-item" href="test.php?section=writing&start=1&type=trial">
+                                                <i class="fas fa-pen-nib me-2"></i>Writing (60 min)
+                                            </a></li>
+                                            <li><a class="dropdown-item" href="test.php?section=speaking&start=1&type=trial">
+                                                <i class="fas fa-microphone me-2"></i>Speaking (11–14 min)
                                             </a></li>
                                         </ul>
                                     </div>
@@ -298,10 +303,10 @@ $test_history = $stmt->get_result();
                             </div>
                             <div class="card-body">
                                 <ul class="list-unstyled">
-                                    <li><i class="fas fa-check text-success me-2"></i>Complete all 3 sections</li>
-                                    <li><i class="fas fa-check text-success me-2"></i>ITP-style timing (115 minutes total)</li>
+                                    <li><i class="fas fa-check text-success me-2"></i>Complete all 4 sections</li>
+                                    <li><i class="fas fa-check text-success me-2"></i>IELTS-style timing (2h 45m total)</li>
                                     <li><i class="fas fa-check text-success me-2"></i>Practice completion certificate</li>
-                                    <li><i class="fas fa-times text-danger me-2"></i>Not an official ETS attempt</li>
+                                    <li><i class="fas fa-times text-danger me-2"></i>Not an official IELTS attempt</li>
                                     <li><i class="fas fa-check text-success me-2"></i>PDF export available</li>
                                 </ul>
                                 <div class="mt-3">
@@ -327,35 +332,15 @@ $test_history = $stmt->get_result();
                             <div class="col-md-8">
                                 <h5 class="card-title">
                                     <i class="fas fa-headphones text-maroon me-2"></i>
-                                    Section 1: Listening Comprehension
+                                    Listening
                                 </h5>
                                 <p class="card-text">
-                                    48 questions �� 35 minutes<br>
-                                    <small class="text-muted">Part A: Short Dialogues (30) • Part B: Long Conversations (9) • Part C: Talks/Lectures (12)</small>
+                                    40 questions • 30 minutes<br>
+                                    <small class="text-muted">4 parts: conversations, monologues, academic discussions, lectures</small>
                                 </p>
                             </div>
                             <div class="col-md-4 text-end">
-                                <span class="badge badge-maroon fs-6">31-68 points</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="card section-card section-structure animate-fade-in-up animate-delay-3">
-                    <div class="card-body">
-                        <div class="row align-items-center">
-                            <div class="col-md-8">
-                                <h5 class="card-title">
-                                    <i class="fas fa-spell-check text-maroon me-2"></i>
-                                    Section 2: Structure & Written Expression
-                                </h5>
-                                <p class="card-text">
-                                    40 questions • 25 minutes<br>
-                                    <small class="text-muted">Part A: Structure (15) • Part B: Written Expression (25)</small>
-                                </p>
-                            </div>
-                            <div class="col-md-4 text-end">
-                                <span class="badge badge-maroon fs-6">31-68 points</span>
+                                <span class="badge badge-maroon fs-6">Band 0–9</span>
                             </div>
                         </div>
                     </div>
@@ -367,15 +352,55 @@ $test_history = $stmt->get_result();
                             <div class="col-md-8">
                                 <h5 class="card-title">
                                     <i class="fas fa-book-open text-maroon me-2"></i>
-                                    Section 3: Reading Comprehension
+                                    Reading
                                 </h5>
                                 <p class="card-text">
-                                    50 questions • 55 minutes<br>
-                                    <small class="text-muted">5 reading passages with 10 questions each</small>
+                                    40 questions • 60 minutes<br>
+                                    <small class="text-muted">3 passages from books, journals, and newspapers</small>
                                 </p>
                             </div>
                             <div class="col-md-4 text-end">
-                                <span class="badge badge-maroon fs-6">31-67 points</span>
+                                <span class="badge badge-maroon fs-6">Band 0–9</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card section-card section-writing animate-fade-in-up animate-delay-3">
+                    <div class="card-body">
+                        <div class="row align-items-center">
+                            <div class="col-md-8">
+                                <h5 class="card-title">
+                                    <i class="fas fa-pen-nib text-maroon me-2"></i>
+                                    Writing
+                                </h5>
+                                <p class="card-text">
+                                    2 tasks • 60 minutes<br>
+                                    <small class="text-muted">Task 1: Data description (150+ words) • Task 2: Essay (250+ words)</small>
+                                </p>
+                            </div>
+                            <div class="col-md-4 text-end">
+                                <span class="badge badge-maroon fs-6">Band 0–9</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card section-card section-speaking animate-fade-in-up animate-delay-3">
+                    <div class="card-body">
+                        <div class="row align-items-center">
+                            <div class="col-md-8">
+                                <h5 class="card-title">
+                                    <i class="fas fa-microphone text-maroon me-2"></i>
+                                    Speaking
+                                </h5>
+                                <p class="card-text">
+                                    3 parts • 11–14 minutes<br>
+                                    <small class="text-muted">Interview, cue card long turn, two-way discussion</small>
+                                </p>
+                            </div>
+                            <div class="col-md-4 text-end">
+                                <span class="badge badge-maroon fs-6">Band 0–9</span>
                             </div>
                         </div>
                     </div>
@@ -383,15 +408,15 @@ $test_history = $stmt->get_result();
 
                 <div class="alert alert-info mt-4 animate-fade-in-up animate-delay-3">
                     <i class="fas fa-info-circle me-2"></i>
-                    <strong>Total Score Range:</strong> 310-677 points<br>
-                    <strong>Formula:</strong> (Listening + Structure + Reading) × 10 ÷ 3<br>
-                    <strong>Question Pool:</strong> 162 Listening, 120 Structure, 150 Reading questions available
+                    <strong>Band Score Scale:</strong> 0 (Non-user) to 9 (Expert user) in half-band increments<br>
+                    <strong>Overall Band:</strong> Average of all 4 section scores, rounded to nearest half band<br>
+                    <strong>Total Test Time:</strong> Approximately 2 hours and 45 minutes
                 </div>
                 
                 <div class="alert alert-success mt-3 animate-fade-in-up animate-delay-3">
                     <i class="fas fa-random me-2"></i>
                     <strong>Randomized Test:</strong> Each test randomly selects questions from a large pool, ensuring unique test experiences every time!
-                </div>
+                </div>          </div>
             </div>
 
             <!-- Test History -->
@@ -416,17 +441,21 @@ $test_history = $stmt->get_result();
                                     <span class="badge badge-maroon"><?php echo $test['test_session']; ?></span>
                                 </div>
                                 <div class="row mt-2">
-                                    <div class="col-4 text-center">
+                                    <div class="col-3 text-center">
                                         <small class="text-muted">L</small><br>
-                                        <strong class="text-maroon"><?php echo $test['listening_score']; ?></strong>
+                                        <strong class="text-maroon"><?php echo $test['listening_score'] ?? '-'; ?></strong>
                                     </div>
-                                    <div class="col-4 text-center">
-                                        <small class="text-muted">S</small><br>
-                                        <strong class="text-maroon"><?php echo $test['structure_score']; ?></strong>
-                                    </div>
-                                    <div class="col-4 text-center">
+                                    <div class="col-3 text-center">
                                         <small class="text-muted">R</small><br>
-                                        <strong class="text-maroon"><?php echo $test['reading_score']; ?></strong>
+                                        <strong class="text-maroon"><?php echo $test['reading_score'] ?? '-'; ?></strong>
+                                    </div>
+                                    <div class="col-3 text-center">
+                                        <small class="text-muted">W</small><br>
+                                        <strong class="text-maroon"><?php echo $test['writing_score'] ?? '-'; ?></strong>
+                                    </div>
+                                    <div class="col-3 text-center">
+                                        <small class="text-muted">S</small><br>
+                                        <strong class="text-maroon"><?php echo $test['speaking_score'] ?? '-'; ?></strong>
                                     </div>
                                 </div>
                             </div>

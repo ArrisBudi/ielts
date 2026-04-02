@@ -1,5 +1,5 @@
 {
-  "name": "toefl-itp-app",
+  "name": "ielts-practice-app",
   "scripts": {
     "start": "php -S 0.0.0.0:$PORT -t ."
   },

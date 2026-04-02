@@ -36,10 +36,10 @@ function getAvailablePackages($limit = 12) {
         }
     }
     return [
-        ['id' => 'sim-1', 'name' => 'Full Simulation', 'description' => 'Simulasi lengkap 3 seksi (Listening, Structure & Written Expression, Reading Comprehension) — 140 soal dengan timer per seksi sesuai format IELTS Academic resmi, skor prediktif, dan analisis kelemahan berbasis AI untuk evaluasi menyeluruh.', 'difficulty' => 'standard', 'tags' => 'full,simulation,lengkap', 'price' => 200000],
-        ['id' => 'focus-listening', 'name' => 'Focus Listening', 'description' => 'Fokus penguatan Listening Comprehension — latihan intensif 50 soal mencakup Short Conversation (Part A), Long Conversation (Part B), dan Long Talk (Part C) dengan audio berkualitas tinggi untuk melatih pemahaman dialog dan monolog akademik.', 'difficulty' => 'standard', 'tags' => 'listening,practice,fokus', 'price' => 175000],
-        ['id' => 'focus-structure', 'name' => 'Focus Structure', 'description' => 'Fokus penguatan Structure & Written Expression — latihan intensif 40 soal mencakup Sentence Completion (grammar) dan Error Recognition (written expression) untuk meningkatkan akurasi tata bahasa Inggris akademik.', 'difficulty' => 'standard', 'tags' => 'structure,practice,fokus', 'price' => 150000],
-        ['id' => 'focus-reading', 'name' => 'Focus Reading', 'description' => 'Fokus penguatan Reading Comprehension — latihan intensif 50 soal pemahaman bacaan akademik mencakup main idea, detail, inference, vocabulary in context, dan reference questions untuk melatih strategi membaca efektif.', 'difficulty' => 'standard', 'tags' => 'reading,practice,fokus', 'price' => 150000]
+        ['id' => 'sim-1', 'name' => 'Full Mock Test', 'description' => 'Full IELTS Academic simulation — 4 sections (Listening 40 Qs, Reading 40 Qs, Writing 2 Tasks, Speaking 3 Parts) with section timers and band score prediction.', 'difficulty' => 'standard', 'tags' => 'full,simulation,ielts', 'price' => 200000],
+        ['id' => 'focus-listening', 'name' => 'Focus Listening', 'description' => 'Intensive Listening practice — 40 questions across 4 parts covering conversations, monologues, and academic discussions.', 'difficulty' => 'standard', 'tags' => 'listening,practice,focus', 'price' => 175000],
+        ['id' => 'focus-reading', 'name' => 'Focus Reading', 'description' => 'Intensive Reading practice — 40 questions across 3 academic passages covering multiple choice, True/False/Not Given, matching, and completion tasks.', 'difficulty' => 'standard', 'tags' => 'reading,practice,focus', 'price' => 150000],
+        ['id' => 'focus-writing', 'name' => 'Focus Writing', 'description' => 'Writing practice — Task 1 (data description, 150+ words) and Task 2 (essay, 250+ words) with model answers.', 'difficulty' => 'standard', 'tags' => 'writing,practice,focus', 'price' => 150000]
     ];
 }
 
@@ -51,7 +51,7 @@ function getPackageQuestions($package_id) {
         $stmt->bind_param("s", $package_id);
         $stmt->execute();
         $res = $stmt->get_result();
-        $bySection = ['listening' => [], 'structure' => [], 'reading' => []];
+        $bySection = ['listening' => [], 'reading' => [], 'writing' => [], 'speaking' => []];
         while ($row = $res->fetch_assoc()) {
             $sec = $row['section'];
             if (!isset($bySection[$sec])) $bySection[$sec] = [];
@@ -68,16 +68,15 @@ function seedTestFromPackage($test_session, $user_id, $package_id) {
     $pkg = getPackageQuestions($package_id);
     if (!$pkg) return false;
 
-    // For listening: re-sort questions by id_audio to ensure audio grouping
+    // For listening: re-sort questions by audio_id to ensure audio grouping
     $listeningList = $pkg['listening'] ?? [];
     if (!empty($listeningList)) {
-        // Fetch id_audio for each question
         $qidPlaceholders = implode(',', array_map('intval', $listeningList));
         $audioMap = [];
-        $result = $conn->query("SELECT id_soal, id_audio FROM soal_listening WHERE id_soal IN ($qidPlaceholders)");
+        $result = $conn->query("SELECT id, audio_id FROM ielts_listening_questions WHERE id IN ($qidPlaceholders)");
         if ($result) {
             while ($row = $result->fetch_assoc()) {
-                $audioMap[(int)$row['id_soal']] = (int)$row['id_audio'];
+                $audioMap[(int)$row['id']] = (int)$row['audio_id'];
             }
         }
 
@@ -88,17 +87,15 @@ function seedTestFromPackage($test_session, $user_id, $package_id) {
             $audioId = $audioMap[$qid] ?? 0;
             if (!isset($audioGroups[$audioId])) {
                 $audioGroups[$audioId] = [];
-                $audioOrder[$audioId] = $idx; // track first appearance
+                $audioOrder[$audioId] = $idx;
             }
             $audioGroups[$audioId][] = $qid;
         }
 
-        // Sort by first appearance order
         uksort($audioGroups, function($a, $b) use ($audioOrder) {
             return $audioOrder[$a] - $audioOrder[$b];
         });
 
-        // Flatten back into sorted list
         $listeningList = [];
         foreach ($audioGroups as $groupQuestions) {
             foreach ($groupQuestions as $qid) {
@@ -110,11 +107,12 @@ function seedTestFromPackage($test_session, $user_id, $package_id) {
     $values = [];
     $types = '';
     $params = [];
-    // Use re-sorted listening list, original order for structure/reading
+    // IELTS 4-section format
     $sectionLists = [
-        'listening' => ['list' => $listeningList, 'max' => 20],
-        'structure' => ['list' => $pkg['structure'] ?? [], 'max' => 40],
-        'reading'   => ['list' => $pkg['reading'] ?? [], 'max' => 50],
+        'listening' => ['list' => $listeningList, 'max' => 40],
+        'reading'   => ['list' => $pkg['reading'] ?? [], 'max' => 40],
+        'writing'   => ['list' => $pkg['writing'] ?? [], 'max' => 2],
+        'speaking'  => ['list' => $pkg['speaking'] ?? [], 'max' => 3],
     ];
     foreach ($sectionLists as $sec => $info) {
         $list = $info['list'];
@@ -158,32 +156,29 @@ function getRecommendedPackageForUser($user_id) {
     $weak = null;
     if ($session) {
         try {
-            $stmt = $conn->prepare("SELECT listening_correct, structure_correct, reading_correct FROM test_results WHERE test_session = ? AND id_user = ?");
+            $stmt = $conn->prepare("SELECT listening_band, reading_band, writing_band, speaking_band FROM test_results WHERE test_session = ? AND id_user = ?");
             $stmt->bind_param("si", $session, $user_id);
             $stmt->execute();
             $r = $stmt->get_result()->fetch_assoc();
             if ($r) {
-                $scores = [
-                    'listening' => (int)$r['listening_correct'],
-                    'structure' => (int)$r['structure_correct'],
-                    'reading' => (int)$r['reading_correct']
+                $bands = [
+                    'listening' => (float)($r['listening_band'] ?? 0),
+                    'reading' => (float)($r['reading_band'] ?? 0),
+                    'writing' => (float)($r['writing_band'] ?? 0),
+                    'speaking' => (float)($r['speaking_band'] ?? 0)
                 ];
-                $totals = ['listening' => 50, 'structure' => 40, 'reading' => 50];
-                $percent = [];
-                foreach ($scores as $k => $v) {
-                    $percent[$k] = $totals[$k] > 0 ? $v / $totals[$k] : 0;
-                }
-                asort($percent);
-                $weak = array_key_first($percent);
+                asort($bands);
+                $weak = array_key_first($bands);
             }
         } catch (Exception $e) {
         }
     }
-    if (!$weak) $weak = 'structure';
+    if (!$weak) $weak = 'listening';
     $map = [
         'listening' => ['id' => 'focus-listening', 'name' => 'Focus Listening'],
-        'structure' => ['id' => 'focus-structure', 'name' => 'Focus Structure'],
-        'reading' => ['id' => 'focus-reading', 'name' => 'Focus Reading']
+        'reading' => ['id' => 'focus-reading', 'name' => 'Focus Reading'],
+        'writing' => ['id' => 'focus-writing', 'name' => 'Focus Writing'],
+        'speaking' => ['id' => 'focus-listening', 'name' => 'Focus Listening'] // fallback
     ];
     return $map[$weak];
 }

@@ -38,9 +38,9 @@ if (getenv('MYSQLHOST')) {
     // branch production (osee/develop)
     // $db_host = 'localhost';
     // $db_port = '3306';
-    // $db_user = 'oseecoid_itp';
-    // $db_pass = 'vG_M6ANKnZF^`]+9))';
-    // $db_name = 'oseecoid_itp
+    // $db_user = 'oseecoid_ielts';
+    // $db_pass = '';
+    // $db_name = 'oseecoid_ielts';
 
     $db_host = 'localhost';
     $db_port = '3306';

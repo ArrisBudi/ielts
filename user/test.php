@@ -357,9 +357,10 @@ if (!$question) {
 
 // Fetch User's Previous Answer
 $user_answer = '';
-if (isset($question['id_soal'])) {
+$q_id = $question['id_soal'] ?? $question['id'] ?? $question['question_id'] ?? null;
+if ($q_id) {
     $stmt = $conn->prepare("SELECT jawaban FROM jawaban_user WHERE test_session = ? AND id_soal = ? AND section = ?");
-    $stmt->bind_param("sis", $_SESSION['test_session'], $question['id_soal'], $section);
+    $stmt->bind_param("sis", $_SESSION['test_session'], $q_id, $section);
     $stmt->execute();
     $res = $stmt->get_result();
     if ($res->num_rows > 0) {
@@ -396,26 +397,34 @@ if ($section == 'listening') {
     $is_new_audio = isNewAudio($_SESSION['test_session'], $section, $question_num);
     $audio_questions = getQuestionsForCurrentAudio($_SESSION['test_session'], $section, $question_num);
 
-    // Get Audio Details
-    if (isset($question['id_audio'])) {
-        $stmt = $conn->prepare("SELECT * FROM audio_listening WHERE id_audio = ?");
-        $stmt->bind_param("i", $question['id_audio']);
+    // Get Audio Details from ielts_audio table
+    $audio_id = $question['audio_id'] ?? $question['id_audio'] ?? null;
+    if ($audio_id) {
+        $stmt = $conn->prepare("SELECT * FROM ielts_audio WHERE id = ?");
+        $stmt->bind_param("i", $audio_id);
         $stmt->execute();
         $res = $stmt->get_result();
-        if ($res->num_rows > 0)
+        if ($res->num_rows > 0) {
             $audio = $res->fetch_assoc();
+            // Normalize column names for template
+            $audio['audio_file'] = $audio['audio_url'] ?? $audio['audio_file'] ?? '';
+        }
     }
 } elseif ($section == 'reading') {
-    if (isset($question['id_teks'])) {
-        $stmt = $conn->prepare("SELECT * FROM teks_bacaan WHERE id_teks = ?");
-        $stmt->bind_param("i", $question['id_teks']);
+    // Use ielts_passages table with passage_id from ielts_reading_questions
+    $passage_id = $question['passage_id'] ?? $question['id_teks'] ?? null;
+    if ($passage_id) {
+        $stmt = $conn->prepare("SELECT * FROM ielts_passages WHERE id = ?");
+        $stmt->bind_param("i", $passage_id);
         $stmt->execute();
         $res = $stmt->get_result();
         if ($res->num_rows > 0) {
             $passage = $res->fetch_assoc();
         } else {
-            $passage = ['judul' => 'Passage', 'isi_teks' => 'Passage content missing.'];
+            $passage = ['title' => 'Passage', 'content' => 'Passage content not available.'];
         }
+    } else {
+        $passage = ['title' => 'Reading Passage', 'content' => 'No passage linked to this question.'];
     }
 }
 
@@ -466,33 +475,116 @@ $total_questions = getTotalQuestions($_SESSION['test_session'], $section);
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Test Interface - <?php echo htmlspecialchars($website_title); ?></title>
-    <link
-        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Poppins:wght@400;500;600;700&display=swap"
-        rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link href="../includes/modern-theme.css" rel="stylesheet">
+    <link href="../includes/ielts-theme.css" rel="stylesheet">
     <?php include __DIR__ . "/../includes/theme_loader.php"; ?>
     <style>
-        /* Test Interface Specific Overrides */
+        /* ===== IELTS Test Interface ===== */
+        :root {
+            --test-bg: #F0F2F5;
+            --test-surface: #fff;
+            --test-border: #E2E8F0;
+            --test-text: #1E293B;
+            --test-text-secondary: #64748B;
+        }
+
         body {
-            background-color: var(--background);
+            background-color: var(--test-bg);
             height: 100vh;
             overflow: hidden;
             display: flex;
+            flex-direction: column;
+            font-family: var(--font-primary);
         }
 
-        /* Layout */
+        /* ===== SECTION TABS BAR ===== */
+        .section-tabs-bar {
+            background: var(--ielts-navy-dark);
+            display: flex;
+            align-items: center;
+            padding: 0;
+            border-bottom: 1px solid rgba(255,255,255,0.08);
+            flex-shrink: 0;
+        }
+        .section-tab {
+            display: flex;
+            align-items: center;
+            gap: 0.45rem;
+            padding: 0.75rem 1.5rem;
+            font-size: 0.82rem;
+            font-weight: 600;
+            color: rgba(255,255,255,0.45);
+            text-decoration: none;
+            border-bottom: 3px solid transparent;
+            transition: all 0.2s;
+            position: relative;
+        }
+        .section-tab i { font-size: 0.85rem; }
+        .section-tab.active {
+            color: #fff;
+            border-bottom-color: var(--ielts-primary);
+            background: rgba(255,255,255,0.05);
+        }
+        .section-tab.completed {
+            color: rgba(255,255,255,0.65);
+        }
+        .section-tab.completed::after {
+            content: '\f00c';
+            font-family: 'Font Awesome 6 Free';
+            font-weight: 900;
+            font-size: 0.6rem;
+            background: #10B981;
+            color: #fff;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .section-tab.locked {
+            cursor: default;
+            pointer-events: none;
+        }
+        .section-tab-right {
+            margin-left: auto;
+            padding: 0.75rem 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.35rem;
+            font-size: 0.82rem;
+            font-weight: 600;
+            color: rgba(255,255,255,0.7);
+        }
+        .section-tab-right .badge-mode {
+            background: rgba(var(--ielts-primary-rgb), 0.3);
+            color: var(--ielts-primary-light);
+            padding: 0.2rem 0.6rem;
+            border-radius: 999px;
+            font-size: 0.7rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+
+        /* ===== MAIN LAYOUT ===== */
+        .test-layout {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+
         .sidebar {
-            width: 340px;
-            background: var(--surface);
-            border-right: 1px solid var(--border);
+            width: 300px;
+            background: var(--test-surface);
+            border-right: 1px solid var(--test-border);
             display: flex;
             flex-direction: column;
-            padding: 1.5rem;
+            padding: 1.25rem;
             overflow-y: auto;
             flex-shrink: 0;
             z-index: 10;
-            box-shadow: 2px 0 10px rgba(0, 0, 0, 0.02);
         }
 
         .main-content {
@@ -502,15 +594,15 @@ $total_questions = getTotalQuestions($_SESSION['test_session'], $section);
             position: relative;
         }
 
-        /* Timer */
+        /* ===== TIMER ===== */
         .timer-card {
-            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            background: linear-gradient(135deg, var(--ielts-navy), var(--ielts-navy-dark));
             color: white;
-            padding: 1.5rem;
-            border-radius: 16px;
+            padding: 1.25rem;
+            border-radius: 14px;
             text-align: center;
-            margin-bottom: 2rem;
-            box-shadow: 0 10px 20px -5px rgba(37, 99, 235, 0.4);
+            margin-bottom: 1.5rem;
+            box-shadow: 0 8px 20px -5px rgba(27, 54, 93, 0.4);
             position: sticky;
             top: 0;
             z-index: 10;
@@ -519,7 +611,7 @@ $total_questions = getTotalQuestions($_SESSION['test_session'], $section);
         .timer-display {
             font-size: 2.25rem;
             font-weight: 700;
-            font-family: 'Poppins', sans-serif;
+            font-family: var(--font-display);
             font-variant-numeric: tabular-nums;
             letter-spacing: -1px;
             line-height: 1;
@@ -527,21 +619,21 @@ $total_questions = getTotalQuestions($_SESSION['test_session'], $section);
         }
 
         .timer-label {
-            font-size: 0.75rem;
+            font-size: 0.72rem;
             text-transform: uppercase;
-            letter-spacing: 1px;
-            opacity: 0.9;
+            letter-spacing: 1.2px;
+            opacity: 0.85;
             font-weight: 600;
         }
 
-        /* Question Map */
+        /* ===== QUESTION MAP ===== */
         .map-header {
-            font-size: 0.875rem;
-            color: var(--text-secondary);
+            font-size: 0.8rem;
+            color: var(--test-text-secondary);
             text-transform: uppercase;
             letter-spacing: 0.05em;
             font-weight: 600;
-            margin-bottom: 1rem;
+            margin-bottom: 0.85rem;
             display: flex;
             justify-content: space-between;
             align-items: center;
@@ -550,52 +642,51 @@ $total_questions = getTotalQuestions($_SESSION['test_session'], $section);
         .question-grid {
             display: grid;
             grid-template-columns: repeat(5, 1fr);
-            gap: 0.5rem;
+            gap: 0.45rem;
         }
 
         .q-node {
             aspect-ratio: 1;
-            border-radius: 10px;
-            background: var(--background);
-            border: 1px solid var(--border);
+            border-radius: 8px;
+            background: var(--test-bg);
+            border: 1px solid var(--test-border);
             display: flex;
             align-items: center;
             justify-content: center;
             cursor: pointer;
-            font-size: 0.9rem;
+            font-size: 0.85rem;
             font-weight: 500;
-            color: var(--text-secondary);
+            color: var(--test-text-secondary);
             transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
             text-decoration: none;
         }
 
         .q-node:hover {
-            border-color: var(--primary-light);
-            background: #f8fafc;
-            transform: translateY(-2px);
+            border-color: var(--ielts-navy);
+            background: #f1f5f9;
+            transform: translateY(-1px);
         }
 
         .q-node.active {
-            background: var(--primary);
+            background: var(--ielts-navy);
             color: white;
-            border-color: var(--primary);
-            box-shadow: 0 4px 6px -1px rgba(37, 99, 235, 0.2);
+            border-color: var(--ielts-navy);
+            box-shadow: 0 3px 8px rgba(27, 54, 93, 0.25);
             font-weight: 700;
         }
 
         .q-node.answered {
-            background: #dbeafe;
-            /* Light blue */
-            color: var(--primary);
-            border-color: #bfdbfe;
+            background: rgba(var(--ielts-primary-rgb), 0.1);
+            color: var(--ielts-primary);
+            border-color: rgba(var(--ielts-primary-rgb), 0.25);
         }
 
         .q-node.answered:hover {
-            background: #bfdbfe;
+            background: rgba(var(--ielts-primary-rgb), 0.15);
         }
 
         .q-node.disabled {
-            opacity: 0.4;
+            opacity: 0.35;
             cursor: not-allowed;
             pointer-events: none;
             background: #e5e7eb;
@@ -608,32 +699,32 @@ $total_questions = getTotalQuestions($_SESSION['test_session'], $section);
             border-color: #d1d5db;
         }
 
-        /* Content Area */
+        /* ===== CONTENT AREA ===== */
         .section-header {
-            margin-bottom: 2rem;
+            margin-bottom: 1.5rem;
             display: flex;
             align-items: center;
             justify-content: space-between;
         }
 
         .section-badge {
-            background: #eff6ff;
-            color: var(--primary);
-            padding: 0.5rem 1rem;
+            background: rgba(var(--ielts-primary-rgb), 0.08);
+            color: var(--ielts-primary);
+            padding: 0.45rem 1rem;
             border-radius: 100px;
             font-weight: 600;
-            font-size: 0.85rem;
-            border: 1px solid #dbeafe;
+            font-size: 0.82rem;
+            border: 1px solid rgba(var(--ielts-primary-rgb), 0.15);
         }
 
-        /* Audio Player */
+        /* ===== AUDIO PLAYER ===== */
         .audio-player-container {
             background: white;
             padding: 1.25rem;
-            border-radius: 16px;
-            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
-            margin-bottom: 2rem;
-            border: 1px solid var(--border);
+            border-radius: 14px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+            margin-bottom: 1.5rem;
+            border: 1px solid var(--test-border);
             display: flex;
             flex-direction: column;
             gap: 1rem;
@@ -644,51 +735,51 @@ $total_questions = getTotalQuestions($_SESSION['test_session'], $section);
             align-items: center;
             gap: 0.75rem;
             font-weight: 600;
-            color: var(--text);
+            color: var(--test-text);
         }
 
-        /* Passage */
+        /* ===== PASSAGE ===== */
         .passage-container {
             background: white;
-            padding: 2rem;
-            border-radius: 16px;
-            border: 1px solid var(--border);
-            margin-bottom: 2rem;
+            padding: 1.75rem;
+            border-radius: 14px;
+            border: 1px solid var(--test-border);
+            margin-bottom: 1.5rem;
             max-height: 400px;
             overflow-y: auto;
             line-height: 1.8;
-            font-size: 1.05rem;
+            font-size: 1rem;
             box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.02);
         }
 
-        /* Question Card */
+        /* ===== QUESTION CARD ===== */
         .question-card {
             background: white;
-            padding: 2.5rem;
-            border-radius: 20px;
-            box-shadow: var(--shadow-md);
-            border: 1px solid var(--border);
+            padding: 2rem;
+            border-radius: 16px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+            border: 1px solid var(--test-border);
         }
 
         .question-text {
-            font-size: 1.25rem;
+            font-size: 1.15rem;
             font-weight: 500;
-            color: var(--text);
-            margin-bottom: 2rem;
+            color: var(--test-text);
+            margin-bottom: 1.75rem;
             line-height: 1.6;
         }
 
         .options-list {
             display: flex;
             flex-direction: column;
-            gap: 1rem;
+            gap: 0.85rem;
         }
 
         .option-item {
             display: flex;
             align-items: center;
-            padding: 1.25rem 1.5rem;
-            border: 2px solid var(--border);
+            padding: 1.1rem 1.35rem;
+            border: 2px solid var(--test-border);
             border-radius: 12px;
             cursor: pointer;
             transition: all 0.2s;
@@ -697,14 +788,14 @@ $total_questions = getTotalQuestions($_SESSION['test_session'], $section);
         }
 
         .option-item:hover {
-            border-color: #93c5fd;
+            border-color: var(--ielts-navy);
             background: #f8fafc;
-            transform: translateX(4px);
+            transform: translateX(3px);
         }
 
         .option-item.selected {
-            border-color: var(--primary);
-            background: #eff6ff;
+            border-color: var(--ielts-primary);
+            background: rgba(var(--ielts-primary-rgb), 0.05);
         }
 
         .option-marker {
@@ -712,20 +803,20 @@ $total_questions = getTotalQuestions($_SESSION['test_session'], $section);
             height: 28px;
             border-radius: 50%;
             border: 2px solid #cbd5e1;
-            margin-right: 1.25rem;
+            margin-right: 1.15rem;
             flex-shrink: 0;
             display: flex;
             align-items: center;
             justify-content: center;
             font-weight: 600;
-            color: var(--text-secondary);
+            color: var(--test-text-secondary);
             font-size: 0.9rem;
             background: white;
         }
 
         .option-item.selected .option-marker {
-            border-color: var(--primary);
-            background: var(--primary);
+            border-color: var(--ielts-primary);
+            background: var(--ielts-primary);
             color: white;
         }
 
@@ -753,12 +844,12 @@ $total_questions = getTotalQuestions($_SESSION['test_session'], $section);
             font-size: 1.1rem;
         }
 
-        /* Section Directions */
+        /* ===== SECTION DIRECTIONS ===== */
         .section-directions {
-            background: #f0f5ff;
-            border: 1px solid #c7d8f5;
+            background: rgba(var(--ielts-primary-rgb), 0.03);
+            border: 1px solid rgba(var(--ielts-primary-rgb), 0.12);
             border-radius: 12px;
-            margin-bottom: 1.5rem;
+            margin-bottom: 1.25rem;
             overflow: hidden;
             transition: all 0.3s ease;
         }
@@ -767,29 +858,29 @@ $total_questions = getTotalQuestions($_SESSION['test_session'], $section);
             display: flex;
             align-items: center;
             justify-content: space-between;
-            padding: 0.85rem 1.25rem;
+            padding: 0.8rem 1.25rem;
             cursor: pointer;
             user-select: none;
-            background: #e8f0fe;
+            background: rgba(var(--ielts-primary-rgb), 0.06);
             border-bottom: 1px solid transparent;
             transition: all 0.2s;
         }
 
         .section-directions-header:hover {
-            background: #dce6f9;
+            background: rgba(var(--ielts-primary-rgb), 0.09);
         }
 
         .section-directions-header .directions-title {
             font-weight: 600;
-            font-size: 0.85rem;
-            color: #1e40af;
+            font-size: 0.82rem;
+            color: var(--ielts-navy);
             display: flex;
             align-items: center;
             gap: 0.5rem;
         }
 
         .section-directions-header .toggle-icon {
-            color: #3b82f6;
+            color: var(--ielts-primary);
             font-size: 0.75rem;
             transition: transform 0.3s;
         }
@@ -799,10 +890,10 @@ $total_questions = getTotalQuestions($_SESSION['test_session'], $section);
         }
 
         .section-directions-body {
-            padding: 1.25rem;
-            font-size: 0.9rem;
+            padding: 1.15rem 1.25rem;
+            font-size: 0.88rem;
             line-height: 1.7;
-            color: #334155;
+            color: #475569;
             max-height: 500px;
             transition: max-height 0.3s ease, padding 0.3s ease, opacity 0.3s ease;
             opacity: 1;
@@ -820,7 +911,7 @@ $total_questions = getTotalQuestions($_SESSION['test_session'], $section);
         }
 
         .section-directions:not(.collapsed) .section-directions-header {
-            border-bottom-color: #c7d8f5;
+            border-bottom-color: rgba(var(--ielts-primary-rgb), 0.12);
         }
 
         /* ===== MOBILE TOGGLE BUTTON ===== */
@@ -833,12 +924,12 @@ $total_questions = getTotalQuestions($_SESSION['test_session'], $section);
             width: 54px;
             height: 54px;
             border-radius: 50%;
-            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            background: linear-gradient(135deg, var(--ielts-navy), var(--ielts-navy-dark));
             color: #fff;
             border: none;
             font-size: 1.15rem;
             cursor: pointer;
-            box-shadow: 0 6px 24px rgba(37,99,235,0.45), 0 0 0 4px rgba(37,99,235,0.12);
+            box-shadow: 0 6px 24px rgba(27,54,93,0.45), 0 0 0 4px rgba(27,54,93,0.12);
             transition: transform 0.2s, box-shadow 0.2s;
         }
         .mobile-sidebar-toggle:active { transform: scale(0.9); }
@@ -846,7 +937,7 @@ $total_questions = getTotalQuestions($_SESSION['test_session'], $section);
             position: absolute;
             top: -4px;
             right: -4px;
-            background: #ef4444;
+            background: var(--ielts-primary);
             color: #fff;
             font-size: 0.6rem;
             font-weight: 700;
@@ -866,6 +957,12 @@ $total_questions = getTotalQuestions($_SESSION['test_session'], $section);
 
         /* ===== RESPONSIVE — MOBILE TEST ===== */
         @media (max-width: 768px) {
+            .section-tabs-bar {
+                display: none;
+            }
+            .test-layout {
+                flex-direction: column;
+            }
             body {
                 flex-direction: column;
                 height: auto;
@@ -880,10 +977,10 @@ $total_questions = getTotalQuestions($_SESSION['test_session'], $section);
                 position: sticky;
                 top: 0;
                 z-index: 50;
-                background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+                background: linear-gradient(135deg, var(--ielts-navy), var(--ielts-navy-dark));
                 color: #fff;
                 padding: 0.65rem 1rem;
-                box-shadow: 0 4px 12px rgba(37,99,235,0.25);
+                box-shadow: 0 4px 12px rgba(27,54,93,0.3);
             }
             .mobile-timer-bar .mtb-section {
                 font-size: 0.75rem;
@@ -893,7 +990,7 @@ $total_questions = getTotalQuestions($_SESSION['test_session'], $section);
                 letter-spacing: 0.5px;
             }
             .mobile-timer-bar .mtb-time {
-                font-family: 'Poppins', sans-serif;
+                font-family: var(--font-display);
                 font-size: 1.25rem;
                 font-weight: 700;
                 font-variant-numeric: tabular-nums;
@@ -981,7 +1078,7 @@ $total_questions = getTotalQuestions($_SESSION['test_session'], $section);
                 gap: 0.5rem;
             }
             .mobile-sheet-header .sheet-title i {
-                color: var(--primary);
+                color: var(--ielts-primary);
                 font-size: 0.9rem;
             }
             .mobile-sheet-header .sheet-close {
@@ -1027,8 +1124,8 @@ $total_questions = getTotalQuestions($_SESSION['test_session'], $section);
                 border-radius: 4px;
                 flex-shrink: 0;
             }
-            .mobile-sheet-legend .legend-dot.current { background: var(--primary); }
-            .mobile-sheet-legend .legend-dot.answered { background: #dbeafe; border: 1px solid #bfdbfe; }
+            .mobile-sheet-legend .legend-dot.current { background: var(--ielts-navy); }
+            .mobile-sheet-legend .legend-dot.answered { background: rgba(var(--ielts-primary-rgb),0.12); border: 1px solid rgba(var(--ielts-primary-rgb),0.25); }
             .mobile-sheet-legend .legend-dot.unanswered { background: #f8fafc; border: 1px solid #e2e8f0; }
             .mobile-sheet-legend .legend-dot.locked { background: #e5e7eb; }
 
@@ -1042,7 +1139,7 @@ $total_questions = getTotalQuestions($_SESSION['test_session'], $section);
                 border-radius: 14px;
                 padding: 0.85rem;
                 margin-bottom: 1rem;
-                box-shadow: 0 4px 12px rgba(37,99,235,0.2);
+                box-shadow: 0 4px 12px rgba(27,54,93,0.2);
             }
             .mobile-sheet-body .timer-label { font-size: 0.65rem; letter-spacing: 1.5px; }
             .mobile-sheet-body .timer-display { font-size: 1.5rem; margin-bottom: 4px !important; }
@@ -1156,6 +1253,48 @@ $total_questions = getTotalQuestions($_SESSION['test_session'], $section);
 
 <body>
 
+    <?php
+    // Section tabs configuration
+    $all_sections = ['listening', 'reading', 'writing', 'speaking'];
+    $section_icons = [
+        'listening' => 'fas fa-headphones',
+        'reading' => 'fas fa-book-open',
+        'writing' => 'fas fa-pen-nib',
+        'speaking' => 'fas fa-microphone'
+    ];
+    $section_labels = [
+        'listening' => 'Listening',
+        'reading' => 'Reading',
+        'writing' => 'Writing',
+        'speaking' => 'Speaking'
+    ];
+    $current_section_index = array_search($section, $all_sections);
+    ?>
+
+    <!-- Section Tabs Bar -->
+    <div class="section-tabs-bar">
+        <?php foreach ($all_sections as $idx => $sec): 
+            $tab_class = '';
+            if ($sec === $section) {
+                $tab_class = 'active';
+            } elseif ($test_type === 'exam' && $idx < $current_section_index) {
+                $tab_class = 'completed';
+            } elseif ($test_type === 'trial' && $sec !== $section) {
+                $tab_class = 'locked';
+            } elseif ($test_type === 'exam' && $idx > $current_section_index) {
+                $tab_class = 'locked';
+            }
+        ?>
+            <span class="section-tab <?php echo $tab_class; ?>">
+                <i class="<?php echo $section_icons[$sec]; ?>"></i>
+                <?php echo $section_labels[$sec]; ?>
+            </span>
+        <?php endforeach; ?>
+        <div class="section-tab-right">
+            <span class="badge-mode"><?php echo ucfirst($test_type); ?> Mode</span>
+        </div>
+    </div>
+
     <!-- Mobile Timer Bar (visible only on mobile) -->
     <div class="mobile-timer-bar" id="mobileTimerBar">
         <div>
@@ -1164,6 +1303,9 @@ $total_questions = getTotalQuestions($_SESSION['test_session'], $section);
         </div>
         <div class="mtb-time" id="mobileTimerDisplay"><?php echo gmdate('i:s', $remaining_time); ?></div>
     </div>
+
+    <!-- Test Layout Wrapper -->
+    <div class="test-layout">
 
     <!-- Sidebar -->
     <aside class="sidebar" id="testSidebar">
@@ -1195,34 +1337,8 @@ $total_questions = getTotalQuestions($_SESSION['test_session'], $section);
             }
             // User can only access questions up to (highest_answered + 1)
             $max_accessible = max($highest_answered + 1, 1);
-            
-            // For structure section: detect Part A/B boundary
-            $structPartACount = 0;
-            if ($section == 'structure') {
-                $stBoundary = $conn->prepare("
-                    SELECT COUNT(*) as cnt FROM test_questions tq 
-                    JOIN soal_structure ss ON tq.question_id = ss.id_soal 
-                    WHERE tq.test_session = ? AND tq.section = 'structure' AND ss.sub_type = 'structure'
-                ");
-                if ($stBoundary) {
-                    $stBoundary->bind_param("s", $_SESSION['test_session']);
-                    $stBoundary->execute();
-                    $stBResult = $stBoundary->get_result()->fetch_assoc();
-                    $structPartACount = (int)($stBResult['cnt'] ?? 0);
-                }
-            }
-            
             for ($i = 1; $i <= $total_questions; $i++):
-                // Insert Part A/B separator for structure section
-                if ($section == 'structure' && $structPartACount > 0 && $i == $structPartACount + 1): ?>
-                    <div style="grid-column: 1 / -1; text-align: center; padding: 0.5rem 0; margin: 0.25rem 0;">
-                        <div style="display: flex; align-items: center; gap: 0.5rem;">
-                            <div style="flex: 1; height: 1px; background: #cbd5e1;"></div>
-                            <span style="font-size: 0.7rem; font-weight: 600; color: #64748b; text-transform: uppercase; letter-spacing: 0.05em;">Part B</span>
-                            <div style="flex: 1; height: 1px; background: #cbd5e1;"></div>
-                        </div>
-                    </div>
-                <?php endif;
+
                 
                 $status_class = '';
                 $is_disabled = false;
@@ -1286,15 +1402,7 @@ $total_questions = getTotalQuestions($_SESSION['test_session'], $section);
                 <div class="question-grid">
                     <?php
                     for ($mi = 1; $mi <= $total_questions; $mi++):
-                        if ($section == 'structure' && $structPartACount > 0 && $mi == $structPartACount + 1): ?>
-                            <div style="grid-column: 1 / -1; text-align: center; padding: 0.35rem 0;">
-                                <div style="display: flex; align-items: center; gap: 0.5rem;">
-                                    <div style="flex: 1; height: 1px; background: #cbd5e1;"></div>
-                                    <span style="font-size: 0.65rem; font-weight: 600; color: #64748b; text-transform: uppercase; letter-spacing: 0.05em;">Part B</span>
-                                    <div style="flex: 1; height: 1px; background: #cbd5e1;"></div>
-                                </div>
-                            </div>
-                        <?php endif;
+
                         $m_status = '';
                         $m_disabled = false;
                         if ($mi == $question_num) {
@@ -1334,15 +1442,16 @@ $total_questions = getTotalQuestions($_SESSION['test_session'], $section);
                     <h2 class="h4 mb-1">
                         <?php echo $section_titles[$section]; ?>
                     </h2>
-                    <span class="text-muted">Part
+                    <span class="text-muted">
                         <?php 
                         if ($section == 'listening') {
-                            echo 'A'; // All listening questions are now Part A format
-                        } elseif ($section == 'structure') {
-                            $structSubType = $question['sub_type'] ?? 'structure';
-                            echo $structSubType == 'written_expression' ? 'B - Written Expression' : 'A - Sentence Completion';
-                        } else {
-                            echo 'Reading';
+                            echo 'Audio Tracks';
+                        } elseif ($section == 'reading') {
+                            echo 'Passages';
+                        } elseif ($section == 'writing') {
+                            echo 'Tasks';
+                        } elseif ($section == 'speaking') {
+                            echo 'Parts';
                         }
                         ?></span>
                 </div>
@@ -1354,7 +1463,6 @@ $total_questions = getTotalQuestions($_SESSION['test_session'], $section);
 
             <?php
             // Section Directions — IELTS Academic style
-            $structSubType = $question['sub_type'] ?? 'structure';
             $directions_collapsed = ($question_num > 1) ? 'collapsed' : '';
             ?>
             <div class="section-directions <?php echo $directions_collapsed; ?>" id="sectionDirections">
@@ -1390,14 +1498,19 @@ $total_questions = getTotalQuestions($_SESSION['test_session'], $section);
                                     <i class="fas fa-volume-up"></i>
                                 </span>
                                 <div>
-                                    <div class="text-sm text-gray-900"><?php echo htmlspecialchars($audio['audio_file'] ?? 'Audio Segment'); ?></div>
+                                    <div class="text-sm text-gray-900"><?php echo htmlspecialchars($audio['title'] ?? $audio['audio_file'] ?? 'Audio Segment'); ?></div>
                                 </div>
                             </div>
                         </div>
 
-                        <?php if (!empty($audio['audio_file'])): ?>
+                        <?php 
+                        $audio_src = $audio['audio_url'] ?? $audio['audio_file'] ?? '';
+                        if (!empty($audio_src)): 
+                            // Check if it's a full URL or local file
+                            $audio_path = (strpos($audio_src, 'http') === 0) ? $audio_src : '../uploads/audio/' . $audio_src;
+                        ?>
                             <audio controls preload="metadata" class="w-100" style="width: 100%; border-radius: 8px;">
-                                <source src="../uploads/audio/<?php echo htmlspecialchars($audio['audio_file']); ?>" type="audio/mpeg">
+                                <source src="<?php echo htmlspecialchars($audio_path); ?>" type="audio/mpeg">
                                 Your browser does not support the audio element.
                             </audio>
                         <?php endif; ?>
@@ -1415,9 +1528,9 @@ $total_questions = getTotalQuestions($_SESSION['test_session'], $section);
                     <?php if ($section == 'reading' && $passage): ?>
                     <div class="col-md-6 mb-4">
                         <div class="passage-container sticky-top" style="top: 2rem; max-height: calc(100vh - 4rem); overflow-y: auto;">
-                            <h5 class="mb-3 font-bold text-gray-800"><?php echo htmlspecialchars($passage['title']); ?></h5>
+                            <h5 class="mb-3 font-bold text-gray-800"><?php echo htmlspecialchars($passage['title'] ?? $passage['judul'] ?? 'Reading Passage'); ?></h5>
                             <div class="text-gray-700">
-                                <?php echo nl2br(htmlspecialchars($passage['content'])); ?>
+                                <?php echo nl2br(htmlspecialchars($passage['content'] ?? $passage['isi_teks'] ?? '')); ?>
                             </div>
                         </div>
                     </div>
@@ -1483,7 +1596,7 @@ $total_questions = getTotalQuestions($_SESSION['test_session'], $section);
                                 <?php endif; ?>
                             <?php else: ?>
                                 <p class="question-text">
-                                    <?php echo html_entity_decode($question['question_text']); ?>
+                                    <?php echo html_entity_decode($question['question_text'] ?? $question['pertanyaan'] ?? ''); ?>
                                 </p>
                             <?php endif; ?>
 
@@ -1529,7 +1642,8 @@ $total_questions = getTotalQuestions($_SESSION['test_session'], $section);
                             <?php else: // Listening & Reading (Multiple Choice) ?>
                                 <div class="options-list">
                                     <?php foreach (['A', 'B', 'C', 'D'] as $opt):
-                                        $opt_val = $question['option_' . strtolower($opt)] ?? null;
+                                        // Support both IELTS (option_a) and legacy (opsi_a) column names
+                                        $opt_val = $question['option_' . strtolower($opt)] ?? $question['opsi_' . strtolower($opt)] ?? null;
                                         if (!$opt_val) continue; // Some may have 3 options
                                         $is_selected = ($user_answer == $opt);
                                         ?>
@@ -1571,6 +1685,8 @@ $total_questions = getTotalQuestions($_SESSION['test_session'], $section);
             </form>
         </div>
     </main>
+
+    </div><!-- /.test-layout -->
 
     <script>
         // Timer Logic

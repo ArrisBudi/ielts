@@ -357,7 +357,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     <div class="info-icon blue"><i class="fas fa-envelope"></i></div>
                     <div>
                         <h6>Email Support</h6>
-                        <p><a href="mailto:support@IELTS-itp.com">support@IELTS-itp.com</a></p>
+                        <p><a href="mailto:support@ielts-practice.com">support@ielts-practice.com</a></p>
                         <p>Balas dalam 1-2 hari kerja</p>
                     </div>
                 </div>
