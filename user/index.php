@@ -491,7 +491,7 @@ if ($recent_tests->num_rows > 0) {
 
         <!-- Quick Actions -->
         <div class="quick-actions">
-            <a href="test.php?type=exam" class="action-card">
+            <a href="#" onclick="openStartModal('listening')" class="action-card">
                 <div class="action-icon" style="background:var(--ielts-primary-subtle);color:var(--ielts-primary);">
                     <i class="fas fa-play-circle"></i>
                 </div>
@@ -500,7 +500,7 @@ if ($recent_tests->num_rows > 0) {
                     <small>All 4 sections • 2h 45m</small>
                 </div>
             </a>
-            <a href="test.php?type=practice&section=listening" class="action-card">
+            <a href="#" onclick="openStartModal('listening')" class="action-card">
                 <div class="action-icon" style="background:var(--section-listening-bg);color:var(--section-listening);">
                     <i class="fas fa-headphones"></i>
                 </div>
@@ -509,7 +509,7 @@ if ($recent_tests->num_rows > 0) {
                     <small>40 questions • 30 min</small>
                 </div>
             </a>
-            <a href="test.php?type=practice&section=reading" class="action-card">
+            <a href="#" onclick="openStartModal('reading')" class="action-card">
                 <div class="action-icon" style="background:var(--section-reading-bg);color:var(--section-reading);">
                     <i class="fas fa-book-open"></i>
                 </div>
@@ -518,7 +518,7 @@ if ($recent_tests->num_rows > 0) {
                     <small>40 questions • 60 min</small>
                 </div>
             </a>
-            <a href="test.php?type=practice&section=writing" class="action-card">
+            <a href="#" onclick="openStartModal('writing')" class="action-card">
                 <div class="action-icon" style="background:var(--section-writing-bg);color:var(--section-writing);">
                     <i class="fas fa-pen-nib"></i>
                 </div>
@@ -637,6 +637,7 @@ if ($recent_tests->num_rows > 0) {
         </div>
     </div>
 
+    <?php include 'start_test_modal.php'; ?>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>

@@ -1186,4 +1186,27 @@ if (!function_exists('getSkillQuestionCount')) {
     }
 }
 
+if (!function_exists('getAllQuestionsForSection')) {
+    function getAllQuestionsForSection($test_session, $section) {
+        global $conn;
+        $table = '';
+        if ($section == 'listening') $table = 'ielts_listening_questions';
+        elseif ($section == 'reading') $table = 'ielts_reading_questions';
+        elseif ($section == 'writing') $table = 'ielts_writing_prompts';
+        elseif ($section == 'speaking') $table = 'ielts_speaking_prompts';
+        
+        if (empty($table)) return [];
+        
+        $stmt = $conn->prepare("
+            SELECT s.*, tq.question_order, tq.question_id 
+            FROM test_questions tq
+            JOIN $table s ON tq.question_id = s.id
+            WHERE tq.test_session = ? AND tq.section = ?
+            ORDER BY tq.question_order ASC
+        ");
+        $stmt->bind_param("ss", $test_session, $section);
+        $stmt->execute();
+        return $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+    }
+}
 ?>

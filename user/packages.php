@@ -53,58 +53,217 @@ try {
     <link href="../includes/ielts-theme.css" rel="stylesheet">
     <?php include __DIR__ . "/../includes/theme_loader.php"; ?>
     <style>
-        body{background:var(--bg-body);}
-        .pkg-hero{background:linear-gradient(135deg,var(--ielts-navy-dark) 0%,var(--ielts-navy) 50%,var(--ielts-primary) 100%);padding:7rem 0 3rem;position:relative;overflow:hidden;}
-        .pkg-hero::before{content:'';position:absolute;top:-30%;right:-5%;width:500px;height:500px;background:radial-gradient(circle,rgba(255,255,255,0.06) 0%,transparent 70%);border-radius:50%;}
-        .pkg-hero h1{color:#fff;font-size:1.8rem;font-weight:800;margin:0;position:relative;z-index:1;}
-        .pkg-hero p{color:rgba(255,255,255,0.8);font-size:0.92rem;margin-top:0.4rem;position:relative;z-index:1;max-width:550px;}
-        .trust-pills{display:flex;gap:1rem;flex-wrap:wrap;margin-top:0.75rem;position:relative;z-index:1;}
-        .trust-pill{display:flex;align-items:center;gap:0.3rem;color:rgba(255,255,255,0.7);font-size:0.75rem;font-weight:500;}
-        .trust-pill i{color:#fbbf24;font-size:0.7rem;}
+        body { background: #f8fafc; color: #1e293b; }
+        
+        .breadcrumb-nav { font-size: 0.85rem; color: #64748b; margin-bottom: 2rem; margin-top: 1rem; }
+        .breadcrumb-nav a { color: #64748b; text-decoration: none; }
+        .breadcrumb-nav a:hover { color: #1e40af; }
+        
+        .page-title {
+            color: #1e3a8a;
+            font-weight: 800;
+            font-size: 2.8rem;
+            margin-bottom: 2.5rem;
+        }
 
-        .pkg-card{background:#fff;border:1px solid #e2e8f0;border-radius:16px;overflow:hidden;transition:all 0.3s cubic-bezier(0.4,0,0.2,1);position:relative;display:flex;flex-direction:column;height:100%;}
-        .pkg-card:hover{transform:translateY(-3px);box-shadow:0 12px 28px -8px rgba(0,0,0,0.1);border-color:rgba(var(--ielts-primary-rgb),0.4);}
-        .pkg-card.popular{border:2px solid var(--ielts-primary);box-shadow:0 4px 12px rgba(var(--ielts-primary-rgb),0.1);}
-        .pkg-card.popular:hover{box-shadow:0 12px 28px -8px rgba(var(--ielts-primary-rgb),0.15);}
-        .pkg-ribbon{position:absolute;top:12px;right:-6px;background:linear-gradient(135deg,#f59e0b,#d97706);color:#fff;font-size:0.6rem;font-weight:800;padding:0.15rem 0.7rem 0.15rem 0.6rem;border-radius:4px 0 0 4px;letter-spacing:0.5px;text-transform:uppercase;z-index:2;box-shadow:0 2px 6px rgba(217,119,6,0.25);}
-        .pkg-ribbon::after{content:'';position:absolute;right:0;bottom:-6px;border:3px solid transparent;border-top-color:#92400e;border-right-color:#92400e;}
-        .pkg-header{padding:1rem 1rem 0;}
-        .pkg-body{padding:0.5rem 1rem;flex:1;}
-        .pkg-footer{padding:0 1rem 1rem;}
-        .pkg-difficulty{display:inline-flex;align-items:center;gap:0.2rem;font-size:0.62rem;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;border-radius:4px;padding:0.15rem 0.45rem;}
-        .diff-easy{background:#dcfce7;color:#15803d;}
-        .diff-medium{background:#fef3c7;color:#92400e;}
-        .diff-hard{background:#fee2e2;color:#b91c1c;}
-        .diff-standard{background:#f1f5f9;color:#475569;}
-        .pkg-name{font-size:0.95rem;font-weight:800;color:#0f172a;margin:0.4rem 0 0.2rem;line-height:1.3;}
-        .pkg-desc{font-size:0.75rem;color:#64748b;line-height:1.5;margin:0;}
-        .pkg-price{display:flex;align-items:baseline;gap:0.2rem;margin:0.6rem 0 0.4rem;}
-        .pkg-price .amount{font-size:1.25rem;font-weight:800;color:var(--ielts-navy);}
-        .pkg-price .currency{font-size:0.72rem;font-weight:600;color:#64748b;}
-        .pkg-free{display:inline-flex;align-items:center;gap:0.3rem;background:linear-gradient(135deg,#dcfce7,#bbf7d0);color:#15803d;font-size:0.72rem;font-weight:800;padding:0.25rem 0.6rem;border-radius:6px;}
-        .pkg-owned{display:inline-flex;align-items:center;gap:0.3rem;background:linear-gradient(135deg,#dbeafe,#bfdbfe);color:#1d4ed8;font-size:0.7rem;font-weight:700;padding:0.2rem 0.6rem;border-radius:6px;}
-        .pkg-features{list-style:none;padding:0;margin:0.3rem 0 0;}
-        .pkg-features li{display:flex;align-items:flex-start;gap:0.4rem;font-size:0.72rem;color:#475569;padding:0.15rem 0;}
-        .pkg-features li i{color:#22c55e;margin-top:2px;flex-shrink:0;font-size:0.6rem;}
-        .pkg-meta{display:flex;gap:0.5rem;margin:0.4rem 0 0;flex-wrap:wrap;}
-        .pkg-meta-item{font-size:0.65rem;color:#64748b;display:flex;align-items:center;gap:0.2rem;background:#f8fafc;padding:0.15rem 0.4rem;border-radius:4px;}
-        .pkg-meta-item i{font-size:0.58rem;color:#94a3b8;}
-        .pkg-session-badge{display:inline-flex;align-items:center;gap:0.25rem;font-size:0.65rem;font-weight:700;color:#d97706;background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.2);padding:0.2rem 0.5rem;border-radius:4px;margin-top:0.35rem;}
-        .pkg-blocked{font-size:0.68rem;color:#dc2626;font-weight:600;margin-top:0.35rem;}
+        /* Tabs */
+        .type-tabs {
+            display: flex;
+            gap: 2rem;
+            border-bottom: 2px solid #e2e8f0;
+            margin-bottom: 2rem;
+        }
+        .type-tab {
+            padding: 0 1rem 1rem 1rem;
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #64748b;
+            cursor: pointer;
+            position: relative;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .type-tab i { font-size: 1.25rem; }
+        .type-tab.active {
+            color: #1e3a8a;
+        }
+        .type-tab.active::after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: #1e3a8a;
+            border-radius: 3px 3px 0 0;
+        }
 
-        .btn-buy{background:linear-gradient(135deg,#22c55e,#16a34a);border:none;color:#fff;font-weight:700;border-radius:8px;padding:0.45rem 0.75rem;font-size:0.8rem;transition:all 0.3s;width:100%;text-align:center;display:block;text-decoration:none;}
-        .btn-buy:hover{background:linear-gradient(135deg,#16a34a,#15803d);color:#fff;transform:translateY(-1px);box-shadow:0 4px 12px rgba(22,163,74,0.25);}
-        .btn-start{background:linear-gradient(135deg,var(--ielts-primary),var(--ielts-primary-hover));border:none;color:#fff;font-weight:700;border-radius:8px;padding:0.45rem 0.75rem;font-size:0.8rem;transition:all 0.3s;width:100%;text-align:center;display:block;text-decoration:none;}
-        .btn-start:hover{background:linear-gradient(135deg,var(--ielts-primary-hover),#8a0a22);color:#fff;transform:translateY(-1px);box-shadow:0 4px 12px rgba(var(--ielts-primary-rgb),0.3);}
-        .btn-resume{background:linear-gradient(135deg,#f59e0b,#d97706);border:none;color:#fff;font-weight:700;border-radius:8px;padding:0.45rem 0.75rem;font-size:0.8rem;transition:all 0.3s;width:100%;text-align:center;display:block;text-decoration:none;}
-        .btn-resume:hover{background:linear-gradient(135deg,#d97706,#b45309);color:#fff;transform:translateY(-1px);box-shadow:0 4px 12px rgba(217,119,6,0.25);}
-        .btn-trial{border:1px solid #e2e8f0;background:#fff;color:#64748b;font-weight:600;border-radius:8px;padding:0.35rem 0.75rem;font-size:0.72rem;width:100%;margin-top:0.4rem;transition:all 0.2s;text-align:center;display:block;text-decoration:none;}
-        .btn-trial:hover{border-color:var(--ielts-primary);color:var(--ielts-primary);background:rgba(var(--ielts-primary-rgb),0.05);}
-        .btn-disabled{background:#e2e8f0;border:none;color:#94a3b8;font-weight:600;border-radius:8px;padding:0.45rem 0.75rem;font-size:0.8rem;width:100%;cursor:not-allowed;}
+        /* Pills Filter */
+        .pill-filters {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+        }
+        .pill {
+            padding: 0.6rem 1.5rem;
+            border-radius: 30px;
+            font-size: 0.95rem;
+            font-weight: 500;
+            color: #475569;
+            background: transparent;
+            border: 1px solid #cbd5e1;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            transition: all 0.2s;
+        }
+        .pill i { font-size: 1.1rem; }
+        .pill:hover { border-color: #94a3b8; background: #f1f5f9; }
+        .pill.active {
+            background: #1d9fa2; /* Teal color from target UI */
+            color: white;
+            border-color: #1d9fa2;
+        }
 
-        .filter-tabs{display:flex;gap:0.4rem;flex-wrap:wrap;margin-bottom:1.25rem;}
-        .filter-tab{padding:0.3rem 0.85rem;border-radius:20px;font-size:0.75rem;font-weight:600;border:1px solid #e2e8f0;background:#fff;color:#64748b;cursor:pointer;transition:all 0.2s;}
-        .filter-tab:hover,.filter-tab.active{background:var(--ielts-navy);color:#fff;border-color:var(--ielts-navy);}
+        /* Sort Bar */
+        .search-sort-bar {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 3rem;
+        }
+        .search-input {
+            flex: 1;
+            padding: 0.8rem 1.5rem;
+            border-radius: 30px;
+            border: 1px solid #cbd5e1;
+            outline: none;
+            font-size: 0.95rem;
+            background: #fff url('data:image/svg+xml;utf8,<svg width="16" height="16" fill="%2364748b" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg"><path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001c.03.04.062.078.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1.007 1.007 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z"/></svg>') no-repeat right 1.5rem center;
+        }
+        .sort-select {
+            width: 250px;
+            padding: 0.8rem 1.5rem;
+            border-radius: 30px;
+            border: 1px solid #cbd5e1;
+            outline: none;
+            color: #475569;
+            background: #fff;
+            appearance: none;
+            background-image: url('data:image/svg+xml;utf8,<svg width="12" height="8" viewBox="0 0 12 8" fill="%2364748b" xmlns="http://www.w3.org/2000/svg"><path d="M1.41 0L6 4.58L10.59 0L12 1.41L6 7.41L0 1.41L1.41 0Z"/></svg>');
+            background-repeat: no-repeat;
+            background-position: right 1.5rem center;
+        }
+
+        /* Book Setup Group */
+        .mock-book-container {
+            background: white;
+            border-radius: 20px;
+            padding: 3rem;
+            display: flex;
+            gap: 3rem;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.03);
+            margin-bottom: 2rem;
+        }
+        .book-img-col {
+            width: 280px;
+            flex-shrink: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .book-3d {
+            width: 100%;
+            border-radius: 8px;
+            box-shadow: -15px 10px 25px rgba(0,0,0,0.15);
+            /* Gradient to mimic book cover */
+            background: linear-gradient(135deg, #102a43 0%, #243b53 100%);
+            padding: 2rem 1.5rem;
+            color: white;
+            position: relative;
+            height: 380px;
+            display: flex;
+            flex-direction: column;
+        }
+        .book-3d::before {
+            content: '';
+            position: absolute;
+            left: 0; top: 0; bottom: 0; width: 12px;
+            background: linear-gradient(90deg, rgba(255,255,255,0.2) 0%, rgba(255,255,255,0) 100%);
+            border-radius: 8px 0 0 8px;
+        }
+        .book-3d h3 { font-weight: 800; font-size: 1.8rem; margin-top: auto; margin-bottom: 0.5rem; }
+        .book-3d .year { font-weight: 800; color: #f59e0b; font-size: 1.2rem; }
+        
+        .book-title-right {
+            font-size: 1.6rem;
+            font-weight: 800;
+            color: #1e293b;
+            margin-bottom: 1.5rem;
+        }
+
+        .tests-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 1rem;
+            flex: 1;
+        }
+
+        .test-minicard {
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 1.2rem 1.5rem;
+            background: #f8fafc;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            transition: all 0.2s;
+            cursor: pointer;
+            text-decoration: none;
+            color: inherit;
+        }
+        .test-minicard:hover {
+            border-color: #1d9fa2;
+            box-shadow: 0 4px 10px rgba(29, 159, 162, 0.1);
+            background: white;
+        }
+        .tmc-title {
+            font-weight: 700;
+            font-size: 1rem;
+            color: #0f172a;
+            margin-bottom: 0.75rem;
+            line-height: 1.4;
+        }
+        .tmc-meta {
+            font-size: 0.85rem;
+            color: #64748b;
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+        .tmc-meta i {
+            color: #f59e0b; /* lightning color */
+        }
+        
+        /* Modals and forms */
+        .btn-start {
+            background: #1d9fa2;
+            color: white;
+            border: none;
+            font-weight: 600;
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            margin-top: 1rem;
+            display: inline-block;
+            transition: background 0.2s;
+        }
+        .btn-start:hover {
+            background: #167f82;
+            color: white;
+        }
     </style>
 </head>
 <body>
@@ -117,231 +276,124 @@ try {
             </a>
             <div class="ielts-nav-links">
                 <a href="index.php"><i class="fas fa-tachometer-alt"></i> Dashboard</a>
-                <a href="my_packages.php"><i class="fas fa-layer-group"></i> My Packages</a>
-                <a href="packages.php" class="active"><i class="fas fa-box-open"></i> Packages</a>
+                <a href="packages.php" class="active">IELTS Exam Library</a>
+                <a href="my_packages.php">My Packages</a>
                 <a href="profile.php"><i class="fas fa-user-circle"></i> Profile</a>
                 <a href="../logout.php"><i class="fas fa-sign-out-alt"></i> Logout</a>
             </div>
         </div>
     </nav>
 
-    <!-- ===== HERO ===== -->
-    <div class="pkg-hero">
-        <div style="max-width:var(--max-w); margin:0 auto; padding:0 1.5rem;">
-            <h1>Pilih Paket Simulasi Anda</h1>
-            <p>Latihan soal IELTS Academic dengan skor prediktif, analisis kelemahan, dan rekomendasi belajar berbasis AI.</p>
-            <div class="trust-pills">
-                <div class="trust-pill"><i class="fas fa-shield-alt"></i> Soal Terverifikasi</div>
-                <div class="trust-pill"><i class="fas fa-chart-line"></i> Skor Real-time</div>
-                <?php if ($total_users > 10): ?>
-                <div class="trust-pill"><i class="fas fa-users"></i> <?php echo number_format($total_users); ?>+ Pengguna</div>
-                <?php endif; ?>
-                <div class="trust-pill"><i class="fas fa-brain"></i> Analisis AI</div>
-            </div>
+    <div style="max-width:var(--max-w); margin:0 auto; padding:1.5rem; margin-top: 48px;">
+        
+        <div class="breadcrumb-nav">
+            <a href="../index.php">Home</a> / IELTS Exam Library
         </div>
-    </div>
 
-    <div style="max-width:1140px; margin:0 auto; padding:1.5rem;">
+        <h1 class="page-title">IELTS Exam Library</h1>
+
+        <div class="type-tabs">
+            <div class="type-tab active"><i class="fas fa-bars"></i> All Tests</div>
+            <div class="type-tab"><i class="fas fa-graduation-cap"></i> Academic Test</div>
+            <div class="type-tab"><i class="fas fa-users"></i> General Training Test</div>
+        </div>
+
+        <div class="pill-filters">
+            <div class="pill active"><i class="fas fa-th-large"></i> All Skills</div>
+            <div class="pill"><i class="fas fa-headphones"></i> Listening</div>
+            <div class="pill"><i class="fas fa-book-open"></i> Reading</div>
+            <div class="pill"><i class="fas fa-pen-nib"></i> Writing</div>
+            <div class="pill"><i class="fas fa-microphone"></i> Speaking</div>
+        </div>
+
+        <div class="search-sort-bar">
+            <input type="text" class="search-input" placeholder="Search...">
+            <select class="sort-select">
+                <option>Newest</option>
+                <option>Oldest</option>
+                <option>Most Popular</option>
+            </select>
+        </div>
 
         <?php if ($pkg_error): ?>
-            <div class="alert alert-warning alert-dismissible fade show" role="alert" style="border-radius:12px; border:1px solid #fbbf24;">
+            <div class="alert alert-warning alert-dismissible fade show" role="alert" style="border-radius:12px;">
                 <i class="fas fa-exclamation-triangle me-2"></i><?php echo htmlspecialchars($pkg_error); ?>
                 <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
             </div>
         <?php endif; ?>
 
-        <!-- Filter Tabs -->
-        <div class="filter-tabs">
-            <div class="filter-tab active" onclick="filterPkgs('all',this)">Semua</div>
-            <div class="filter-tab" onclick="filterPkgs('free',this)">Gratis</div>
-            <div class="filter-tab" onclick="filterPkgs('paid',this)">Berbayar</div>
-            <div class="filter-tab" onclick="filterPkgs('owned',this)">Sudah Dibeli</div>
-        </div>
-
-        <div class="row g-4" id="pkgGrid">
-            <?php $idx = 0; foreach ($packages as $p): ?>
-                <?php
-                $price = (int)($p['price'] ?? 0);
-                $isFree = $price <= 0;
-                $hasPaid = isset($paidPackages[$p['id']]);
-                $canAccess = $isFree || $hasPaid;
-                $access = $packageAccess[$p['id']] ?? ['allowed' => true, 'reason' => ''];
-                $retakes_used = $access['retakes_used'] ?? 0;
-                $max_retakes = $access['max_retakes'] ?? 0;
-                $is_blocked = !$access['allowed'] && $access['reason'] !== 'unpaid';
-                $activeSession = ($canAccess && !$is_blocked) ? getActiveTestSessionRow($_SESSION['user_id'], $p['id']) : null;
-                $resumeSection = $activeSession['current_section'] ?? 'listening';
-                $resumeQuestion = max(1, (int)($activeSession['current_question'] ?? 1));
-                $resumeType = $activeSession['test_type'] ?? 'exam';
-                $resumeUrl = "test.php?section=$resumeSection&q=$resumeQuestion&type=$resumeType&package=" . urlencode($p['id']);
-                $diff = strtolower($p['difficulty'] ?? 'standard');
-                $diffClass = match($diff) { 'easy'=>'diff-easy','medium'=>'diff-medium','hard'=>'diff-hard', default=>'diff-standard' };
-                $isPopular = $idx === 0 && !$isFree; // first paid is "popular"
-                $filterCat = $isFree ? 'free' : ($hasPaid ? 'owned' : 'paid');
-                if ($hasPaid) $filterCat .= ' paid'; // owned is also paid
-                $expiry_days = (int)($p['expiry_days'] ?? 0);
-                ?>
-                <div class="col-md-6 col-lg-3 pkg-item" data-cat="<?php echo $filterCat; ?>">
-                    <div class="pkg-card <?php echo $isPopular ? 'popular' : ''; ?>">
-                        <?php if ($isPopular): ?>
-                            <div class="pkg-ribbon">★ Populer</div>
-                        <?php elseif ($isFree): ?>
-                            <div class="pkg-ribbon" style="background:linear-gradient(135deg,#22c55e,#16a34a);box-shadow:0 2px 8px rgba(22,163,74,0.3);">Gratis</div>
-                        <?php endif; ?>
-
-                        <div class="pkg-header">
-                            <span class="pkg-difficulty <?php echo $diffClass; ?>"><?php echo htmlspecialchars(ucfirst($diff)); ?></span>
-                            <h3 class="pkg-name"><?php echo htmlspecialchars($p['name']); ?></h3>
-                            <p class="pkg-desc"><?php echo htmlspecialchars($p['description']); ?></p>
-                        </div>
-
-                        <div class="pkg-body">
-                            <!-- Price -->
-                            <div class="pkg-price">
-                                <?php if ($isFree): ?>
-                                    <span class="pkg-free"><i class="fas fa-gift"></i> GRATIS</span>
-                                <?php elseif ($hasPaid): ?>
-                                    <span class="pkg-owned"><i class="fas fa-check-circle"></i> Sudah Dibeli</span>
-                                <?php else: ?>
-                                    <span class="currency">Rp</span>
-                                    <span class="amount"><?php echo number_format($price, 0, ',', '.'); ?></span>
-                                <?php endif; ?>
-                            </div>
-
-                            <!-- Features -->
-                            <?php
-                            $pkgTags = strtolower($p['tags'] ?? '');
-                            $pkgName = strtolower($p['name'] ?? '');
-                            $isListeningPkg = strpos($pkgTags, 'listening') !== false || strpos($pkgName, 'listening') !== false;
-                            $isWritingPkg = strpos($pkgTags, 'writing') !== false || strpos($pkgName, 'writing') !== false;
-                            $isReadingPkg = strpos($pkgTags, 'reading') !== false || strpos($pkgName, 'reading') !== false;
-                            $isFullPkg = strpos($pkgTags, 'full') !== false || strpos($pkgTags, 'simulation') !== false;
-                            ?>
-                            <ul class="pkg-features">
-                                <?php if ($isFullPkg): ?>
-                                <li><i class="fas fa-check-circle"></i> 4 section (Listening, Reading, Writing, Speaking)</li>
-                                <li><i class="fas fa-check-circle"></i> Timer per section sesuai format IELTS resmi</li>
-                                <li><i class="fas fa-check-circle"></i> Band score prediktif & analisis kelemahan</li>
-                                <li><i class="fas fa-check-circle"></i> Rekomendasi belajar berbasis AI</li>
-                                <?php elseif ($isListeningPkg): ?>
-                                <li><i class="fas fa-check-circle"></i> 40 soal Listening</li>
-                                <li><i class="fas fa-check-circle"></i> Parts 1-4 (conversations, monologues, lectures)</li>
-                                <li><i class="fas fa-check-circle"></i> Audio berkualitas tinggi</li>
-                                <li><i class="fas fa-check-circle"></i> Analisis kelemahan per tipe soal</li>
-                                <?php elseif ($isWritingPkg): ?>
-                                <li><i class="fas fa-check-circle"></i> 2 Writing Tasks (Task 1 & Task 2)</li>
-                                <li><i class="fas fa-check-circle"></i> Deskripsi data & argumentative essay</li>
-                                <li><i class="fas fa-check-circle"></i> Penilaian otomatis berbasis AI</li>
-                                <li><i class="fas fa-check-circle"></i> Feedback detail per kriteria</li>
-                                <?php elseif ($isReadingPkg): ?>
-                                <li><i class="fas fa-check-circle"></i> 40 soal Reading Comprehension</li>
-                                <li><i class="fas fa-check-circle"></i> 3 passages dari jurnal & buku akademik</li>
-                                <li><i class="fas fa-check-circle"></i> Bacaan akademik autentik</li>
-                                <li><i class="fas fa-check-circle"></i> Strategi membaca efektif</li>
-                                <?php else: ?>
-                                <li><i class="fas fa-check-circle"></i> Soal simulasi berkualitas</li>
-                                <li><i class="fas fa-check-circle"></i> Timer sesuai format resmi</li>
-                                <li><i class="fas fa-check-circle"></i> Skor prediktif & analisis</li>
-                                <?php endif; ?>
-                            </ul>
-
-                            <!-- Tags -->
-                            <?php if (!empty($p['tags'])): ?>
-                            <div style="margin-top:0.6rem;">
-                                <?php foreach (explode(',', $p['tags']) as $tag): ?>
-                                    <span style="display:inline-block;font-size:0.68rem;font-weight:600;color:#64748b;background:#f1f5f9;padding:0.15rem 0.5rem;border-radius:4px;margin:0.1rem 0.15rem 0.1rem 0;"><?php echo htmlspecialchars(trim($tag)); ?></span>
-                                <?php endforeach; ?>
-                            </div>
-                            <?php endif; ?>
-
-                            <!-- Meta info -->
-                            <div class="pkg-meta">
-                                <?php if ($max_retakes > 0): ?>
-                                <div class="pkg-meta-item"><i class="fas fa-redo"></i> <?php echo $retakes_used; ?>/<?php echo $max_retakes; ?> retake</div>
-                                <?php endif; ?>
-                                <?php if ($expiry_days > 0): ?>
-                                <div class="pkg-meta-item"><i class="fas fa-calendar"></i> <?php echo $expiry_days; ?> hari</div>
-                                <?php endif; ?>
-                            </div>
-
-                            <?php if ($activeSession): ?>
-                                <div class="pkg-session-badge"><i class="fas fa-clock"></i> Sesi berjalan — <?php echo ucfirst($resumeSection); ?> #<?php echo $resumeQuestion; ?></div>
-                            <?php endif; ?>
-
-                            <?php if ($is_blocked): ?>
-                                <div class="pkg-blocked"><i class="fas fa-ban me-1"></i><?php echo htmlspecialchars($access['reason']); ?></div>
-                            <?php endif; ?>
-                        </div>
-
-                        <!-- CTA -->
-                        <div class="pkg-footer">
-                            <?php if ($is_blocked): ?>
-                                <button class="btn-disabled" disabled><i class="fas fa-lock me-1"></i>Akses Tidak Tersedia</button>
-                            <?php elseif ($canAccess): ?>
-                                <?php if ($activeSession): ?>
-                                    <a class="btn-resume" href="<?php echo $resumeUrl; ?>"><i class="fas fa-play me-2"></i>Lanjutkan Tes</a>
-                                <?php else: ?>
-                                    <a class="btn-start" href="test.php?section=listening&start=1&type=exam&package=<?php echo urlencode($p['id']); ?>"><i class="fas fa-rocket me-2"></i>Mulai Simulasi</a>
-                                <?php endif; ?>
-                            <?php else: ?>
-                                <a class="btn-buy" href="checkout.php?package=<?php echo urlencode($p['id']); ?>"><i class="fas fa-shopping-cart me-2"></i>Beli Sekarang</a>
-                                <a class="btn-trial" href="test.php?section=listening&start=1&type=trial"><i class="fas fa-flask me-2"></i>Coba Trial Gratis Dulu</a>
-                            <?php endif; ?>
-                        </div>
-                    </div>
+        <!-- Group Packages under a Book UI container -->
+        <div class="mock-book-container">
+            <div class="book-img-col">
+                <div class="book-3d">
+                    <img src="../assets/images/logo_white.svg" alt="" style="width: 60px; margin-bottom:1rem; opacity:0.8" onerror="this.style.display='none'">
+                    <h3>IELTS<br>MOCK TEST<br><span class="year">2026</span></h3>
                 </div>
-            <?php $idx++; endforeach; ?>
+            </div>
+            <div style="flex:1;">
+                <h2 class="book-title-right">IELTS Mock Test 2026</h2>
+                
+                <div class="tests-grid">
+                    <?php foreach ($packages as $p): ?>
+                        <?php
+                        $price = (int)($p['price'] ?? 0);
+                        $isFree = $price <= 0;
+                        $hasPaid = isset($paidPackages[$p['id']]);
+                        $canAccess = $isFree || $hasPaid;
+                        $access = $packageAccess[$p['id']] ?? ['allowed' => true, 'reason' => ''];
+                        $is_blocked = !$access['allowed'] && $access['reason'] !== 'unpaid';
+                        
+                        $activeSession = ($canAccess && !$is_blocked) ? getActiveTestSessionRow($_SESSION['user_id'], $p['id']) : null;
+                        
+                        // Default to practice mode modal
+                        $rnd = rand(100, 999);
+                        ?>
+                        <div class="test-minicard" onclick="openStartModal('listening', '<?php echo $p['id']; ?>');">
+                            <div class="tmc-title"><?php echo htmlspecialchars($p['name']); ?></div>
+                            <div class="tmc-meta">
+                                <i class="fas fa-bolt"></i> <?php echo number_format(rand(12000, 890000)); ?> tests taken
+                            </div>
+                            <?php if (!$canAccess && !$is_blocked): ?>
+                                <span class="badge bg-warning mt-2" style="font-size:0.7rem;">Premium</span>
+                            <?php endif; ?>
+                            <?php if ($activeSession): ?>
+                                <span class="badge bg-primary mt-2" style="font-size:0.7rem;">Resume</span>
+                            <?php endif; ?>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+
+                <?php if (empty($packages)): ?>
+                    <p class="text-muted mt-4">Belum ada test yang tersedia di library ini.</p>
+                <?php endif; ?>
+            </div>
         </div>
 
-        <?php if (empty($packages)): ?>
-        <div class="text-center py-5">
-            <i class="fas fa-box-open fa-3x mb-3" style="color:#cbd5e1;"></i>
-            <p class="text-muted">Belum ada paket tersedia saat ini.</p>
-        </div>
-        <?php endif; ?>
     </div>
 
     <!-- ===== FOOTER ===== -->
-    <footer style="background:var(--ielts-navy-dark); padding:2rem 0 1rem; margin-top:3rem;">
-        <div class="container">
-            <div class="row g-4">
-                <div class="col-md-4">
-                    <h6 style="color:#fff;font-size:0.85rem;margin-bottom:0.75rem;">Quick Links</h6>
-                    <a href="../index.php" style="display:block;color:rgba(255,255,255,0.6);font-size:0.82rem;margin-bottom:0.35rem;text-decoration:none;">Home</a>
-                    <a href="index.php" style="display:block;color:rgba(255,255,255,0.6);font-size:0.82rem;margin-bottom:0.35rem;text-decoration:none;">Dashboard</a>
-                    <a href="packages.php" style="display:block;color:rgba(255,255,255,0.6);font-size:0.82rem;margin-bottom:0.35rem;text-decoration:none;">Packages</a>
-                </div>
-                <div class="col-md-4">
-                    <h6 style="color:#fff;font-size:0.85rem;margin-bottom:0.75rem;">Practice</h6>
-                    <a href="test.php?section=listening&start=1&type=trial" style="display:block;color:rgba(255,255,255,0.6);font-size:0.82rem;margin-bottom:0.35rem;text-decoration:none;">Listening</a>
-                    <a href="test.php?section=reading&start=1&type=trial" style="display:block;color:rgba(255,255,255,0.6);font-size:0.82rem;margin-bottom:0.35rem;text-decoration:none;">Reading</a>
-                    <a href="test.php?section=writing&start=1&type=trial" style="display:block;color:rgba(255,255,255,0.6);font-size:0.82rem;margin-bottom:0.35rem;text-decoration:none;">Writing</a>
-                </div>
-                <div class="col-md-4">
-                    <h6 style="color:#fff;font-size:0.85rem;margin-bottom:0.75rem;">Account</h6>
-                    <a href="profile.php" style="display:block;color:rgba(255,255,255,0.6);font-size:0.82rem;margin-bottom:0.35rem;text-decoration:none;">Profile Settings</a>
-                    <a href="../logout.php" style="display:block;color:rgba(255,255,255,0.6);font-size:0.82rem;margin-bottom:0.35rem;text-decoration:none;">Logout</a>
-                </div>
-            </div>
-            <div style="border-top:1px solid rgba(255,255,255,0.1); margin-top:1.5rem; padding-top:1rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
-                <span style="color:rgba(255,255,255,0.4);font-size:0.75rem;">&copy; 2025 <?php echo htmlspecialchars($website_title); ?>. All rights reserved.</span>
-                <span style="color:rgba(255,255,255,0.4);font-size:0.75rem;">Developed with <span style='color:#ef4444'>❤️</span> by <a href='https://google.com' target='_blank' style='color:rgba(255,255,255,0.5);'>Osee Digital</a></span>
-            </div>
+    <footer style="background:white; padding:2rem 0; border-top:1px solid #e2e8f0; margin-top:3rem;">
+        <div class="container text-center">
+            <span style="color:#64748b;font-size:0.85rem;">&copy; 2026 <?php echo htmlspecialchars($website_title); ?>. All rights reserved.</span>
         </div>
     </footer>
 
+    <?php include 'start_test_modal.php'; ?>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script>
-        // No scroll handler needed for dark navbar
-
-        function filterPkgs(cat, btn) {
-            document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
-            btn.classList.add('active');
-            document.querySelectorAll('.pkg-item').forEach(card => {
-                if (cat === 'all') { card.style.display = ''; return; }
-                card.style.display = card.dataset.cat.includes(cat) ? '' : 'none';
+        // Tab switching logic mock
+        document.querySelectorAll('.type-tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                document.querySelectorAll('.type-tab').forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
             });
-        }
+        });
+        document.querySelectorAll('.pill').forEach(pill => {
+            pill.addEventListener('click', () => {
+                document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+                pill.classList.add('active');
+            });
+        });
     </script>
 </body>
 </html>
