@@ -39,29 +39,38 @@ $hide_sidebar = $hide_sidebar ?? false;
 </head>
 <body style="background: var(--bg-body); margin: 0; overflow-x: hidden;">
 
-    <!-- IOT Navbar -->
-    <nav class="iot-navbar">
+    <!-- IELTS Navbar (Unified with Landing Page) -->
+    <nav class="ielts-navbar" id="mainNavbar">
         <div class="container">
-            <a href="../index.php" class="iot-navbar-brand">
-                <div class="iot-logo-icon"><i class="fas fa-graduation-cap"></i></div>
-                IELTS <span style="color: var(--iot-teal); font-weight: 400;">Practice</span>
+            <a href="../index.php" class="ielts-brand">
+                <?php
+                $logo = getWebsiteLogo();
+                if (!empty($logo) && file_exists('../' . $logo)): ?>
+                    <img src="../<?php echo htmlspecialchars($logo); ?>" alt="Logo">
+                <?php endif; ?>
+                <span>IELTS<span class="brand-accent"> Practice</span></span>
             </a>
-            <ul class="iot-navbar-links">
+
+            <button class="ielts-menu-toggle" aria-label="Toggle menu" onclick="document.getElementById('navLinks').classList.toggle('mobile-open')">
+                <i class="fas fa-bars"></i>
+            </button>
+
+            <ul class="ielts-nav-links" id="navLinks">
                 <li><a href="../index.php"><i class="fas fa-book-open me-1"></i>IELTS Exam Library</a></li>
                 <li><a href="practice.php"><i class="fas fa-lightbulb me-1"></i>IELTS Tips</a></li>
                 <li><a href="practice.php"><i class="fas fa-tasks me-1"></i>IELTS Prep</a></li>
                 <li><a href="learn.php"><i class="fas fa-video me-1"></i>Live Lessons</a></li>
                 <li><a href="packages.php"><i class="fas fa-certificate me-1"></i>IELTS Courses</a></li>
+                <li class="divider"></li>
+                <li style="display: flex; align-items: center; gap: 0.75rem;">
+                    <a href="profile.php" class="btn-ielts-ghost" style="padding: 0.4rem 1rem; border-radius: var(--radius-pill); display: flex; align-items: center; gap: 0.5rem;">
+                        <div style="background: var(--ielts-primary); color: #fff; width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 700;">
+                            <?php echo strtoupper(substr($full_name, 0, 1)); ?>
+                        </div>
+                        <?php echo htmlspecialchars(explode(' ', trim($full_name))[0]); ?>
+                    </a>
+                </li>
             </ul>
-            <div class="iot-navbar-right">
-                <button class="iot-notif-btn" title="Notifications"><i class="fas fa-bell"></i></button>
-                <a href="profile.php" title="Profile">
-                    <div class="iot-user-avatar"><?php echo strtoupper(substr($full_name, 0, 1)); ?></div>
-                </a>
-                <a href="profile.php" style="color: rgba(255,255,255,0.85); text-decoration:none; font-size:0.85rem; font-weight:500;">
-                    <?php echo htmlspecialchars($full_name); ?> <i class="fas fa-chevron-down" style="font-size:0.65rem; margin-left:0.2rem; opacity:0.6;"></i>
-                </a>
-            </div>
         </div>
     </nav>
 

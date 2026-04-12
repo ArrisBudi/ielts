@@ -839,16 +839,19 @@ a:hover { color: var(--ielts-primary-hover); }
 
 /* ===== IOT COLOR SCHEME ===== */
 :root {
-    --iot-teal: #2FB9C3;
-    --iot-teal-hover: #27A2AC;
+    /* Map IOT Variables to Landing Page Variables for 100% Uniformity */
+    --iot-teal: var(--ielts-primary);
+    --iot-teal-hover: var(--ielts-primary-hover);
     --iot-teal-dark: #1A8B94;
-    --iot-teal-light: #E8F8F9;
-    --iot-teal-rgb: 47, 185, 195;
-    --iot-navy: #2D3E50;
-    --iot-navy-dark: #1E2D3D;
-    --iot-navy-darker: #182633;
-    --iot-navy-rgb: 45, 62, 80;
-    --iot-green: #54A754;
+    --iot-teal-light: var(--ielts-primary-subtle);
+    --iot-teal-rgb: var(--ielts-primary-rgb);
+    
+    --iot-navy: var(--ielts-navy);
+    --iot-navy-dark: var(--ielts-navy-dark);
+    --iot-navy-darker: #0A1628;
+    --iot-navy-rgb: var(--ielts-navy-rgb);
+    
+    --iot-green: var(--band-expert);
     --iot-orange: #EB9B3A;
     --iot-cyan-badge: #0EA5E9;
 }
@@ -1122,23 +1125,29 @@ a:hover { color: var(--ielts-primary-hover); }
     margin-bottom: 1rem;
 }
 .iot-btn-dark {
-    display: inline-block;
-    background: var(--iot-navy);
-    color: #fff;
-    padding: 0.6rem 1.75rem;
-    border-radius: 6px;
-    font-weight: 600;
-    font-size: 0.9rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    background: var(--ielts-primary);
+    color: #fff !important;
+    padding: 0.75rem 1.75rem;
+    border-radius: var(--radius-pill);
+    font-weight: 700;
+    font-size: 0.95rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
     text-decoration: none;
     border: none;
     cursor: pointer;
-    transition: all 0.2s;
+    transition: all 0.25s var(--ease-out);
+    box-shadow: 0 4px 20px rgba(var(--ielts-primary-rgb), 0.4);
 }
 .iot-btn-dark:hover {
-    background: var(--iot-navy-dark);
-    color: #fff;
-    transform: translateY(-1px);
-    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    background: var(--ielts-primary-hover);
+    color: #fff !important;
+    transform: translateY(-2px);
+    box-shadow: 0 8px 30px rgba(var(--ielts-primary-rgb), 0.5);
 }
 
 /* ===== IOT TEST HEADER ===== */
