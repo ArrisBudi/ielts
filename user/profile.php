@@ -53,7 +53,9 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                             $_SESSION['username'] = $username;
                             $full_name = $full_name_input;
                             $success = "Profile updated successfully!";
-                        } else { $error = "Failed to update profile."; }
+                        } else {
+                            $error = "Failed to update profile.";
+                        }
                     }
                 }
             }
@@ -78,9 +80,14 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                         $hashed_password = password_hash($new_password, PASSWORD_DEFAULT);
                         $update_stmt = $conn->prepare("UPDATE users SET password = ? WHERE id_user = ?");
                         $update_stmt->bind_param("si", $hashed_password, $_SESSION['user_id']);
-                        if ($update_stmt->execute()) { $success = "Password changed successfully!"; }
-                        else { $error = "Failed to change password."; }
-                    } else { $error = "Current password is incorrect."; }
+                        if ($update_stmt->execute()) {
+                            $success = "Password changed successfully!";
+                        } else {
+                            $error = "Failed to change password.";
+                        }
+                    } else {
+                        $error = "Current password is incorrect.";
+                    }
                 }
             }
         }
@@ -90,9 +97,17 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 // Ensure columns
 $existingCols = [];
 $colResult = $conn->query("SHOW COLUMNS FROM users");
-if ($colResult) { while ($col = $colResult->fetch_assoc()) { $existingCols[] = $col['Field']; } }
-if (!in_array('email', $existingCols)) { $conn->query("ALTER TABLE users ADD COLUMN email VARCHAR(100) DEFAULT NULL"); }
-if (!in_array('phone', $existingCols)) { $conn->query("ALTER TABLE users ADD COLUMN phone VARCHAR(20) DEFAULT NULL"); }
+if ($colResult) {
+    while ($col = $colResult->fetch_assoc()) {
+        $existingCols[] = $col['Field'];
+    }
+}
+if (!in_array('email', $existingCols)) {
+    $conn->query("ALTER TABLE users ADD COLUMN email VARCHAR(100) DEFAULT NULL");
+}
+if (!in_array('phone', $existingCols)) {
+    $conn->query("ALTER TABLE users ADD COLUMN phone VARCHAR(20) DEFAULT NULL");
+}
 
 $stmt = $conn->prepare("SELECT username, full_name, email, phone, created_at FROM users WHERE id_user = ?");
 $stmt->bind_param("i", $_SESSION['user_id']);
@@ -172,44 +187,54 @@ include '../includes/user_header.php';
 ?>
 
 <!-- Profile Hero -->
-<section class="profile-hero" style="margin: -1.5rem -1.5rem 1.5rem -1.5rem; border-radius: var(--radius-xl);">
+<section class="profile-hero" style="margin-bottom: 20px; border-radius: var(--radius-xl);">
     <div class="profile-hero-inner">
         <div class="profile-avatar"><?php echo strtoupper(substr($user_data['full_name'] ?? 'S', 0, 2)); ?></div>
         <div class="profile-hero-info">
             <h1><?php echo htmlspecialchars($user_data['full_name']); ?></h1>
-            <p>@<?php echo htmlspecialchars($user_data['username']); ?> · Member since <?php echo date('M Y', strtotime($user_data['created_at'])); ?></p>
+            <p>@<?php echo htmlspecialchars($user_data['username']); ?> · Member since
+                <?php echo date('M Y', strtotime($user_data['created_at'])); ?>
+            </p>
         </div>
     </div>
 </section>
 
 <div class="profile-container">
     <?php if (!empty($error)): ?>
-        <div class="ielts-alert error" style="margin-bottom: 1rem;"><i class="fas fa-circle-exclamation"></i> <?php echo htmlspecialchars($error); ?></div>
+        <div class="ielts-alert error" style="margin-bottom: 1rem;"><i class="fas fa-circle-exclamation"></i>
+            <?php echo htmlspecialchars($error); ?></div>
     <?php endif; ?>
     <?php if (!empty($success)): ?>
-        <div class="ielts-alert success" style="margin-bottom: 1rem;"><i class="fas fa-check-circle"></i> <?php echo htmlspecialchars($success); ?></div>
+        <div class="ielts-alert success" style="margin-bottom: 1rem;"><i class="fas fa-check-circle"></i>
+            <?php echo htmlspecialchars($success); ?></div>
     <?php endif; ?>
 
     <!-- Stats -->
     <div class="profile-stats">
         <div class="stat-card">
-            <div class="stat-icon" style="background: var(--ielts-primary-subtle); color: var(--ielts-primary);"><i class="fas fa-clipboard-list"></i></div>
+            <div class="stat-icon" style="background: var(--ielts-primary-subtle); color: var(--ielts-primary);"><i
+                    class="fas fa-clipboard-list"></i></div>
             <div class="stat-value"><?php echo $user_stats['total_tests'] ?? 0; ?></div>
             <div class="stat-label">Tests Completed</div>
         </div>
         <div class="stat-card">
             <div class="stat-icon" style="background: #ECFDF5; color: #10B981;"><i class="fas fa-trophy"></i></div>
-            <div class="stat-value" style="color: #10B981;"><?php echo $user_stats['best_score'] ? number_format($user_stats['best_score'], 1) : '—'; ?></div>
+            <div class="stat-value" style="color: #10B981;">
+                <?php echo $user_stats['best_score'] ? number_format($user_stats['best_score'], 1) : '—'; ?>
+            </div>
             <div class="stat-label">Best Band</div>
         </div>
         <div class="stat-card">
             <div class="stat-icon" style="background: #EFF6FF; color: #3B82F6;"><i class="fas fa-chart-line"></i></div>
-            <div class="stat-value" style="color: #3B82F6;"><?php echo $user_stats['avg_score'] ? number_format($user_stats['avg_score'], 1) : '—'; ?></div>
+            <div class="stat-value" style="color: #3B82F6;">
+                <?php echo $user_stats['avg_score'] ? number_format($user_stats['avg_score'], 1) : '—'; ?>
+            </div>
             <div class="stat-label">Average Band</div>
         </div>
         <div class="stat-card">
             <div class="stat-icon" style="background: #F5F3FF; color: #8B5CF6;"><i class="fas fa-bullseye"></i></div>
-            <div class="stat-value" style="color: #8B5CF6;"><?php echo number_format($latest_bands['overall'], 1); ?></div>
+            <div class="stat-value" style="color: #8B5CF6;"><?php echo number_format($latest_bands['overall'], 1); ?>
+            </div>
             <div class="stat-label">Latest Band</div>
         </div>
     </div>
@@ -218,30 +243,65 @@ include '../includes/user_header.php';
     <div class="profile-grid">
         <div>
             <div class="profile-card">
-                <div class="profile-card-header"><h5><i class="fas fa-user-pen me-2" style="color: var(--gray-400);"></i>Account Settings</h5></div>
+                <div class="profile-card-header">
+                    <h5><i class="fas fa-user-pen me-2" style="color: var(--gray-400);"></i>Account Settings</h5>
+                </div>
                 <div class="profile-card-body">
                     <div class="profile-tabs">
-                        <button class="profile-tab-btn active" onclick="showTab('profile', this)"><i class="fas fa-user"></i> Profile</button>
-                        <button class="profile-tab-btn" onclick="showTab('password', this)"><i class="fas fa-lock"></i> Password</button>
+                        <button class="profile-tab-btn active" onclick="showTab('profile', this)"><i
+                                class="fas fa-user"></i> Profile</button>
+                        <button class="profile-tab-btn" onclick="showTab('password', this)"><i class="fas fa-lock"></i>
+                            Password</button>
                     </div>
                     <div id="tab-profile" class="profile-tab-content active">
                         <form method="POST">
                             <input type="hidden" name="action" value="update_profile">
-                            <div class="form-group"><label class="form-label-ielts">Full Name <span style="color:var(--iot-teal)">*</span></label><input type="text" name="full_name" class="ielts-input" value="<?php echo htmlspecialchars($user_data['full_name']); ?>" required></div>
-                            <div class="form-group"><label class="form-label-ielts">Email <span style="color:var(--iot-teal)">*</span></label><input type="email" name="email" class="ielts-input" value="<?php echo htmlspecialchars($user_data['email'] ?? ''); ?>" required placeholder="your@email.com"></div>
-                            <div class="form-group"><label class="form-label-ielts">Phone Number</label><input type="tel" name="phone" class="ielts-input" value="<?php echo htmlspecialchars($user_data['phone'] ?? ''); ?>" placeholder="08xxxxxxxxxx"><div class="form-hint">Used for payment notifications</div></div>
-                            <div class="form-group"><label class="form-label-ielts">Username <span style="color:var(--iot-teal)">*</span></label><input type="text" name="username" class="ielts-input" value="<?php echo htmlspecialchars($user_data['username']); ?>" required></div>
-                            <div class="form-group"><label class="form-label-ielts">Account Created</label><input type="text" class="ielts-input" style="background: var(--gray-50); color: var(--gray-500);" value="<?php echo date('d F Y', strtotime($user_data['created_at'])); ?>" readonly></div>
-                            <button type="submit" class="iot-btn-dark" style="width:100%; justify-content:center; padding: 0.75rem; border-radius: var(--radius-md);"><i class="fas fa-save"></i> Save Changes</button>
+                            <div class="form-group"><label class="form-label-ielts">Full Name <span
+                                        style="color:var(--iot-teal)">*</span></label><input type="text"
+                                    name="full_name" class="ielts-input"
+                                    value="<?php echo htmlspecialchars($user_data['full_name']); ?>" required></div>
+                            <div class="form-group"><label class="form-label-ielts">Email <span
+                                        style="color:var(--iot-teal)">*</span></label><input type="email" name="email"
+                                    class="ielts-input"
+                                    value="<?php echo htmlspecialchars($user_data['email'] ?? ''); ?>" required
+                                    placeholder="your@email.com"></div>
+                            <div class="form-group"><label class="form-label-ielts">Phone Number</label><input
+                                    type="tel" name="phone" class="ielts-input"
+                                    value="<?php echo htmlspecialchars($user_data['phone'] ?? ''); ?>"
+                                    placeholder="08xxxxxxxxxx">
+                                <div class="form-hint">Used for payment notifications</div>
+                            </div>
+                            <div class="form-group"><label class="form-label-ielts">Username <span
+                                        style="color:var(--iot-teal)">*</span></label><input type="text" name="username"
+                                    class="ielts-input" value="<?php echo htmlspecialchars($user_data['username']); ?>"
+                                    required></div>
+                            <div class="form-group"><label class="form-label-ielts">Account Created</label><input
+                                    type="text" class="ielts-input"
+                                    style="background: var(--gray-50); color: var(--gray-500);"
+                                    value="<?php echo date('d F Y', strtotime($user_data['created_at'])); ?>" readonly>
+                            </div>
+                            <button type="submit" class="iot-btn-dark"
+                                style="width:100%; justify-content:center; padding: 0.75rem; border-radius: var(--radius-md);"><i
+                                    class="fas fa-save"></i> Save Changes</button>
                         </form>
                     </div>
                     <div id="tab-password" class="profile-tab-content">
                         <form method="POST">
                             <input type="hidden" name="action" value="change_password">
-                            <div class="form-group"><label class="form-label-ielts">Current Password <span style="color:var(--iot-teal)">*</span></label><input type="password" name="current_password" class="ielts-input" required></div>
-                            <div class="form-group"><label class="form-label-ielts">New Password <span style="color:var(--iot-teal)">*</span></label><input type="password" name="new_password" class="ielts-input" required minlength="6"><div class="form-hint">Minimum 6 characters</div></div>
-                            <div class="form-group"><label class="form-label-ielts">Confirm New Password <span style="color:var(--iot-teal)">*</span></label><input type="password" name="confirm_password" class="ielts-input" required></div>
-                            <button type="submit" class="iot-btn-dark" style="width:100%; justify-content:center; padding: 0.75rem; border-radius: var(--radius-md);"><i class="fas fa-key"></i> Change Password</button>
+                            <div class="form-group"><label class="form-label-ielts">Current Password <span
+                                        style="color:var(--iot-teal)">*</span></label><input type="password"
+                                    name="current_password" class="ielts-input" required></div>
+                            <div class="form-group"><label class="form-label-ielts">New Password <span
+                                        style="color:var(--iot-teal)">*</span></label><input type="password"
+                                    name="new_password" class="ielts-input" required minlength="6">
+                                <div class="form-hint">Minimum 6 characters</div>
+                            </div>
+                            <div class="form-group"><label class="form-label-ielts">Confirm New Password <span
+                                        style="color:var(--iot-teal)">*</span></label><input type="password"
+                                    name="confirm_password" class="ielts-input" required></div>
+                            <button type="submit" class="iot-btn-dark"
+                                style="width:100%; justify-content:center; padding: 0.75rem; border-radius: var(--radius-md);"><i
+                                    class="fas fa-key"></i> Change Password</button>
                         </form>
                     </div>
                 </div>
@@ -249,25 +309,85 @@ include '../includes/user_header.php';
         </div>
         <div>
             <div class="profile-card" style="margin-bottom: 1.25rem;">
-                <div class="profile-card-header"><h5><i class="fas fa-chart-simple me-2" style="color: var(--gray-400);"></i>Latest Band Scores</h5></div>
+                <div class="profile-card-header">
+                    <h5><i class="fas fa-chart-simple me-2" style="color: var(--gray-400);"></i>Latest Band Scores</h5>
+                </div>
                 <div class="profile-card-body">
                     <div class="band-mini-grid">
-                        <div class="band-mini-item"><div class="band-mini-icon" style="background:var(--section-listening-bg);color:var(--section-listening);"><i class="fas fa-headphones"></i></div><div><div class="band-mini-name">Listening</div><div class="band-mini-score"><?php echo number_format($latest_bands['listening'], 1); ?></div></div></div>
-                        <div class="band-mini-item"><div class="band-mini-icon" style="background:var(--section-reading-bg);color:var(--section-reading);"><i class="fas fa-book-open"></i></div><div><div class="band-mini-name">Reading</div><div class="band-mini-score"><?php echo number_format($latest_bands['reading'], 1); ?></div></div></div>
-                        <div class="band-mini-item"><div class="band-mini-icon" style="background:var(--section-writing-bg);color:var(--section-writing);"><i class="fas fa-pen-nib"></i></div><div><div class="band-mini-name">Writing</div><div class="band-mini-score"><?php echo number_format($latest_bands['writing'], 1); ?></div></div></div>
-                        <div class="band-mini-item"><div class="band-mini-icon" style="background:var(--section-speaking-bg);color:var(--section-speaking);"><i class="fas fa-microphone"></i></div><div><div class="band-mini-name">Speaking</div><div class="band-mini-score"><?php echo number_format($latest_bands['speaking'], 1); ?></div></div></div>
+                        <div class="band-mini-item">
+                            <div class="band-mini-icon"
+                                style="background:var(--section-listening-bg);color:var(--section-listening);"><i
+                                    class="fas fa-headphones"></i></div>
+                            <div>
+                                <div class="band-mini-name">Listening</div>
+                                <div class="band-mini-score"><?php echo number_format($latest_bands['listening'], 1); ?>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="band-mini-item">
+                            <div class="band-mini-icon"
+                                style="background:var(--section-reading-bg);color:var(--section-reading);"><i
+                                    class="fas fa-book-open"></i></div>
+                            <div>
+                                <div class="band-mini-name">Reading</div>
+                                <div class="band-mini-score"><?php echo number_format($latest_bands['reading'], 1); ?>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="band-mini-item">
+                            <div class="band-mini-icon"
+                                style="background:var(--section-writing-bg);color:var(--section-writing);"><i
+                                    class="fas fa-pen-nib"></i></div>
+                            <div>
+                                <div class="band-mini-name">Writing</div>
+                                <div class="band-mini-score"><?php echo number_format($latest_bands['writing'], 1); ?>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="band-mini-item">
+                            <div class="band-mini-icon"
+                                style="background:var(--section-speaking-bg);color:var(--section-speaking);"><i
+                                    class="fas fa-microphone"></i></div>
+                            <div>
+                                <div class="band-mini-name">Speaking</div>
+                                <div class="band-mini-score"><?php echo number_format($latest_bands['speaking'], 1); ?>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
             <div class="profile-card" style="margin-bottom: 1.25rem;">
-                <div class="profile-card-header"><h5><i class="fas fa-info-circle me-2" style="color: var(--gray-400);"></i>Quick Info</h5></div>
+                <div class="profile-card-header">
+                    <h5><i class="fas fa-info-circle me-2" style="color: var(--gray-400);"></i>Quick Info</h5>
+                </div>
                 <div class="profile-card-body" style="padding: 0.5rem 1.5rem;">
-                    <div class="info-item"><div class="info-icon" style="background: #EFF6FF; color: #3B82F6;"><i class="fas fa-calendar"></i></div><div><div class="info-label">Last Test</div><div class="info-value"><?php echo $user_stats['last_test'] ? date('M d, Y', strtotime($user_stats['last_test'])) : 'Not yet'; ?></div></div></div>
-                    <div class="info-item"><div class="info-icon" style="background: #ECFDF5; color: #10B981;"><i class="fas fa-flag"></i></div><div><div class="info-label">First Test</div><div class="info-value"><?php echo $user_stats['first_test'] ? date('M d, Y', strtotime($user_stats['first_test'])) : 'Not yet'; ?></div></div></div>
+                    <div class="info-item">
+                        <div class="info-icon" style="background: #EFF6FF; color: #3B82F6;"><i
+                                class="fas fa-calendar"></i></div>
+                        <div>
+                            <div class="info-label">Last Test</div>
+                            <div class="info-value">
+                                <?php echo $user_stats['last_test'] ? date('M d, Y', strtotime($user_stats['last_test'])) : 'Not yet'; ?>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-icon" style="background: #ECFDF5; color: #10B981;"><i class="fas fa-flag"></i>
+                        </div>
+                        <div>
+                            <div class="info-label">First Test</div>
+                            <div class="info-value">
+                                <?php echo $user_stats['first_test'] ? date('M d, Y', strtotime($user_stats['first_test'])) : 'Not yet'; ?>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
             <div class="profile-card">
-                <div class="profile-card-header"><h5><i class="fas fa-shield-halved me-2" style="color: var(--gray-400);"></i>Security Tips</h5></div>
+                <div class="profile-card-header">
+                    <h5><i class="fas fa-shield-halved me-2" style="color: var(--gray-400);"></i>Security Tips</h5>
+                </div>
                 <div class="profile-card-body">
                     <ul class="security-list">
                         <li><i class="fas fa-check-circle"></i> Use a strong, unique password</li>
