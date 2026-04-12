@@ -778,6 +778,23 @@ if (!function_exists('roundToHalfBand')) {
     }
 }
 
+if (!function_exists('getBandColor')) {
+    /**
+     * Get a hex color for a given IELTS band score
+     * Used in result pages for visual feedback
+     */
+    function getBandColor($band)
+    {
+        $band = (float)$band;
+        if ($band >= 8.0) return '#059669'; // Emerald - Expert
+        if ($band >= 7.0) return '#0d9488'; // Teal - Very Good
+        if ($band >= 6.0) return '#0284c7'; // Blue - Competent
+        if ($band >= 5.0) return '#d97706'; // Amber - Modest
+        if ($band >= 4.0) return '#ea580c'; // Orange - Limited
+        return '#dc2626'; // Red - Extremely Limited
+    }
+}
+
 // Legacy compatibility wrappers
 if (!function_exists('calculateListeningScore')) {
     function calculateListeningScore($correct) {
@@ -785,6 +802,10 @@ if (!function_exists('calculateListeningScore')) {
     }
 }
 if (!function_exists('calculateStructureScore')) {
+    /**
+     * @deprecated TOEFL ITP legacy function. IELTS has no Structure section.
+     * Kept for backward compatibility — always returns 0.
+     */
     function calculateStructureScore($correct) {
         // No Structure section in IELTS — return 0
         return 0;
@@ -796,6 +817,11 @@ if (!function_exists('calculateReadingScore')) {
     }
 }
 if (!function_exists('calculateTotalScore')) {
+    /**
+     * @deprecated TOEFL ITP legacy function. Uses old ($listening, $structure, $reading) signature.
+     * For IELTS, use calculateOverallBand() instead which properly averages all 4 sections.
+     * Kept for backward compatibility — ignores $structure parameter.
+     */
     function calculateTotalScore($l, $s, $r)
     {
         // For backward compatibility: calculate from listening + reading bands

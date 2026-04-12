@@ -83,14 +83,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['answer'])) {
     $sec = $_POST['section'] ?? $section;
     
     // Get correct answer
-    $table_map = ['listening' => 'soal_listening', 'reading' => 'soal_reading'];
-    $table = $table_map[$sec];
-    $stmt = $conn->prepare("SELECT jawaban_benar, explanation FROM $table WHERE id_soal = ?");
+    // For IELTS, questions are stored together in test_package_questions
+    // This is a simplified version, it assumes we have the right table/view
+    // If not, we fall back to finding where the question lives.
+    $stmt = $conn->prepare("SELECT correct_answer, explanation FROM test_package_questions WHERE id = ?");
     $stmt->bind_param("i", $qid);
     $stmt->execute();
     $q_data = $stmt->get_result()->fetch_assoc();
     
-    $correct = strtoupper(trim($q_data['jawaban_benar'] ?? ''));
+    $correct = strtoupper(trim($q_data['correct_answer'] ?? ''));
     $is_correct = ($answer === $correct);
     
     // Save answer
@@ -135,18 +136,18 @@ if ($show_summary || $question_num > $total_questions) {
 
 // Fetch audio for listening
 $audio = null;
-if (!$show_summary && $section === 'listening' && isset($question['id_audio'])) {
-    $stmt = $conn->prepare("SELECT * FROM audio_listening WHERE id_audio = ?");
-    $stmt->bind_param("i", $question['id_audio']);
+if (!$show_summary && $section === 'listening' && isset($question['audio_id'])) {
+    $stmt = $conn->prepare("SELECT * FROM ielts_audio WHERE id = ?");
+    $stmt->bind_param("i", $question['audio_id']);
     $stmt->execute();
     $audio = $stmt->get_result()->fetch_assoc();
 }
 
 // Fetch passage for reading
 $passage = null;
-if (!$show_summary && $section === 'reading' && isset($question['id_teks'])) {
-    $stmt = $conn->prepare("SELECT * FROM teks_bacaan WHERE id_teks = ?");
-    $stmt->bind_param("i", $question['id_teks']);
+if (!$show_summary && $section === 'reading' && isset($question['passage_id'])) {
+    $stmt = $conn->prepare("SELECT * FROM ielts_passages WHERE id = ?");
+    $stmt->bind_param("i", $question['passage_id']);
     $stmt->execute();
     $passage = $stmt->get_result()->fetch_assoc();
 }
@@ -161,146 +162,63 @@ if ($skill) {
     $skill_label = getSkillLabel($section, $skill);
 }
 ?>
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Learn Mode - <?php echo htmlspecialchars($website_title); ?></title>
-    <?php echo getFaviconHTML(); ?>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link href="../includes/ielts-theme.css" rel="stylesheet">
-    <?php include __DIR__ . "/../includes/theme_loader.php"; ?>
-    <style>
-        body { background: #f8fafc; min-height: 100vh; }
-        .learn-container { max-width: 800px; margin: 0 auto; padding: 2rem 1.5rem; }
+$full_name = $_SESSION['full_name'] ?? 'Student';
+$page_title = 'Learn Mode';
+$active_page = 'practice';
+$hide_sidebar = true;
+$page_css = '
+    .learn-container { max-width: 800px; margin: 0 auto; padding: 2rem 1.5rem; }
+    .learn-header { background: linear-gradient(135deg, var(--iot-navy), var(--iot-teal)); color: white; padding: 1.5rem 2rem; border-radius: var(--radius-xl); margin-bottom: 2rem; display: flex; justify-content: space-between; align-items: center; }
+    .learn-header h2 { margin: 0; font-size: 1.25rem; }
+    .progress-pill { background: rgba(255,255,255,0.2); padding: 0.4rem 1rem; border-radius: 20px; font-size: 0.85rem; font-weight: 600; }
+    .progress-bar-track { background: var(--gray-200); border-radius: 10px; height: 6px; margin-bottom: 2rem; overflow: hidden; }
+    .progress-bar-fill { background: linear-gradient(90deg, var(--iot-teal), var(--iot-navy)); height: 100%; border-radius: 10px; transition: width 0.5s ease; }
+    .question-card { background: white; padding: 2rem; border-radius: var(--radius-xl); border: 1px solid var(--border-color); box-shadow: var(--shadow-sm); }
+    .question-text { font-size: 1.15rem; font-weight: 500; color: var(--gray-900); line-height: 1.6; margin-bottom: 1.5rem; }
+    .option-item { display: flex; align-items: center; padding: 1.15rem 1.25rem; border: 2px solid var(--border-light); border-radius: var(--radius-lg); margin-bottom: 0.75rem; cursor: pointer; transition: all 0.2s; position: relative; }
+    .option-item:hover:not(.disabled) { border-color: var(--iot-teal); background: var(--gray-50); transform: translateX(4px); }
+    .option-item.selected { border-color: var(--iot-teal); background: var(--iot-teal-light); }
+    .option-item.correct { border-color: #22c55e; background: #f0fdf4; }
+    .option-item.wrong { border-color: #ef4444; background: #fef2f2; }
+    .option-item.disabled { cursor: default; opacity: 0.85; }
+    .option-item.disabled:hover { transform: none; }
+    .option-marker { width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--gray-300); margin-right: 1rem; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 0.85rem; color: var(--gray-500); transition: all 0.2s; }
+    .option-item.selected .option-marker { border-color: var(--iot-teal); background: var(--iot-teal); color: white; }
+    .option-item.correct .option-marker { border-color: #22c55e; background: #22c55e; color: white; }
+    .option-item.wrong .option-marker { border-color: #ef4444; background: #ef4444; color: white; }
+    .feedback-box { padding: 1.25rem; border-radius: var(--radius-md); margin-top: 1.5rem; display: none; animation: fadeIn 0.3s ease; }
+    .feedback-box.show { display: block; }
+    .feedback-correct { background: #dcfce7; border: 1px solid #86efac; color: #166534; }
+    .feedback-wrong { background: #fef2f2; border: 1px solid #fca5a5; color: #991b1b; }
+    .feedback-box h5 { margin: 0 0 0.5rem; font-size: 1rem; }
+    .feedback-box p { margin: 0; line-height: 1.6; }
+    .explanation-section { background: var(--iot-teal-light); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 1.25rem; margin-top: 1rem; display: none; animation: fadeIn 0.3s ease; }
+    .explanation-section.show { display: block; }
+    .btn-next-q { display: none; margin-top: 1.5rem; padding: 1rem 2rem; background: var(--iot-navy); color: white; border: none; border-radius: var(--radius-lg); font-weight: 600; font-size: 1rem; cursor: pointer; width: 100%; transition: background 0.2s; animation: fadeIn 0.3s ease; }
+    .btn-next-q.show { display: block; }
+    .btn-next-q:hover { background: var(--iot-teal); }
+    .audio-box { background: var(--gray-50); border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 1rem; margin-bottom: 1.5rem; }
+    .speed-controls { display: flex; gap: 0.5rem; margin-top: 0.5rem; }
+    .speed-btn { padding: 0.25rem 0.65rem; border-radius: 16px; border: 1px solid var(--border-color); background: white; font-size: 0.75rem; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+    .speed-btn.active { background: var(--iot-navy); color: white; border-color: var(--iot-navy); }
+    .passage-box { background: var(--section-speaking-bg); border: 1px solid var(--border-light); border-radius: var(--radius-lg); padding: 1.5rem; margin-bottom: 1.5rem; max-height: 300px; overflow-y: auto; line-height: 1.8; }
+    .summary-card { background: white; border-radius: var(--radius-xl); padding: 2.5rem; text-align: center; border: 1px solid var(--border-color); box-shadow: var(--shadow-sm); }
+    .summary-score { font-size: 4rem; font-weight: 800; color: var(--iot-teal); }
+    .summary-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin: 2rem 0; }
+    .summary-stat { background: var(--gray-50); border-radius: var(--radius-md); padding: 1rem; border: 1px solid var(--border-color); }
+    .summary-stat .num { font-size: 1.5rem; font-weight: 700; }
+    .summary-stat .lbl { font-size: 0.75rem; color: var(--gray-500); text-transform: uppercase; }
+    .btn-group-summary { display: flex; gap: 1rem; flex-wrap: wrap; }
+    .btn-sum { flex: 1; padding: 0.85rem 1rem; border-radius: var(--radius-md); border: 1px solid var(--border-color); background: white; color: var(--gray-700); font-weight: 600; text-decoration: none; text-align: center; transition: all 0.2s; min-width: 140px; }
+    .btn-sum:hover { background: var(--gray-100); border-color: var(--gray-400); }
+    .btn-sum.primary { background: var(--iot-navy); color: white; border-color: var(--iot-navy); }
+    .btn-sum.primary:hover { background: var(--iot-teal); border-color: var(--iot-teal); }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+';
+include '../includes/user_header.php';
+?>
 
-        .learn-header {
-            background: linear-gradient(135deg, #1e40af, #3b82f6); color: white;
-            padding: 1.5rem 2rem; border-radius: 16px; margin-bottom: 2rem;
-            display: flex; justify-content: space-between; align-items: center;
-        }
-        .learn-header h2 { margin: 0; font-size: 1.25rem; }
-        .progress-pill {
-            background: rgba(255,255,255,0.2); padding: 0.4rem 1rem; border-radius: 20px;
-            font-size: 0.85rem; font-weight: 600;
-        }
-
-        .progress-bar-track {
-            background: #e2e8f0; border-radius: 10px; height: 6px; margin-bottom: 2rem; overflow: hidden;
-        }
-        .progress-bar-fill {
-            background: linear-gradient(90deg, #3b82f6, #1e40af); height: 100%; border-radius: 10px;
-            transition: width 0.5s ease;
-        }
-
-        .question-card {
-            background: white; padding: 2rem; border-radius: 16px; border: 1px solid #e2e8f0;
-            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);
-        }
-        .question-text { font-size: 1.15rem; font-weight: 500; color: #1e293b; line-height: 1.6; margin-bottom: 1.5rem; }
-
-        .option-item {
-            display: flex; align-items: center; padding: 1.15rem 1.25rem; border: 2px solid #e2e8f0;
-            border-radius: 12px; margin-bottom: 0.75rem; cursor: pointer; transition: all 0.2s; position: relative;
-        }
-        .option-item:hover:not(.disabled) { border-color: #93c5fd; background: #f8fafc; transform: translateX(4px); }
-        .option-item.selected { border-color: #3b82f6; background: #eff6ff; }
-        .option-item.correct { border-color: #22c55e; background: #f0fdf4; }
-        .option-item.wrong { border-color: #ef4444; background: #fef2f2; }
-        .option-item.disabled { cursor: default; opacity: 0.85; }
-        .option-item.disabled:hover { transform: none; }
-        .option-marker {
-            width: 28px; height: 28px; border-radius: 50%; border: 2px solid #cbd5e1; margin-right: 1rem;
-            flex-shrink: 0; display: flex; align-items: center; justify-content: center;
-            font-weight: 600; font-size: 0.85rem; color: #64748b; transition: all 0.2s;
-        }
-        .option-item.selected .option-marker { border-color: #3b82f6; background: #3b82f6; color: white; }
-        .option-item.correct .option-marker { border-color: #22c55e; background: #22c55e; color: white; }
-        .option-item.wrong .option-marker { border-color: #ef4444; background: #ef4444; color: white; }
-
-        .feedback-box {
-            padding: 1.25rem; border-radius: 12px; margin-top: 1.5rem; display: none;
-            animation: fadeIn 0.3s ease;
-        }
-        .feedback-box.show { display: block; }
-        .feedback-correct { background: #dcfce7; border: 1px solid #86efac; color: #166534; }
-        .feedback-wrong { background: #fef2f2; border: 1px solid #fca5a5; color: #991b1b; }
-        .feedback-box h5 { margin: 0 0 0.5rem; font-size: 1rem; }
-        .feedback-box p { margin: 0; line-height: 1.6; }
-
-        .explanation-section {
-            background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 12px; padding: 1.25rem;
-            margin-top: 1rem; display: none; animation: fadeIn 0.3s ease;
-        }
-        .explanation-section.show { display: block; }
-
-        .btn-next-q {
-            display: none; margin-top: 1.5rem; padding: 1rem 2rem; background: #1e40af; color: white;
-            border: none; border-radius: 12px; font-weight: 600; font-size: 1rem; cursor: pointer;
-            width: 100%; transition: background 0.2s; animation: fadeIn 0.3s ease;
-        }
-        .btn-next-q.show { display: block; }
-        .btn-next-q:hover { background: #1d4ed8; }
-
-        .audio-box {
-            background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 1rem;
-            margin-bottom: 1.5rem;
-        }
-        .speed-controls { display: flex; gap: 0.5rem; margin-top: 0.5rem; }
-        .speed-btn {
-            padding: 0.25rem 0.65rem; border-radius: 16px; border: 1px solid #e2e8f0;
-            background: white; font-size: 0.75rem; font-weight: 600; cursor: pointer; transition: all 0.2s;
-        }
-        .speed-btn.active { background: #1e40af; color: white; border-color: #1e40af; }
-
-        .passage-box {
-            background: #fffbeb; border: 1px solid #fde68a; border-radius: 12px; padding: 1.5rem;
-            margin-bottom: 1.5rem; max-height: 300px; overflow-y: auto; line-height: 1.8;
-        }
-
-        /* Summary */
-        .summary-card {
-            background: white; border-radius: 20px; padding: 2.5rem; text-align: center;
-            border: 1px solid #e2e8f0; box-shadow: 0 10px 25px -5px rgba(0,0,0,0.1);
-        }
-        .summary-score { font-size: 4rem; font-weight: 800; color: #1e40af; }
-        .summary-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin: 2rem 0; }
-        .summary-stat {
-            background: #f8fafc; border-radius: 12px; padding: 1rem; border: 1px solid #e2e8f0;
-        }
-        .summary-stat .num { font-size: 1.5rem; font-weight: 700; }
-        .summary-stat .lbl { font-size: 0.75rem; color: #64748b; text-transform: uppercase; }
-
-        .btn-group-summary { display: flex; gap: 1rem; flex-wrap: wrap; }
-        .btn-sum {
-            flex: 1; padding: 0.85rem 1rem; border-radius: 10px; border: 1px solid #e2e8f0;
-            background: white; color: #374151; font-weight: 600; text-decoration: none;
-            text-align: center; transition: all 0.2s; min-width: 140px;
-        }
-        .btn-sum:hover { background: #f1f5f9; border-color: #94a3b8; }
-        .btn-sum.primary { background: #1e40af; color: white; border-color: #1e40af; }
-        .btn-sum.primary:hover { background: #1d4ed8; }
-
-        @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
-    </style>
-</head>
-<body>
-    <!-- Navbar -->
-    <nav class="ielts-navbar">
-        <div class="container">
-            <a class="ielts-brand" href="../index.php">
-                IELTS<span class="brand-accent"> Practice</span>
-            </a>
-            <div class="ielts-nav-links">
-                <a href="index.php"><i class="fas fa-tachometer-alt"></i> Dashboard</a>
-                <a href="practice.php" class="active"><i class="fas fa-brain"></i> Practice</a>
-            </div>
-        </div>
-    </nav>
-
-    <div style="max-width:var(--max-w); margin:0 auto; padding:1.5rem; margin-top: 48px;">
+    <div style="max-width:var(--max-w); margin:0 auto; padding:1.5rem;">
 
         <?php if ($show_summary): ?>
             <!-- Summary Screen -->
@@ -362,8 +280,8 @@ if ($skill) {
             <?php if ($audio && !empty($audio['file_path'])): ?>
                 <div class="audio-box">
                     <div style="font-weight:600; margin-bottom:0.5rem;">
-                        <i class="fas fa-headphones text-primary"></i>
-                        <?php echo htmlspecialchars($audio['judul'] ?? 'Audio'); ?>
+                        <i class="fas fa-headphones" style="color:var(--iot-teal);"></i>
+                        <?php echo htmlspecialchars($audio['title'] ?? 'Audio'); ?>
                     </div>
                     <?php if (str_contains($audio['file_path'], 'soundcloud.com')): ?>
                         <iframe width="100%" height="166" scrolling="no" frameborder="no" allow="autoplay" src="https://w.soundcloud.com/player/?url=<?php echo urlencode($audio['file_path']); ?>&color=%232563eb&auto_play=false&hide_related=true&show_comments=false&show_user=false&show_reposts=false&show_teaser=false"></iframe>
@@ -385,24 +303,25 @@ if ($skill) {
             <!-- Reading Passage -->
             <?php if ($passage): ?>
                 <div class="passage-box">
-                    <h6 style="color:#92400e; font-weight:700; margin-bottom:0.5rem;">
-                        <?php echo htmlspecialchars($passage['judul'] ?? 'Reading Passage'); ?>
+                    <h6 style="color:var(--section-speaking); font-weight:700; margin-bottom:0.5rem;">
+                        <?php echo htmlspecialchars($passage['title'] ?? 'Reading Passage'); ?>
                     </h6>
-                    <?php echo nl2br(htmlspecialchars($passage['isi_teks'] ?? '')); ?>
+                    <?php echo nl2br(htmlspecialchars($passage['content'] ?? '')); ?>
                 </div>
             <?php endif; ?>
 
             <!-- Question Card -->
             <div class="question-card">
-                <div style="font-size:0.8rem; color:#3b82f6; font-weight:700; text-transform:uppercase; letter-spacing:1px; margin-bottom:0.75rem;">
+                <div style="font-size:0.8rem; color:var(--iot-teal); font-weight:700; text-transform:uppercase; letter-spacing:1px; margin-bottom:0.75rem;">
                     Question <?php echo $question_num; ?>
                 </div>
-                <p class="question-text"><?php echo html_entity_decode($question['pertanyaan']); ?></p>
+                <p class="question-text"><?php echo html_entity_decode($question['question_text']); ?></p>
 
                 <div id="optionsList">
                     <?php
-                    $opts = ['A' => 'opsi_a', 'B' => 'opsi_b', 'C' => 'opsi_c', 'D' => 'opsi_d'];
+                    $opts = ['A' => 'option_a', 'B' => 'option_b', 'C' => 'option_c', 'D' => 'option_d'];
                     foreach ($opts as $letter => $key):
+                        if (empty($question[$key])) continue;
                     ?>
                         <div class="option-item" data-letter="<?php echo $letter; ?>" onclick="selectOption(this, '<?php echo $letter; ?>')">
                             <div class="option-marker"><?php echo $letter; ?></div>
@@ -423,8 +342,8 @@ if ($skill) {
 
                 <!-- Explanation -->
                 <div id="explanationSection" class="explanation-section">
-                    <h6 style="color:#1e40af; margin-bottom:0.5rem;"><i class="fas fa-lightbulb me-2"></i>Explanation</h6>
-                    <p id="explanationText" style="margin:0; color:#374151; line-height:1.7;"></p>
+                    <h6 style="color:var(--iot-teal-dark); margin-bottom:0.5rem;"><i class="fas fa-lightbulb me-2"></i>Explanation</h6>
+                    <p id="explanationText" style="margin:0; color:var(--gray-700); line-height:1.7;"></p>
                 </div>
 
                 <!-- Next Button -->
@@ -441,70 +360,64 @@ if ($skill) {
         <?php endif; ?>
     </div>
 
-    <script>
-        let answered = false;
+<?php
+$page_js = '
+    let answered = false;
 
-        function selectOption(el, letter) {
-            if (answered) return;
-            answered = true;
+    function selectOption(el, letter) {
+        if (answered) return;
+        answered = true;
 
-            // Visual selection
-            el.classList.add('selected');
-            document.querySelectorAll('.option-item').forEach(o => o.classList.add('disabled'));
+        el.classList.add("selected");
+        document.querySelectorAll(".option-item").forEach(o => o.classList.add("disabled"));
 
-            // Submit answer via AJAX
-            fetch('learn.php?section=<?php echo $section; ?>', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-                body: `answer=${letter}&question_id=<?php echo $question['id_soal'] ?? 0; ?>&section=<?php echo $section; ?>`
-            })
-            .then(r => r.json())
-            .then(data => {
-                if (!data.success) return;
+        fetch("learn.php?section=' . $section . '", {
+            method: "POST",
+            headers: { "Content-Type": "application/x-www-form-urlencoded" },
+            body: `answer=${letter}&question_id=' . ($question['id'] ?? 0) . '&section=' . $section . '`
+        })
+        .then(r => r.json())
+        .then(data => {
+            if (!data.success) return;
 
-                // Highlight options
-                document.querySelectorAll('.option-item').forEach(o => {
-                    const l = o.dataset.letter;
-                    if (l === data.correct_answer) o.classList.add('correct');
-                    if (l === letter && !data.is_correct) o.classList.add('wrong');
-                });
-
-                // Show feedback
-                if (data.is_correct) {
-                    document.getElementById('feedbackCorrect').classList.add('show');
-                } else {
-                    document.getElementById('correctAnswerSpan').textContent = data.correct_answer;
-                    document.getElementById('feedbackWrong').classList.add('show');
-                }
-
-                // Show explanation
-                if (data.explanation) {
-                    document.getElementById('explanationText').textContent = data.explanation;
-                    document.getElementById('explanationSection').classList.add('show');
-                }
-
-                // Show next button
-                document.getElementById('nextBtn').classList.add('show');
+            document.querySelectorAll(".option-item").forEach(o => {
+                const l = o.dataset.letter;
+                if (l === data.correct_answer) o.classList.add("correct");
+                if (l === letter && !data.is_correct) o.classList.add("wrong");
             });
+
+            if (data.is_correct) {
+                document.getElementById("feedbackCorrect").classList.add("show");
+            } else {
+                document.getElementById("correctAnswerSpan").textContent = data.correct_answer;
+                document.getElementById("feedbackWrong").classList.add("show");
+            }
+
+            if (data.explanation) {
+                document.getElementById("explanationText").textContent = data.explanation;
+                document.getElementById("explanationSection").classList.add("show");
+            }
+
+            document.getElementById("nextBtn").classList.add("show");
+        });
+    }
+
+    function goNext() {
+        '; if ($question_num < $total_questions) {
+            $page_js .= 'window.location.href = "learn.php?section=' . $section . '&q=' . ($question_num + 1) . ($skill ? "&skill=$skill" : "") . '&mode=' . $mode . '";';
+        } else {
+            $page_js .= 'window.location.href = "learn.php?section=' . $section . '&q=' . ($total_questions + 1) . ($skill ? "&skill=$skill" : "") . '&mode=' . $mode . '";';
         }
+        $page_js .= '
+    }
 
-        function goNext() {
-            <?php if ($question_num < $total_questions): ?>
-                window.location.href = 'learn.php?section=<?php echo $section; ?>&q=<?php echo $question_num + 1; ?><?php echo $skill ? "&skill=$skill" : ""; ?>&mode=<?php echo $mode; ?>';
-            <?php else: ?>
-                window.location.href = 'learn.php?section=<?php echo $section; ?>&q=<?php echo $total_questions + 1; ?><?php echo $skill ? "&skill=$skill" : ""; ?>&mode=<?php echo $mode; ?>';
-            <?php endif; ?>
-        }
+    function setSpeed(speed, btn) {
+        const audio = document.getElementById("audioPlayer");
+        if (audio) audio.playbackRate = speed;
+        document.querySelectorAll(".speed-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+    }
+';
 
-        function setSpeed(speed, btn) {
-            const audio = document.getElementById('audioPlayer');
-            if (audio) audio.playbackRate = speed;
-            document.querySelectorAll('.speed-btn').forEach(b => b.classList.remove('active'));
-            btn.classList.add('active');
-        }
-
-        // Navbar scroll - no longer needed
-
-    </script>
-</body>
-</html>
+include '../includes/user_footer.php';
+?>

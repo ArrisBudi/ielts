@@ -201,53 +201,28 @@ foreach ($channels as $ch) {
     $group = $ch['group'] ?? 'Other';
     $groupedChannels[$group][] = $ch;
 }
+$full_name = $_SESSION['full_name'] ?? 'Student';
+$page_title = 'Checkout';
+$active_page = '';
+$hide_sidebar = true;
+$page_css = '
+    .checkout-wrapper { max-width: 900px; margin: 0 auto; padding: 2rem 1rem; }
+    .checkout-card { background: var(--bg-card); border-radius: var(--radius-xl); border: 1px solid var(--border-color); padding: 2rem; box-shadow: var(--shadow-sm); margin-bottom: 1.5rem; }
+    .channel-option { border: 2px solid var(--border-color); border-radius: var(--radius-md); padding: 1rem; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; gap: 1rem; }
+    .channel-option:hover { border-color: var(--iot-teal); background: var(--iot-teal-light); }
+    .channel-option.selected { border-color: var(--iot-teal); background: var(--iot-teal-light); box-shadow: 0 0 0 3px rgba(var(--iot-teal-rgb), 0.1); }
+    .channel-option img { height: 28px; object-fit: contain; max-width: 80px; }
+    .channel-fee { font-size: 0.78rem; color: var(--gray-500); }
+    .group-title { font-size: 0.75rem; font-weight: 700; color: var(--gray-500); text-transform: uppercase; letter-spacing: 0.08em; margin: 1.5rem 0 0.75rem; }
+    .group-title:first-child { margin-top: 0; }
+    .summary-row { display: flex; justify-content: space-between; padding: 0.5rem 0; font-size: 0.9rem; }
+    .summary-row.total { border-top: 2px solid var(--border-color); padding-top: 0.75rem; margin-top: 0.5rem; font-weight: 700; font-size: 1.1rem; color: var(--gray-900); }
+    .text-ielts { color: var(--iot-teal) !important; }
+';
+include '../includes/user_header.php';
 ?>
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Checkout - <?php echo htmlspecialchars($website_title); ?></title>
-    <?php echo getFaviconHTML(); ?>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-    <link href="../includes/ielts-theme.css" rel="stylesheet">
-    <?php include __DIR__ . "/../includes/theme_loader.php"; ?>
-    <style>
-        body { background: #f1f5f9; font-family: 'Inter', sans-serif; }
-        .checkout-wrapper { max-width: 900px; margin: 0 auto; padding: 2rem 1rem; }
-        .checkout-card { background: white; border-radius: 16px; border: 1px solid #e2e8f0; padding: 2rem; box-shadow: 0 4px 12px rgba(0,0,0,0.05); margin-bottom: 1.5rem; }
-        .channel-option { border: 2px solid #e2e8f0; border-radius: 12px; padding: 1rem; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; gap: 1rem; }
-        .channel-option:hover { border-color: #93c5fd; background: #eff6ff; }
-        .channel-option.selected { border-color: #2563eb; background: #eff6ff; box-shadow: 0 0 0 3px rgba(37,99,235,0.1); }
-        .channel-option img { height: 28px; object-fit: contain; max-width: 80px; }
-        .channel-fee { font-size: 0.78rem; color: #64748b; }
-        .group-title { font-size: 0.75rem; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.08em; margin: 1.5rem 0 0.75rem; }
-        .group-title:first-child { margin-top: 0; }
-        .summary-row { display: flex; justify-content: space-between; padding: 0.5rem 0; font-size: 0.9rem; }
-        .summary-row.total { border-top: 2px solid #e2e8f0; padding-top: 0.75rem; margin-top: 0.5rem; font-weight: 700; font-size: 1.1rem; color: #1e293b; }
-    </style>
-</head>
-<body>
-    <!-- ===== NAVBAR ===== -->
-    <nav class="ielts-navbar">
-        <div class="container">
-            <a class="ielts-brand" href="../index.php">
-                IELTS<span class="brand-accent"> Practice</span>
-            </a>
-            <div class="ielts-nav-links">
-                <a href="index.php"><i class="fas fa-tachometer-alt"></i> Dashboard</a>
-                <a href="my_packages.php"><i class="fas fa-layer-group"></i> My Packages</a>
-                <a href="packages.php"><i class="fas fa-box-open"></i> Packages</a>
-                <a href="transactions.php"><i class="fas fa-receipt"></i> Transactions</a>
-                <a href="profile.php"><i class="fas fa-user-circle"></i> Profile</a>
-                <a href="../logout.php"><i class="fas fa-sign-out-alt"></i> Logout</a>
-            </div>
-        </div>
-    </nav>
 
-    <div class="checkout-wrapper" style="margin-top: 3rem;">
+    <div class="checkout-wrapper">
         <h4 class="fw-bold mb-4"><i class="fas fa-shopping-cart me-2 text-primary"></i>Checkout</h4>
 
         <?php if (!empty($error)): ?>
@@ -259,7 +234,7 @@ foreach ($channels as $ch) {
                 <!-- Payment Methods -->
                 <div class="col-lg-7">
                     <div class="checkout-card">
-                        <h6 class="fw-bold mb-3"><i class="fas fa-wallet me-2 text-primary"></i>Pilih Metode Pembayaran</h6>
+        <h6 class="fw-bold mb-3"><i class="fas fa-wallet me-2" style="color:var(--iot-teal)"></i>Pilih Metode Pembayaran</h6>
                         
                         <?php foreach ($groupedChannels as $groupName => $chs): ?>
                             <div class="group-title"><?php echo htmlspecialchars($groupName); ?></div>
@@ -297,7 +272,7 @@ foreach ($channels as $ch) {
                 <!-- Order Summary -->
                 <div class="col-lg-5">
                     <div class="checkout-card" style="position: sticky; top: 1rem;">
-                        <h6 class="fw-bold mb-3"><i class="fas fa-file-invoice me-2 text-primary"></i>Ringkasan Pesanan</h6>
+                        <h6 class="fw-bold mb-3"><i class="fas fa-file-invoice me-2" style="color:var(--iot-teal)"></i>Ringkasan Pesanan</h6>
                         
                         <div class="p-3 rounded-3 mb-3" style="background: #f8fafc; border: 1px solid #e2e8f0;">
                             <div class="fw-bold"><?php echo htmlspecialchars($package['name']); ?></div>
@@ -346,7 +321,7 @@ foreach ($channels as $ch) {
                         </div>
                         <div class="summary-row total">
                             <span>Total Pembayaran</span>
-                            <span class="text-primary" id="totalPrice">Rp <?php echo number_format($package['price'], 0, ',', '.'); ?></span>
+                            <span class="fw-bold text-ielts" id="totalPrice">Rp <?php echo number_format($package['price'], 0, ',', '.'); ?></span>
                         </div>
 
                         <!-- Savings badge (shown when voucher applied) -->
@@ -357,7 +332,7 @@ foreach ($channels as $ch) {
                             </div>
                         </div>
 
-                        <button type="submit" class="btn btn-primary w-100 mt-4 py-3 fw-bold" id="payBtn" disabled>
+                        <button type="submit" class="iot-btn-dark" style="width:100%;padding:0.85rem;margin-top:1.5rem;text-align:center;" id="payBtn" disabled>
                             <i class="fas fa-lock me-2"></i>Bayar Sekarang
                         </button>
                         <p class="text-center text-muted small mt-2 mb-0">
@@ -369,27 +344,7 @@ foreach ($channels as $ch) {
         </form>
     </div>
 
-    <footer style="background:var(--ielts-navy-dark); padding:2rem 0 1rem; margin-top:3rem;">
-        <div class="container">
-            <div class="row g-4">
-                <div class="col-md-4">
-                    <h6 style="color:#fff;font-size:0.85rem;margin-bottom:0.75rem;">Quick Links</h6>
-                    <a href="../index.php" style="display:block;color:rgba(255,255,255,0.6);font-size:0.82rem;margin-bottom:0.35rem;text-decoration:none;">Home</a>
-                    <a href="index.php" style="display:block;color:rgba(255,255,255,0.6);font-size:0.82rem;margin-bottom:0.35rem;text-decoration:none;">Dashboard</a>
-                    <a href="packages.php" style="display:block;color:rgba(255,255,255,0.6);font-size:0.82rem;margin-bottom:0.35rem;text-decoration:none;">Packages</a>
-                </div>
-                <div class="col-md-4">
-                    <h6 style="color:#fff;font-size:0.85rem;margin-bottom:0.75rem;">My Account</h6>
-                    <a href="my_packages.php" style="display:block;color:rgba(255,255,255,0.6);font-size:0.82rem;margin-bottom:0.35rem;text-decoration:none;">My Packages</a>
-                    <a href="transactions.php" style="display:block;color:rgba(255,255,255,0.6);font-size:0.82rem;margin-bottom:0.35rem;text-decoration:none;">My Transactions</a>
-                    <a href="profile.php" style="display:block;color:rgba(255,255,255,0.6);font-size:0.82rem;margin-bottom:0.35rem;text-decoration:none;">Profile Settings</a>
-                </div>
-            </div>
-            <div style="border-top:1px solid rgba(255,255,255,0.1); margin-top:1.5rem; padding-top:1rem;">
-                <span style="color:rgba(255,255,255,0.4);font-size:0.75rem;">&copy; 2025 <?php echo htmlspecialchars($website_title); ?>. All rights reserved.</span>
-            </div>
-        </div>
-    </footer>
+
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script>
@@ -477,5 +432,4 @@ foreach ($channels as $ch) {
                 });
         }
     </script>
-</body>
-</html>
+<?php include '../includes/user_footer.php'; ?>

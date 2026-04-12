@@ -91,9 +91,14 @@ $prompts = $conn->query("SELECT * FROM ielts_writing_prompts $where ORDER BY tas
                         </h1>
                         <p style="color:var(--gray-500);font-size:0.88rem;margin:0;">IELTS Academic Writing — Task 1 & Task 2 prompts</p>
                     </div>
-                    <button class="btn-ielts-primary" data-bs-toggle="modal" data-bs-target="#addModal">
-                        <i class="fas fa-plus"></i> Add Prompt
-                    </button>
+                    <div class="d-flex gap-2">
+                        <button class="btn-ielts-ghost" data-bs-toggle="modal" data-bs-target="#aiWritingModal" style="border-color:var(--ielts-primary);color:var(--ielts-primary)!important;">
+                            <i class="fas fa-robot"></i> AI Generate
+                        </button>
+                        <button class="btn-ielts-primary" data-bs-toggle="modal" data-bs-target="#addModal">
+                            <i class="fas fa-plus"></i> Add Prompt
+                        </button>
+                    </div>
                 </div>
 
                 <?php if ($message): ?>
@@ -203,6 +208,121 @@ $prompts = $conn->query("SELECT * FROM ielts_writing_prompts $where ORDER BY tas
         </div>
     </div>
 
+    <!-- AI Generate Modal -->
+    <div class="modal fade" id="aiWritingModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content" style="border-radius:var(--radius-xl);border:none;">
+                <div class="modal-header" style="border-bottom:1px solid var(--border-light);padding:1.25rem 1.5rem;">
+                    <h5 class="modal-title fw-bold"><i class="fas fa-robot text-primary me-2"></i>AI Generate Writing Prompts</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" style="padding:1.5rem;">
+                    <form id="aiWritingForm">
+                        <div class="mb-3">
+                            <label class="form-label fw-bold" style="font-size:0.85rem;">Task Number</label>
+                            <select name="task_number" class="form-select" required>
+                                <option value="1">Task 1 — Data Description</option>
+                                <option value="2">Task 2 — Essay</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-bold" style="font-size:0.85rem;">Topic Category</label>
+                            <input type="text" name="topic_category" class="form-control" placeholder="e.g. Education, Technology, Environment" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-bold" style="font-size:0.85rem;">Additional Instructions (Optional)</label>
+                            <textarea name="prompt" class="form-control" rows="2" placeholder="e.g. Include a difficult question about globalization..."></textarea>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-bold" style="font-size:0.85rem;">Number of Prompts</label>
+                            <input type="number" name="jumlah" class="form-control" min="1" max="5" value="1" required>
+                        </div>
+                    </form>
+                    <div id="aiWritingResult" class="mt-3 d-none">
+                        <hr>
+                        <h6 class="fw-bold text-success mb-2"><i class="fas fa-check-circle me-1"></i> Generated Prompts</h6>
+                        <div id="aiWritingContainer" class="d-flex flex-column gap-3"></div>
+                    </div>
+                </div>
+                <div class="modal-footer" style="border-top:1px solid var(--border-light);padding:1rem 1.5rem;">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Close</button>
+                    <button type="button" class="btn-ielts-primary" id="btnGenerateAI" onclick="generateAIWriting()">
+                        <i class="fas fa-magic"></i> Generate Now
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        function generateAIWriting() {
+            const form = document.getElementById('aiWritingForm');
+            if(!form.checkValidity()) {
+                form.reportValidity();
+                return;
+            }
+
+            const btn = document.getElementById('btnGenerateAI');
+            const originalHtml = btn.innerHTML;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> Generating...';
+            btn.disabled = true;
+
+            const formData = new FormData(form);
+
+            fetch('ajax_generate_writing.php', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    const resultContainer = document.getElementById('aiWritingResult');
+                    const promptsContainer = document.getElementById('aiWritingContainer');
+                    promptsContainer.innerHTML = '';
+                    
+                    data.prompts.forEach((prompt, index) => {
+                        const taskNum = formData.get('task_number');
+                        const diff = 'medium';
+                        promptsContainer.innerHTML += `
+                            <div class="card bg-light border">
+                                <div class="card-body p-3">
+                                    <form method="POST" action="manage_writing.php" class="mb-0">
+                                        <input type="hidden" name="action" value="add">
+                                        <input type="hidden" name="task_number" value="${taskNum}">
+                                        <input type="hidden" name="topic_category" value="${prompt.topic_category}">
+                                        <input type="hidden" name="difficulty" value="${diff}">
+                                        <div class="mb-2">
+                                            <label class="form-label fw-bold mb-1" style="font-size:0.8rem;">Prompt Text</label>
+                                            <textarea name="prompt_text" class="form-control" rows="4" required>${prompt.prompt_text}</textarea>
+                                        </div>
+                                        <div class="mb-2">
+                                            <label class="form-label fw-bold mb-1" style="font-size:0.8rem;">Model Answer</label>
+                                            <textarea name="model_answer" class="form-control" rows="4">${prompt.model_answer}</textarea>
+                                        </div>
+                                        <div class="text-end mt-2">
+                                            <button type="submit" class="btn btn-sm btn-success"><i class="fas fa-save me-1"></i>Save Prompt</button>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                        `;
+                    });
+                    
+                    resultContainer.classList.remove('d-none');
+                } else {
+                    alert('Error generating questions: ' + (data.error || 'Unknown error'));
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('An error occurred during generation.');
+            })
+            .finally(() => {
+                btn.innerHTML = originalHtml;
+                btn.disabled = false;
+            });
+        }
+    </script>
 </body>
 </html>

@@ -21,7 +21,7 @@ $website_title = getWebsiteTitle();
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-    <link href="../includes/tg-theme.css" rel="stylesheet">
+    <link href="../includes/ielts-theme.css" rel="stylesheet">
     <?php include __DIR__ . "/../includes/theme_loader.php"; ?>
     <style>
         body {
@@ -197,7 +197,7 @@ $website_title = getWebsiteTitle();
                                     <p class="mb-0 mt-2 mt-md-0">
                                         Separate multiple questions with a blank line.
                                         You can also use number prefixes (1., 2.) which will be automatically removed.
-                                        For Structure questions, use underscores (____) for blanks.
+                                        Supports IELTS Listening (Sections 1-4) and Reading question types.
                                     </p>
                                 </div>
                             </div>
@@ -211,49 +211,33 @@ $website_title = getWebsiteTitle();
                         <div class="content-card">
                             <div class="section-title"><i class="fas fa-sliders-h me-2"></i>Import Settings</div>
                             
-                            <!-- Section Selection -->
                             <div class="mb-4">
                                 <label class="form-label fw-bold small text-muted text-uppercase ls-1">Target Section</label>
                                 <div class="d-grid gap-2">
-                                    <div class="section-btn active p-3 d-flex align-items-center text-start gap-3" data-section="structure">
-                                        <i class="fas fa-spell-check fs-4 mb-0"></i>
+                                    <div class="section-btn active p-3 d-flex align-items-center text-start gap-3" data-section="listening">
+                                        <i class="fas fa-headphones fs-4 mb-0"></i>
                                         <div>
-                                            <div class="fw-bold">Structure</div>
-                                            <div class="small opacity-75">Grammar Part A/B</div>
+                                            <div class="fw-bold">Listening</div>
+                                            <div class="small opacity-75">Sections 1-4, 40 Questions</div>
                                         </div>
                                     </div>
                                     <div class="section-btn p-3 d-flex align-items-center text-start gap-3" data-section="reading">
                                         <i class="fas fa-book-open fs-4 mb-0"></i>
                                         <div>
                                             <div class="fw-bold">Reading</div>
-                                            <div class="small opacity-75">Comprehension</div>
-                                        </div>
-                                    </div>
-                                    <div class="section-btn p-3 d-flex align-items-center text-start gap-3" data-section="listening">
-                                        <i class="fas fa-headphones fs-4 mb-0"></i>
-                                        <div>
-                                            <div class="fw-bold">Listening</div>
-                                            <div class="small opacity-75">Audio Comprehension</div>
+                                            <div class="small opacity-75">3 Passages, 40 Questions</div>
                                         </div>
                                     </div>
                                 </div>
                             </div>
 
                             <!-- Context Selector -->
-                            <div id="partContainer" class="mb-4">
-                                <label for="partSelect" class="form-label fw-bold small text-muted text-uppercase ls-1">Structure Part</label>
-                                <select class="form-select tg-select" id="partSelect">
-                                    <option value="A">Part A - Structure (Grammar)</option>
-                                    <option value="B">Part B - Written Expression</option>
-                                </select>
-                            </div>
-
-                            <div id="contextContainer" class="mb-4" style="display: none;">
-                                <label for="contextSelect" class="form-label fw-bold small text-muted text-uppercase ls-1" id="contextLabel">Select Context</label>
-                                <select class="form-select tg-select" id="contextSelect">
+                            <div id="contextContainer" class="mb-4">
+                                <label for="contextSelect" class="form-label fw-bold small text-muted text-uppercase ls-1" id="contextLabel">Select Audio File</label>
+                                <select class="form-select" id="contextSelect">
                                     <option value="">-- Select --</option>
                                 </select>
-                                <div class="form-text small" id="contextHelp">Select the parent passage or audio.</div>
+                                <div class="form-text small" id="contextHelp">Select the parent audio or passage for these questions.</div>
                             </div>
 
                             <!-- AI Options -->
@@ -350,7 +334,7 @@ $website_title = getWebsiteTitle();
     
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script>
-        let selectedSection = 'structure';
+        let selectedSection = 'listening';
         let parsedQuestions = [];
 
         // Section selector
@@ -368,17 +352,8 @@ $website_title = getWebsiteTitle();
 
         async function updateContextSelector() {
             const contextContainer = document.getElementById('contextContainer');
-            const partContainer = document.getElementById('partContainer');
             const select = document.getElementById('contextSelect');
             const label = document.getElementById('contextLabel');
-
-            if (selectedSection === 'structure') {
-                partContainer.style.display = 'block';
-                contextContainer.style.display = 'none';
-                return;
-            } else {
-                partContainer.style.display = 'none';
-            }
 
             contextContainer.style.display = 'block';
             select.innerHTML = '<option value="">Loading...</option>';
@@ -566,10 +541,9 @@ Correct: B
 
                 // Import to database
                 const contextId = document.getElementById('contextSelect').value;
-                const part = document.getElementById('partSelect').value;
 
-                // Validate context selection for non-structure sections
-                if (selectedSection !== 'structure' && !contextId) {
+                // Validate context selection
+                if (!contextId) {
                     alert(`Please select a ${selectedSection === 'reading' ? 'Reading Passage' : 'Listening Audio'} first!`);
                     this.disabled = false;
                     document.getElementById('progressSection').style.display = 'none';
@@ -583,8 +557,7 @@ Correct: B
                     body: JSON.stringify({
                         section: selectedSection,
                         questions: questionsToImport,
-                        context_id: contextId,
-                        part: part
+                        context_id: contextId
                     })
                 });
 

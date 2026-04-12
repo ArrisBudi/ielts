@@ -44,57 +44,32 @@ try {
 $isExpired = strtotime($payment['expired_time']) < time();
 $isPaid = $payment['status'] === 'PAID';
 $instructions = !empty($payment['instructions']) ? json_decode($payment['instructions'], true) : [];
+$full_name = $_SESSION['full_name'] ?? 'Student';
+$page_title = 'Payment Status';
+$active_page = 'wallet';
+$hide_sidebar = true;
+$page_css = '
+    .status-wrapper { max-width: 640px; margin: 0 auto; padding: 2rem 1rem; }
+    .status-card { background: var(--bg-card); border-radius: var(--radius-xl); border: 1px solid var(--border-color); padding: 2rem; box-shadow: var(--shadow-sm); margin-bottom: 1.5rem; }
+    .status-badge { font-size: 0.85rem; font-weight: 700; padding: 0.4rem 1rem; border-radius: 8px; letter-spacing: 0.04em; }
+    .status-paid { background: #dcfce7; color: #16a34a; }
+    .status-unpaid { background: #fef3c7; color: #d97706; }
+    .status-expired { background: var(--gray-100); color: var(--gray-500); }
+    .status-failed { background: #fee2e2; color: #dc2626; }
+    .detail-row { display: flex; justify-content: space-between; padding: 0.6rem 0; border-bottom: 1px solid var(--border-light); font-size: 0.9rem; }
+    .detail-row:last-child { border-bottom: none; }
+    .pay-code-box { background: var(--iot-teal-light); border: 2px dashed var(--iot-teal); border-radius: var(--radius-md); padding: 1.5rem; text-align: center; margin: 1rem 0; }
+    .pay-code { font-size: 1.4rem; font-weight: 800; letter-spacing: 2px; color: var(--iot-teal-dark); font-family: monospace; }
+    .countdown { font-size: 1.1rem; font-weight: 700; color: #dc2626; }
+    .instruction-step { padding: 0.5rem 0; font-size: 0.85rem; line-height: 1.6; }
+    .pulse { animation: pulse 2s ease-in-out infinite; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+    .text-ielts { color: var(--iot-teal) !important; }
+';
+include '../includes/user_header.php';
 ?>
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Payment Status - <?php echo htmlspecialchars($website_title); ?></title>
-    <?php echo getFaviconHTML(); ?>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-    <link href="../includes/ielts-theme.css" rel="stylesheet">
-    <?php include __DIR__ . "/../includes/theme_loader.php"; ?>
-    <style>
-        body { background: #f1f5f9; font-family: 'Inter', sans-serif; }
-        .status-wrapper { max-width: 640px; margin: 0 auto; padding: 2rem 1rem; }
-        .status-card { background: white; border-radius: 16px; border: 1px solid #e2e8f0; padding: 2rem; box-shadow: 0 4px 12px rgba(0,0,0,0.05); margin-bottom: 1.5rem; }
-        .status-badge { font-size: 0.85rem; font-weight: 700; padding: 0.4rem 1rem; border-radius: 8px; letter-spacing: 0.04em; }
-        .status-paid { background: #dcfce7; color: #16a34a; }
-        .status-unpaid { background: #fef3c7; color: #d97706; }
-        .status-expired { background: #f1f5f9; color: #64748b; }
-        .status-failed { background: #fee2e2; color: #dc2626; }
-        .detail-row { display: flex; justify-content: space-between; padding: 0.6rem 0; border-bottom: 1px solid #f1f5f9; font-size: 0.9rem; }
-        .detail-row:last-child { border-bottom: none; }
-        .pay-code-box { background: #eff6ff; border: 2px dashed #93c5fd; border-radius: 12px; padding: 1.5rem; text-align: center; margin: 1rem 0; }
-        .pay-code { font-size: 1.4rem; font-weight: 800; letter-spacing: 2px; color: #1e40af; font-family: 'Fira Code', monospace; }
-        .countdown { font-size: 1.1rem; font-weight: 700; color: #dc2626; }
-        .instruction-step { padding: 0.5rem 0; font-size: 0.85rem; line-height: 1.6; }
-        .pulse { animation: pulse 2s ease-in-out infinite; }
-        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
-    </style>
-</head>
-<body>
-    <!-- ===== NAVBAR ===== -->
-    <nav class="ielts-navbar">
-        <div class="container">
-            <a class="ielts-brand" href="../index.php">
-                IELTS<span class="brand-accent"> Practice</span>
-            </a>
-            <div class="ielts-nav-links">
-                <a href="index.php"><i class="fas fa-tachometer-alt"></i> Dashboard</a>
-                <a href="my_packages.php"><i class="fas fa-layer-group"></i> My Packages</a>
-                <a href="packages.php"><i class="fas fa-box-open"></i> Packages</a>
-                <a href="transactions.php"><i class="fas fa-receipt"></i> Transactions</a>
-                <a href="profile.php"><i class="fas fa-user-circle"></i> Profile</a>
-                <a href="../logout.php"><i class="fas fa-sign-out-alt"></i> Logout</a>
-            </div>
-        </div>
-    </nav>
 
-    <div class="status-wrapper" style="margin-top: 3rem;">
+    <div class="status-wrapper">
 
         <?php if ($isPaid): ?>
             <!-- PAID STATUS -->
@@ -112,7 +87,7 @@ $instructions = !empty($payment['instructions']) ? json_decode($payment['instruc
                 </div>
                 <div class="detail-row">
                     <span class="text-muted">Total Bayar</span>
-                    <span class="fw-bold text-primary">Rp <?php echo number_format($payment['total_amount'], 0, ',', '.'); ?></span>
+                    <span class="fw-bold text-ielts">Rp <?php echo number_format($payment['total_amount'], 0, ',', '.'); ?></span>
                 </div>
                 <div class="detail-row">
                     <span class="text-muted">Metode</span>
@@ -123,7 +98,7 @@ $instructions = !empty($payment['instructions']) ? json_decode($payment['instruc
                     <span><?php echo date('d M Y H:i', strtotime($payment['paid_at'])); ?></span>
                 </div>
             </div>
-            <a href="test.php?section=listening&start=1&type=exam&package=<?php echo urlencode($payment['package_id']); ?>" class="btn btn-primary w-100 py-3 fw-bold">
+            <a href="test.php?section=listening&start=1&type=exam&package=<?php echo urlencode($payment['package_id']); ?>" class="iot-btn-dark" style="display:block;width:100%;text-align:center;padding:0.85rem;">
                 <i class="fas fa-play me-2"></i>Mulai simulasi IELTS Academic
             </a>
 
@@ -136,7 +111,7 @@ $instructions = !empty($payment['instructions']) ? json_decode($payment['instruc
                 <h4 class="fw-bold text-muted">Pembayaran Kadaluarsa</h4>
                 <p class="text-muted">Waktu pembayaran telah habis. Silakan buat transaksi baru.</p>
             </div>
-            <a href="checkout.php?package=<?php echo urlencode($payment['package_id']); ?>" class="btn btn-primary w-100 py-3 fw-bold">
+            <a href="checkout.php?package=<?php echo urlencode($payment['package_id']); ?>" class="iot-btn-dark" style="display:block;width:100%;text-align:center;padding:0.85rem;">
                 <i class="fas fa-redo me-2"></i>Buat Pembayaran Baru
             </a>
 
@@ -169,7 +144,7 @@ $instructions = !empty($payment['instructions']) ? json_decode($payment['instruc
                     </div>
                     <div class="detail-row">
                         <span class="text-muted">Total Bayar</span>
-                        <span class="fw-bold text-primary fs-5">Rp <?php echo number_format($payment['total_amount'], 0, ',', '.'); ?></span>
+                        <span class="fw-bold text-ielts fs-5">Rp <?php echo number_format($payment['total_amount'], 0, ',', '.'); ?></span>
                     </div>
                 </div>
             <?php endif; ?>
@@ -180,7 +155,7 @@ $instructions = !empty($payment['instructions']) ? json_decode($payment['instruc
                     <h6 class="fw-bold mb-3">Scan QR Code</h6>
                     <img src="<?php echo htmlspecialchars($payment['qr_url']); ?>" alt="QR Code" style="max-width: 200px; border-radius: 12px;">
                     <div class="mt-2">
-                        <span class="fw-bold text-primary fs-5">Rp <?php echo number_format($payment['total_amount'], 0, ',', '.'); ?></span>
+                        <span class="fw-bold text-ielts fs-5">Rp <?php echo number_format($payment['total_amount'], 0, ',', '.'); ?></span>
                     </div>
                 </div>
             <?php endif; ?>
@@ -188,7 +163,7 @@ $instructions = !empty($payment['instructions']) ? json_decode($payment['instruc
             <!-- Instructions -->
             <?php if (!empty($instructions)): ?>
                 <div class="status-card">
-                    <h6 class="fw-bold mb-3"><i class="fas fa-info-circle me-2 text-primary"></i>Cara Pembayaran</h6>
+                    <h6 class="fw-bold mb-3"><i class="fas fa-info-circle me-2" style="color:var(--iot-teal)"></i>Cara Pembayaran</h6>
                     <?php foreach ($instructions as $group): ?>
                         <div class="mb-3">
                             <div class="fw-semibold small mb-2"><?php echo htmlspecialchars($group['title'] ?? ''); ?></div>
@@ -223,27 +198,7 @@ $instructions = !empty($payment['instructions']) ? json_decode($payment['instruc
         </div>
     </div>
 
-    <footer style="background:var(--ielts-navy-dark); padding:2rem 0 1rem; margin-top:3rem;">
-        <div class="container">
-            <div class="row g-4">
-                <div class="col-md-4">
-                    <h6 style="color:#fff;font-size:0.85rem;margin-bottom:0.75rem;">Quick Links</h6>
-                    <a href="../index.php" style="display:block;color:rgba(255,255,255,0.6);font-size:0.82rem;margin-bottom:0.35rem;text-decoration:none;">Home</a>
-                    <a href="index.php" style="display:block;color:rgba(255,255,255,0.6);font-size:0.82rem;margin-bottom:0.35rem;text-decoration:none;">Dashboard</a>
-                    <a href="packages.php" style="display:block;color:rgba(255,255,255,0.6);font-size:0.82rem;margin-bottom:0.35rem;text-decoration:none;">Packages</a>
-                </div>
-                <div class="col-md-4">
-                    <h6 style="color:#fff;font-size:0.85rem;margin-bottom:0.75rem;">My Account</h6>
-                    <a href="my_packages.php" style="display:block;color:rgba(255,255,255,0.6);font-size:0.82rem;margin-bottom:0.35rem;text-decoration:none;">My Packages</a>
-                    <a href="transactions.php" style="display:block;color:rgba(255,255,255,0.6);font-size:0.82rem;margin-bottom:0.35rem;text-decoration:none;">My Transactions</a>
-                    <a href="profile.php" style="display:block;color:rgba(255,255,255,0.6);font-size:0.82rem;margin-bottom:0.35rem;text-decoration:none;">Profile Settings</a>
-                </div>
-            </div>
-            <div style="border-top:1px solid rgba(255,255,255,0.1); margin-top:1.5rem; padding-top:1rem;">
-                <span style="color:rgba(255,255,255,0.4);font-size:0.75rem;">&copy; 2025 <?php echo htmlspecialchars($website_title); ?>. All rights reserved.</span>
-            </div>
-        </div>
-    </footer>
+
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script>
@@ -288,7 +243,4 @@ $instructions = !empty($payment['instructions']) ? json_decode($payment['instruc
         }, 10000);
         <?php endif; ?>
     </script>
-</body>
-</html>
-
-
+<?php include '../includes/user_footer.php'; ?>

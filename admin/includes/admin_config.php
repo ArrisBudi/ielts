@@ -17,7 +17,7 @@ function getAdminNavigation()
         'manage_listening.php' => [
             'icon' => 'fa-headphones',
             'title' => 'Listening',
-            'description' => 'Manage IELTS listening questions (4 parts, 40 Qs)',
+            'description' => 'Manage IELTS listening questions (Sections 1-4, 40 Qs)',
             'group' => 'content'
         ],
         'manage_reading.php' => [
@@ -116,6 +116,8 @@ function getAdminNavigation()
             'description' => 'Manage test packages and pricing',
             'group' => 'content'
         ],
+        // NOTE: manage_structure.php removed — Structure & Written Expression is TOEFL ITP only.
+        // IELTS Academic uses Listening, Reading, Writing, and Speaking sections.
         'payment_settings.php' => [
             'icon' => 'fa-credit-card',
             'title' => 'Payment Settings',

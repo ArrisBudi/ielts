@@ -144,15 +144,12 @@ if (isset($_SESSION['test_session'])) {
     $php_session_row = getTestSessionRow($_SESSION['test_session'], $_SESSION['user_id']);
     
     if (!$php_session_row || $php_session_row['status'] !== 'active') {
-        // Session is completed/abandoned/missing — clear it
         clearTestSessionFromPHP();
         $need_db_lookup = true;
     } elseif (!empty($package_id) && ($php_session_row['package_id'] ?? '') !== $package_id) {
-        // PHP session is for a DIFFERENT package than URL requested — don't hijack
         clearTestSessionFromPHP();
         $need_db_lookup = true;
     } else {
-        // PHP session is valid and matches — ensure URL params align
         $db_section = $php_session_row['current_section'] ?? $section;
         $db_question = max(1, (int)($php_session_row['current_question'] ?? $question_num));
         $db_type = $php_session_row['test_type'] ?? $test_type;
@@ -173,13 +170,11 @@ if (isset($_SESSION['test_session'])) {
 }
 
 if ($need_db_lookup) {
-    // Try to find active session in DB
     $active_session = getActiveTestSessionRow($_SESSION['user_id'], $package_id);
     
     if ($active_session) {
         restoreSessionFromDB($active_session);
         
-        // Check if resume URL matches current request to avoid infinite redirect
         $resume_section = $active_session['current_section'] ?? 'listening';
         $resume_q = max(1, (int)($active_session['current_question'] ?? 1));
         $resume_type = $active_session['test_type'] ?? 'exam';
@@ -197,23 +192,19 @@ if ($need_db_lookup) {
             $pkg_url = "&package=" . urlencode($package_id);
         }
     } else {
-        // No active session found for this package
         if (!empty($package_id)) {
             header("Location: packages.php");
             exit();
         }
-        // Auto-start a new session instead of kicking back to index
         header("Location: test.php?start=1&type=$test_type&section=$section");
         exit();
     }
 }
 
 // ----- STEP 2b: PACKAGE ACCESS CHECK ON RESUME -----
-// For exam sessions with a package, check if access is still valid (expiry, retakes)
 if ($test_type === 'exam' && !empty($package_id)) {
     $access = isPackageAccessible($_SESSION['user_id'], $package_id);
     if (!$access['allowed'] && $access['reason'] !== 'unpaid') {
-        // Package expired or retakes exceeded — auto-complete the active session
         if (isset($_SESSION['test_session'])) {
             markTestSessionCompleted($_SESSION['test_session'], $_SESSION['user_id']);
             clearTestSessionFromPHP();
@@ -315,7 +306,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             if ($next_q <= $total_qs) {
                 header("Location: test.php?section=listening&q=$next_q&type=exam$pkg_url");
             } else {
-                $_SESSION['section_start_time'] = time(); // Reset for next section
+                $_SESSION['section_start_time'] = time();
                 updateSectionStart($_SESSION['test_session'], $_SESSION['user_id'], 'reading');
                 header("Location: test.php?section=reading&q=1&type=exam$pkg_url");
             }
@@ -351,7 +342,6 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 $question = getRandomizedQuestion($_SESSION['test_session'], $section, $question_num);
 
 if (!$question) {
-    // If question not found (e.g., out of bounds), redirect or error
     header("Location: index.php");
     exit();
 }
@@ -373,7 +363,7 @@ if ($q_id) {
 // Fetch Section Progress (Question Map)
 $progress_map = getSectionProgress($_SESSION['test_session'], $section);
 
-// Validate sequential access - prevent jumping ahead via URL
+// Validate sequential access
 $highest_answered = 0;
 foreach ($progress_map as $num => $answered) {
     if ($answered) $highest_answered = $num;
@@ -381,7 +371,6 @@ foreach ($progress_map as $num => $answered) {
 $max_accessible = max($highest_answered + 1, 1);
 
 if ($question_num > $max_accessible) {
-    // Redirect to the next unanswered question
     header("Location: test.php?section=$section&q=$max_accessible&type=$test_type$pkg_url");
     exit();
 }
@@ -398,7 +387,6 @@ if ($section == 'listening') {
     $is_new_audio = isNewAudio($_SESSION['test_session'], $section, $question_num);
     $audio_questions = getQuestionsForCurrentAudio($_SESSION['test_session'], $section, $question_num);
 
-    // Get Audio Details from ielts_audio table
     $audio_id = $question['audio_id'] ?? $question['id_audio'] ?? null;
     if ($audio_id) {
         $stmt = $conn->prepare("SELECT * FROM ielts_audio WHERE id = ?");
@@ -407,12 +395,10 @@ if ($section == 'listening') {
         $res = $stmt->get_result();
         if ($res->num_rows > 0) {
             $audio = $res->fetch_assoc();
-            // Normalize column names for template
             $audio['audio_file'] = $audio['audio_url'] ?? $audio['audio_file'] ?? '';
         }
     }
 } elseif ($section == 'reading') {
-    // Use ielts_passages table with passage_id from ielts_reading_questions
     $passage_id = $question['passage_id'] ?? $question['id_teks'] ?? null;
     if ($passage_id) {
         $stmt = $conn->prepare("SELECT * FROM ielts_passages WHERE id = ?");
@@ -432,8 +418,8 @@ if ($section == 'listening') {
 // Timer Logic
 $timer_settings = getTimerSettings();
 $section_titles = [
-    'listening' => 'Listening Comprehension',
-    'reading' => 'Reading Comprehension',
+    'listening' => 'Listening',
+    'reading' => 'Reading',
     'writing' => 'Writing Task',
     'speaking' => 'Speaking Task'
 ];
@@ -468,302 +454,530 @@ if ($remaining_time <= 0) {
 // Total questions for map
 $total_questions = getTotalQuestions($_SESSION['test_session'], $section);
 
+// Determine part structure for the bottom nav
+$part_structure = [];
+if ($section == 'listening') {
+    // Group by audio_id to determine parts
+    $parts_stmt = $conn->prepare("
+        SELECT tq.question_order, sl.audio_id 
+        FROM test_questions tq
+        JOIN ielts_listening_questions sl ON tq.question_id = sl.id
+        WHERE tq.test_session = ? AND tq.section = 'listening'
+        ORDER BY tq.question_order
+    ");
+    $parts_stmt->bind_param("s", $_SESSION['test_session']);
+    $parts_stmt->execute();
+    $parts_result = $parts_stmt->get_result();
+    $current_audio = null;
+    $part_num = 0;
+    while ($pr = $parts_result->fetch_assoc()) {
+        if ($pr['audio_id'] !== $current_audio) {
+            $current_audio = $pr['audio_id'];
+            $part_num++;
+            $part_structure[$part_num] = ['label' => "Part $part_num", 'questions' => []];
+        }
+        $part_structure[$part_num]['questions'][] = $pr['question_order'];
+    }
+} elseif ($section == 'reading') {
+    // Group by passage_id
+    $parts_stmt = $conn->prepare("
+        SELECT tq.question_order, sr.passage_id 
+        FROM test_questions tq
+        JOIN ielts_reading_questions sr ON tq.question_id = sr.id
+        WHERE tq.test_session = ? AND tq.section = 'reading'
+        ORDER BY tq.question_order
+    ");
+    $parts_stmt->bind_param("s", $_SESSION['test_session']);
+    $parts_stmt->execute();
+    $parts_result = $parts_stmt->get_result();
+    $current_passage = null;
+    $part_num = 0;
+    while ($pr = $parts_result->fetch_assoc()) {
+        if ($pr['passage_id'] !== $current_passage) {
+            $current_passage = $pr['passage_id'];
+            $part_num++;
+            $part_structure[$part_num] = ['label' => "Part $part_num", 'questions' => []];
+        }
+        $part_structure[$part_num]['questions'][] = $pr['question_order'];
+    }
+} else {
+    // Writing/Speaking: single part
+    $part_structure[1] = ['label' => $section_titles[$section], 'questions' => range(1, $total_questions)];
+}
+
+// Determine which part the current question belongs to
+$current_part = 1;
+foreach ($part_structure as $p => $info) {
+    if (in_array($question_num, $info['questions'])) {
+        $current_part = $p;
+        break;
+    }
+}
+
+// Section header label  
+$part_label = "Part " . $current_part;
+if ($section == 'reading') $part_label = "Part " . $current_part;
+
+// Calculate answered count per part
+$answered_count_per_part = [];
+foreach ($part_structure as $p => $info) {
+    $cnt = 0;
+    foreach ($info['questions'] as $qn) {
+        if (!empty($progress_map[$qn])) $cnt++;
+    }
+    $answered_count_per_part[$p] = $cnt;
+}
 ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Test Interface - <?php echo htmlspecialchars($website_title); ?></title>
+    <title><?php echo htmlspecialchars($section_titles[$section]); ?> — <?php echo htmlspecialchars($website_title); ?></title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="../includes/ielts-theme.css" rel="stylesheet">
     <style>
         * { box-sizing: border-box; }
         body { 
             background: #fff; color: #333; font-family: 'Inter', sans-serif; 
-            margin: 0; display: flex; flex-direction: column; height: 100vh; overflow: hidden; 
+            margin: 0; overflow: hidden; height: 100vh;
         }
         a { text-decoration: none; color: inherit; }
-        
-        /* Fixed Header */
-        .test-header {
-            background: #fff;
-            height: 60px;
-            border-bottom: 1px solid #e2e8f0;
-            display: grid;
-            grid-template-columns: 1fr 120px 1fr;
-            align-items: center;
-            padding: 0 1.5rem;
-            flex-shrink: 0;
-            z-index: 100;
+
+        /* Override test body height for footer */
+        .iot-test-body {
+            height: calc(100vh - 100px);
+            margin-top: 50px;
+            margin-bottom: 0;
         }
-        .th-left { display: flex; align-items: center; gap: 1rem; }
-        .th-left img { height: 32px; }
-        .th-left .pkg-title { font-weight: 600; color: #1e293b; font-size: 1rem; border-left: 1px solid #e2e8f0; padding-left: 1rem; }
-        
-        .th-center { 
-            display: flex; align-items: center; justify-content: center; gap: 0.5rem; 
-            color: #0f766e; font-weight: 600; font-size: 1.15rem; 
-            font-variant-numeric: tabular-nums;
+
+        /* Question content within the scroll panel */
+        .iot-questions-panel .section-label {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--gray-900);
+            margin-bottom: 1.5rem;
+        }
+
+        /* Writing textarea */
+        .writing-textarea {
             width: 100%;
-        }
-        #mainTimer {
-            display: inline-block;
-            width: 55px; /* Rigid width to encapsulate digits completely */
-            text-align: center;
-        }
-        
-        .th-right { display: flex; align-items: center; justify-content: flex-end; gap: 1rem; }
-        .btn-action { 
-            border: 1px solid #d1d5db; background: #fff; color: #4b5563; 
-            padding: 0.4rem 1rem; border-radius: 6px; font-weight: 500; 
-            font-size: 0.85rem; cursor: pointer; transition: 0.2s;
-        }
-        .btn-action:hover { background: #f3f4f6; color: #111; }
-        
-        .btn-submit { background: #2563eb; color: #fff; border: 1px solid #2563eb; }
-        .btn-submit:hover { background: #1d4ed8; color: #fff; border-color: #1d4ed8; }
-        
-        /* Main Application Area (Row layout for reading, Column for listening) */
-        .test-body-wrapper {
-            display: flex;
-            flex: 1;
-            overflow: hidden;
-            background: #f8fafc;
-        }
-        
-        .reading-passage-panel {
-            width: 50%;
-            background: #fff;
-            border-right: 1px solid #e2e8f0;
-            overflow-y: auto;
-            padding: 2rem;
-            display: <?php echo ($section == 'reading' && $passage) ? 'block' : 'none'; ?>;
-        }
-        
-        .test-main {
-            flex: 1;
-            overflow-y: auto;
-            position: relative;
-            background: #fff;
-            padding: 2rem;
-        }
-        
-        /* Audio Player section */
-        .audio-container {
-            max-width: <?php echo ($section == 'reading') ? '100%' : '800px'; ?>;
-            margin: 0 auto 2rem auto;
-            background: #f1f5f9;
+            min-height: 350px;
             padding: 1.25rem;
+            font-size: 1rem;
+            border: 1px solid #cbd5e1;
             border-radius: 8px;
-            border: 1px solid #e2e8f0;
+            line-height: 1.7;
+            font-family: 'Inter', sans-serif;
+            resize: vertical;
+            outline: none;
+            transition: border-color 0.2s;
         }
-        
-        /* Standard Red italic Instructions */
-        .directions { 
-            color: #b91c1c; font-style: italic; font-size: 0.95rem; 
-            font-weight: 500; margin-bottom: 2rem; max-width: 800px; margin-left: auto; margin-right: auto; 
+        .writing-textarea:focus { border-color: var(--iot-teal); }
+
+        /* Word count */
+        .word-count {
+            text-align: right;
+            color: #64748b;
+            font-size: 0.82rem;
+            margin-top: 0.5rem;
         }
-        .directions b { font-weight: 700; display: block; margin-bottom: 0.4rem; font-style: normal; }
-        
-        /* Questions */
-        .q-card { max-width: 800px; margin: 0 auto 2.5rem auto; }
-        .q-title { font-weight: 700; color: #1e293b; margin-bottom: 1rem; font-size: 1.1rem; }
-        .q-text { font-size: 1.05rem; margin-bottom: 1rem; line-height: 1.6; color: #334155; }
-        
-        .q-options { display: flex; flex-direction: column; gap: 0.5rem; margin-top: 1rem; }
-        .q-option { display: flex; align-items: flex-start; gap: 0.75rem; padding: 0.5rem 0; cursor: pointer; }
-        .q-option input[type="radio"] { 
-            width: 1.2rem; height: 1.2rem; cursor: pointer; margin-top: 0.2rem; 
-            accent-color: #0f766e;
+
+        /* Speaking Cue Card */
+        .speaking-cue-card {
+            background: linear-gradient(135deg, #fef3c7 0%, #fffbeb 100%);
+            border: 2px solid #f59e0b;
+            border-radius: 16px;
+            padding: 2rem;
+            margin-bottom: 1.5rem;
+            position: relative;
         }
-        .q-option label { cursor: pointer; font-size: 1rem; color: #1e293b; line-height: 1.5; }
-        
-        /* Bottom Fixed Navigation */
-        .test-footer {
-            background: #1e293b;
-            height: 60px;
+        .speaking-cue-card::before {
+            content: 'CUE CARD';
+            position: absolute;
+            top: -12px;
+            left: 20px;
+            background: #f59e0b;
+            color: white;
+            padding: 0.2rem 0.75rem;
+            border-radius: 6px;
+            font-size: 0.7rem;
+            font-weight: 700;
+            letter-spacing: 1px;
+        }
+        .speaking-cue-card h4 {
+            color: #92400e;
+            font-weight: 700;
+            font-size: 1.15rem;
+            margin-bottom: 1rem;
+        }
+        .speaking-cue-card .cue-points {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+        .speaking-cue-card .cue-points li {
+            padding: 0.4rem 0;
+            color: #78350f;
+            font-size: 0.95rem;
             display: flex;
+            align-items: flex-start;
+            gap: 0.5rem;
+        }
+        .speaking-cue-card .cue-points li::before {
+            content: '•';
+            color: #f59e0b;
+            font-weight: 700;
+            font-size: 1.2rem;
+            line-height: 1;
+        }
+        .speaking-timer-info {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+        .speaking-timer-badge {
+            display: inline-flex;
             align-items: center;
-            flex-shrink: 0;
-            z-index: 100;
+            gap: 0.4rem;
+            padding: 0.4rem 0.8rem;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
         }
-        .footer-parts {
-            display: flex; height: 100%; border-right: 1px solid rgba(255,255,255,0.1);
+        .speaking-timer-badge.prep {
+            background: #dbeafe;
+            color: #1e40af;
         }
-        .f-part {
-            padding: 0 1.5rem; display: flex; align-items: center; justify-content: center;
-            color: rgba(255,255,255,0.6); font-size: 0.9rem; font-weight: 600;
-            border-right: 1px solid rgba(255,255,255,0.1); cursor: pointer;
-            transition: 0.2s;
+        .speaking-timer-badge.speak {
+            background: #dcfce7;
+            color: #166534;
         }
-        .f-part.active, .f-part:hover { background: rgba(255,255,255,0.1); color: #fff; }
-        
-        .footer-questions {
-            display: flex; align-items: center; gap: 0.4rem; padding: 0 1.5rem;
-            overflow-x: auto; flex: 1;
+        .speaking-followup {
+            background: #f0fdf4;
+            border: 1px solid #bbf7d0;
+            border-radius: 12px;
+            padding: 1.25rem;
+            margin-top: 1rem;
         }
-        .footer-questions::-webkit-scrollbar { display: none; }
-        
-        .fq-node {
-            width: 40px; height: 40px; border-radius: 4px;
-            display: flex; align-items: center; justify-content: center;
-            background: rgba(255,255,255,0.05); color: #94a3b8;
-            font-size: 0.85rem; font-weight: 600; border: 1px solid transparent;
-            cursor: pointer; flex-shrink: 0; text-decoration: none;
+        .speaking-followup h5 {
+            color: #166534;
+            font-weight: 700;
+            font-size: 0.9rem;
+            margin-bottom: 0.75rem;
         }
-        .fq-node:hover { background: rgba(255,255,255,0.1); color: #fff; }
-        .fq-node.active { background: #0ea5e9; color: #fff; border-color: #0ea5e9; }
-        .fq-node.answered { border-color: #0ea5e9; color: #0ea5e9; }
-        .fq-node.answered.active { background: #0ea5e9; color: #fff; }
+
+        /* Navigation buttons in question area */
+        .q-nav-btns {
+            display: flex;
+            gap: 0.75rem;
+            margin-top: 2rem;
+        }
+        .q-nav-btn {
+            padding: 0.55rem 1.5rem;
+            border-radius: 6px;
+            font-weight: 600;
+            font-size: 0.88rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: 1px solid var(--gray-200);
+            background: #fff;
+            color: var(--gray-700);
+        }
+        .q-nav-btn:hover { border-color: var(--iot-teal); color: var(--iot-teal); }
+        .q-nav-btn.primary {
+            background: var(--iot-teal);
+            color: #fff;
+            border-color: var(--iot-teal);
+        }
+        .q-nav-btn.primary:hover { background: var(--iot-teal-hover); }
     </style>
 </head>
 <body>
 
-    <!-- Header -->
-    <header class="test-header">
+    <!-- IOT Test Header -->
+    <header class="iot-test-header">
         <div class="th-left">
-            <img src="../assets/images/logo_dark.svg" alt="Logo" onerror="this.onerror=null; this.style.display='none';">
-            <div class="pkg-title"><?php echo htmlspecialchars($section_titles[$section]); ?> <?php echo ucfirst($test_type); ?> Mode</div>
+            <div class="iot-test-logo"><i class="fas fa-graduation-cap" style="font-size:0.7rem;"></i></div>
+            <div class="iot-test-tools">
+                <button title="Settings"><i class="fas fa-cog"></i></button>
+                <button title="IELTS" style="font-weight:700; font-size:0.8rem; color:var(--gray-600);">IELTS</button>
+            </div>
+            <!-- Section progress line -->
+            <div style="display:flex; align-items:center; gap:0.5rem; margin-left:0.5rem;">
+                <?php
+                $all_sections = ['listening', 'reading', 'writing', 'speaking'];
+                foreach ($all_sections as $si => $sec_name):
+                    $is_current = ($sec_name === $section);
+                    $is_done = false;
+                    if ($test_type == 'exam') {
+                        $sec_order = array_search($sec_name, $all_sections);
+                        $cur_order = array_search($section, $all_sections);
+                        $is_done = ($sec_order < $cur_order);
+                    }
+                ?>
+                    <div style="width:<?php echo $is_current ? '24px' : '16px'; ?>; height:4px; border-radius:2px; background:<?php
+                        echo $is_done ? 'var(--iot-teal)' : ($is_current ? 'var(--iot-teal)' : 'var(--gray-200)');
+                    ?>; transition: all 0.3s;"></div>
+                <?php endforeach; ?>
+            </div>
         </div>
         <div class="th-center">
-            <i class="fas fa-clock"></i> <span id="mainTimer"><?php echo gmdate('i:s', $remaining_time); ?></span>
+            <div class="iot-timer-badge">
+                <i class="far fa-clock"></i>
+                <span id="mainTimer"><?php echo floor($remaining_time / 60); ?></span>
+                <span style="font-size:0.75rem; opacity:0.7;">minutes remaining</span>
+            </div>
         </div>
         <div class="th-right">
-            <button class="btn-action" onclick="window.location.href='index.php'"><i class="fas fa-pause me-1"></i> Pause</button>
-            <button class="btn-action btn-submit" onclick="document.getElementById('saveForm').submit()"><i class="fas fa-check me-1"></i> Submit Section</button>
+            <button class="btn-text-size" title="Text Size">A<span style="font-size:0.65rem;">A</span></button>
+            <button class="btn-text-size" title="Menu" onclick="toggleMenu()"><i class="fas fa-bars"></i></button>
+            <a href="review.php?session=<?php echo urlencode($_SESSION['test_session']); ?>&section=<?php echo $section; ?>" class="iot-btn-review">
+                <i class="fas fa-eye"></i> Review
+            </a>
+            <button class="iot-btn-turnin" onclick="confirmTurnIn()">
+                Turn in <i class="fas fa-arrow-right" style="font-size:0.7rem;"></i>
+            </button>
         </div>
     </header>
 
-    <!-- Main Wrapper -->
-    <div class="test-body-wrapper">
-        
-        <?php if ($section == 'reading' && $passage): ?>
-        <aside class="reading-passage-panel">
-            <h2 style="font-size:1.5rem; font-weight:700; margin-top:0; color:#1e293b;"><?php echo htmlspecialchars($passage['title'] ?? $passage['judul'] ?? 'Reading Passage'); ?></h2>
-            <div style="font-size:1.05rem; line-height:1.8; color:#334155; margin-top:1.5rem;">
-                <?php echo nl2br(htmlspecialchars($passage['content'] ?? $passage['isi_teks'] ?? '')); ?>
-            </div>
-        </aside>
+    <!-- Main Body -->
+    <div class="iot-test-body <?php echo ($section == 'listening') ? 'listening-mode' : ''; ?>">
+
+        <?php if ($section == 'listening' && $audio): ?>
+        <!-- Listening: Audio bar -->
+        <div class="iot-audio-bar">
+            <div class="audio-label"><i class="fas fa-volume-up"></i> <?php echo htmlspecialchars($audio['title'] ?? 'Audio'); ?></div>
+            <?php 
+            $audio_src = $audio['audio_url'] ?? $audio['audio_file'] ?? '';
+            if (!empty($audio_src)):
+                $audio_path = (strpos($audio_src, 'http') === 0) ? $audio_src : '../uploads/audio/' . $audio_src;
+            ?>
+                <audio controls id="audioPlayer" style="flex:1; height:36px;">
+                    <source src="<?php echo htmlspecialchars($audio_path); ?>" type="audio/mpeg">
+                </audio>
+            <?php endif; ?>
+        </div>
         <?php endif; ?>
 
-        <main class="test-main">
-            <!-- Audio -->
-            <?php if ($section == 'listening' && $audio): ?>
-                <div class="audio-container">
-                    <div style="font-size:0.9rem; color:#475569; margin-bottom:0.8rem; font-weight:600;">
-                        <i class="fas fa-volume-up"></i> <?php echo htmlspecialchars($audio['title'] ?? $audio['audio_file'] ?? 'Audio Segment'); ?>
-                    </div>
-                    <?php 
-                    $audio_src = $audio['audio_url'] ?? $audio['audio_file'] ?? '';
-                    if (!empty($audio_src)): 
-                        $audio_path = (strpos($audio_src, 'http') === 0) ? $audio_src : '../uploads/audio/' . $audio_src;
-                    ?>
-                        <audio controls class="w-100" style="width: 100%; border-radius: 6px;">
-                            <source src="<?php echo htmlspecialchars($audio_path); ?>" type="audio/mpeg">
-                        </audio>
-                    <?php endif; ?>
+        <?php if ($section == 'reading' && $passage): ?>
+        <!-- Reading: Left passage panel -->
+        <div class="iot-passage-panel" id="passagePanel">
+            <h2><?php echo htmlspecialchars($passage['title'] ?? $passage['judul'] ?? 'Reading Passage'); ?></h2>
+            <div class="passage-text">
+                <?php echo nl2br(htmlspecialchars($passage['content'] ?? $passage['isi_teks'] ?? '')); ?>
+            </div>
+        </div>
+        <div class="iot-resize-handle" id="resizeHandle"></div>
+        <?php endif; ?>
+
+        <!-- Questions Panel -->
+        <div class="iot-questions-panel" id="questionsPanel">
+            <div class="section-label"><?php echo $part_label; ?></div>
+
+            <?php if ($section == 'listening'): ?>
+            <div class="iot-q-group-header">
+                <div class="iot-q-group-title">
+                    Questions <?php echo $question_num; ?>-<?php echo min($question_num + 3, $total_questions); ?>
+                    <button class="iot-listen-btn" onclick="listenFromHere()" title="Listen from here">
+                        <i class="fas fa-volume-up"></i> Listen from here
+                    </button>
                 </div>
+                <div class="iot-q-group-instruction">
+                    Choose the correct letter, <b>A</b>, <b>B</b>, <b>C</b> or <b>D</b>.
+                </div>
+            </div>
+            <?php elseif ($section == 'reading'): ?>
+            <div class="iot-q-group-header">
+                <div class="iot-q-group-title">
+                    Questions <?php echo $question_num; ?>-<?php echo min($question_num + 2, $total_questions); ?>
+                </div>
+                <div class="iot-q-group-instruction">
+                    Choose the correct letter, <b>A</b>, <b>B</b>, <b>C</b> or <b>D</b> based on the text.
+                </div>
+            </div>
             <?php endif; ?>
 
-            <!-- Directions -->
-            <div class="directions">
-                <?php if ($section == 'listening'): ?>
-                    <b>Questions <?php echo $question_num; ?>-<?php echo min($question_num + 3, $total_questions); ?></b>
-                    Choose the correct letter, A, B, C or D.
-                <?php elseif ($section == 'reading'): ?>
-                    <b>Questions <?php echo $question_num; ?>-<?php echo min($question_num + 2, $total_questions); ?></b>
-                    Choose the correct letter, A, B, C or D based on the text.
-                <?php else: ?>
-                    <b>Task <?php echo $question['task_number'] ?? $question_num; ?></b>
-                    Follow the instructions below.
-                <?php endif; ?>
-            </div>
-
-            <!-- Question Area -->
-            <div class="q-card">
+            <!-- Question Card -->
+            <div class="iot-q-card">
                 <form method="POST" id="saveForm">
-                    <input type="hidden" name="question_id" value="<?php echo isset($question['id_soal']) ? $question['id_soal'] : $question['id']; ?>">
+                    <input type="hidden" name="question_id" value="<?php echo $question['id'] ?? $question['id_soal'] ?? 0; ?>">
                     <input type="hidden" name="section" value="<?php echo $section; ?>">
 
-                    <div class="q-text">
-                        <span style="font-weight:700; display:inline-block; margin-right:0.5rem;"><?php echo $question_num; ?></span>
-                        <?php if ($section == 'writing' || $section == 'speaking'): ?>
-                            <?php echo nl2br(htmlspecialchars($question['prompt_text'] ?? $question['topic'] ?? '')); ?>
-                        <?php else: ?>
-                            <?php echo html_entity_decode($question['question_text'] ?? $question['pertanyaan'] ?? ''); ?>
-                        <?php endif; ?>
+                    <div class="iot-q-label">
+                        <span class="iot-q-badge"><?php echo $question_num; ?></span>
                     </div>
 
-                    <?php if ($section == 'writing' || $section == 'speaking'): ?>
-                        <textarea name="answer" id="textAnswer" style="width:100%; height:300px; padding:1.25rem; font-size:1.05rem; border:1px solid #cbd5e1; border-radius:8px; line-height:1.6; font-family:'Inter', sans-serif; margin-top:1.5rem;" placeholder="Type your answer here..." oninput="autoSaveText()"><?php echo htmlspecialchars($user_answer); ?></textarea>
-                        <div style="text-align:right; color:#64748b; font-size:0.85rem; margin-top:0.5rem;" id="wordCount">Words: 0</div>
+                    <?php if ($section == 'speaking'): ?>
+                        <!-- IELTS Speaking: Cue Card layout -->
+                        <?php
+                        $part_number = $question['part_number'] ?? 1;
+                        $prep_time = $question['preparation_time'] ?? 60;
+                        $speak_time = $question['speaking_time'] ?? 120;
+                        $cue_points_raw = $question['cue_card_points'] ?? '';
+                        $follow_up_raw = $question['follow_up_questions'] ?? '';
+                        ?>
+                        <div class="speaking-timer-info">
+                            <div class="speaking-timer-badge prep">
+                                <i class="fas fa-hourglass-half"></i> Prep: <?php echo intval($prep_time); ?>s
+                            </div>
+                            <div class="speaking-timer-badge speak">
+                                <i class="fas fa-microphone"></i> Speak: <?php echo intval($speak_time / 60); ?>-<?php echo intval($speak_time / 60) + 1; ?> min
+                            </div>
+                        </div>
+
+                        <?php if ($part_number == 2 && !empty($cue_points_raw)): ?>
+                            <div class="speaking-cue-card">
+                                <h4><?php echo htmlspecialchars($question['topic'] ?? 'Topic'); ?></h4>
+                                <div class="iot-q-text" style="margin-bottom:1rem;">
+                                    <?php echo nl2br(htmlspecialchars($question['prompt_text'] ?? '')); ?>
+                                </div>
+                                <p style="color:#92400e; font-weight:600; font-size:0.9rem; margin-bottom:0.5rem;">You should say:</p>
+                                <ul class="cue-points">
+                                    <?php
+                                    $points = preg_split('/[\r\n]+/', $cue_points_raw);
+                                    foreach ($points as $pt):
+                                        $pt = trim($pt, " \t\n\r\0\x0B-•*");
+                                        if (empty($pt)) continue;
+                                    ?>
+                                        <li><?php echo htmlspecialchars($pt); ?></li>
+                                    <?php endforeach; ?>
+                                </ul>
+                            </div>
+                        <?php else: ?>
+                            <div class="iot-q-text">
+                                <?php echo nl2br(htmlspecialchars($question['prompt_text'] ?? $question['topic'] ?? '')); ?>
+                            </div>
+                        <?php endif; ?>
+
+                        <?php if ($part_number == 3 && !empty($follow_up_raw)): ?>
+                            <div class="speaking-followup">
+                                <h5><i class="fas fa-comments me-1"></i> Discussion Questions</h5>
+                                <?php echo nl2br(htmlspecialchars($follow_up_raw)); ?>
+                            </div>
+                        <?php endif; ?>
+
+                        <textarea name="answer" id="textAnswer" class="writing-textarea" placeholder="Type your response notes here (for self-review)..." oninput="autoSaveText()"><?php echo htmlspecialchars($user_answer); ?></textarea>
+                        <div class="word-count" id="wordCount">Words: 0</div>
+
+                    <?php elseif ($section == 'writing'): ?>
+                        <!-- IELTS Writing -->
+                        <div class="iot-q-text">
+                            <?php echo nl2br(htmlspecialchars($question['prompt_text'] ?? $question['topic'] ?? '')); ?>
+                        </div>
+                        <?php
+                        $min_words = $question['min_words'] ?? 150;
+                        ?>
+                        <div style="background:#f0f9ff; border:1px solid #bae6fd; border-radius:8px; padding:0.75rem 1rem; margin:1rem 0 0.5rem; font-size:0.85rem; color:#0369a1;">
+                            <i class="fas fa-info-circle me-1"></i> Minimum <?php echo $min_words; ?> words required
+                        </div>
+                        <textarea name="answer" id="textAnswer" class="writing-textarea" placeholder="Type your answer here..." oninput="autoSaveText()"><?php echo htmlspecialchars($user_answer); ?></textarea>
+                        <div class="word-count" id="wordCount">Words: 0</div>
+
                     <?php else: ?>
-                        <div class="q-options">
+                        <!-- Listening/Reading: MCQ -->
+                        <div class="iot-q-text">
+                            <?php echo html_entity_decode($question['question_text'] ?? ''); ?>
+                        </div>
+                        <div class="iot-q-options">
                             <?php foreach (['A', 'B', 'C', 'D'] as $opt):
-                                $opt_val = $question['option_' . strtolower($opt)] ?? $question['opsi_' . strtolower($opt)] ?? null;
+                                $opt_val = $question['option_' . strtolower($opt)] ?? null;
                                 if (!$opt_val) continue; 
                                 $is_selected = ($user_answer == $opt);
                             ?>
-                                <div class="q-option">
+                                <div class="iot-q-option" onclick="document.getElementById('opt_<?php echo $opt; ?>').checked=true; saveAnswer('<?php echo $opt; ?>');">
                                     <input type="radio" name="answer" id="opt_<?php echo $opt; ?>" value="<?php echo $opt; ?>" <?php echo $is_selected ? 'checked' : ''; ?> onchange="saveAnswer('<?php echo $opt; ?>')">
-                                    <label for="opt_<?php echo $opt; ?>"><?php echo htmlspecialchars($opt_val); ?></label>
+                                    <label for="opt_<?php echo $opt; ?>"><?php echo htmlspecialchars($opt); ?>. <?php echo htmlspecialchars($opt_val); ?></label>
                                 </div>
                             <?php endforeach; ?>
                         </div>
                     <?php endif; ?>
 
-                    <div style="margin-top: 3rem; display:flex; gap:1rem;">
+                    <!-- In-page nav buttons -->
+                    <div class="q-nav-btns">
                         <?php if ($question_num > 1): ?>
-                            <a href="test.php?section=<?php echo $section; ?>&q=<?php echo $question_num-1; ?>&type=<?php echo $test_type.$pkg_url; ?>" class="btn-action">Previous</a>
+                            <a href="test.php?section=<?php echo $section; ?>&q=<?php echo $question_num-1; ?>&type=<?php echo $test_type.$pkg_url; ?>" class="q-nav-btn">
+                                <i class="fas fa-chevron-left" style="font-size:0.75rem; margin-right:0.3rem;"></i> Previous
+                            </a>
                         <?php endif; ?>
                         <?php if ($question_num < $total_questions): ?>
-                            <a href="test.php?section=<?php echo $section; ?>&q=<?php echo $question_num+1; ?>&type=<?php echo $test_type.$pkg_url; ?>" class="btn-action btn-submit" style="padding:0.6rem 1.5rem; text-decoration:none;">Next</a>
+                            <a href="test.php?section=<?php echo $section; ?>&q=<?php echo $question_num+1; ?>&type=<?php echo $test_type.$pkg_url; ?>" class="q-nav-btn primary">
+                                Next <i class="fas fa-chevron-right" style="font-size:0.75rem; margin-left:0.3rem;"></i>
+                            </a>
                         <?php endif; ?>
                     </div>
                 </form>
             </div>
-        </main>
+        </div>
     </div>
 
-    <!-- Bottom Footer Map -->
-    <footer class="test-footer">
-        <div class="footer-parts">
-            <?php 
-                $num_parts = ($section == 'reading') ? 3 : (($section == 'listening') ? 4 : 1);
-                for ($p=1; $p<=$num_parts; $p++):
-            ?>
-                <div class="f-part <?php echo ($p==1) ? 'active' : ''; ?>">Part <?php echo $p; ?></div>
-            <?php endfor; ?>
+    <!-- IOT Bottom Footer Nav -->
+    <footer class="iot-test-footer">
+        <div class="iot-footer-parts">
+            <?php foreach ($part_structure as $p => $info): ?>
+            <div class="iot-footer-part">
+                <div class="iot-footer-part-label <?php echo ($p == $current_part) ? 'active' : ''; ?>" 
+                     onclick="scrollToPartQuestion(<?php echo $info['questions'][0]; ?>)">
+                    <?php echo $info['label']; ?>
+                </div>
+                <div class="iot-footer-part-questions">
+                    <?php foreach ($info['questions'] as $qn): 
+                        $is_answered = !empty($progress_map[$qn]);
+                        $is_current = ($qn == $question_num);
+                        $cls = 'iot-fq-node';
+                        if ($is_answered) $cls .= ' answered';
+                        if ($is_current) $cls .= ' active';
+                    ?>
+                        <a href="test.php?section=<?php echo $section; ?>&q=<?php echo $qn; ?>&type=<?php echo $test_type.$pkg_url; ?>" 
+                           class="<?php echo $cls; ?>" id="nav_q_<?php echo $qn; ?>"><?php echo $qn; ?></a>
+                    <?php endforeach; ?>
+                </div>
+                <div class="iot-footer-part-info">
+                    <?php echo $answered_count_per_part[$p]; ?> of <?php echo count($info['questions']); ?> questions
+                </div>
+            </div>
+            <?php endforeach; ?>
         </div>
-        <div class="footer-questions" id="qMapWrap">
-            <?php for ($i=1; $i<=$total_questions; $i++): 
-                $is_answered = !empty($progress_map[$i]);
-                $is_current = ($i == $question_num);
-                $cls = 'fq-node';
-                if ($is_answered) $cls .= ' answered';
-                if ($is_current) $cls .= ' active';
-            ?>
-                <a href="test.php?section=<?php echo $section; ?>&q=<?php echo $i; ?>&type=<?php echo $test_type.$pkg_url; ?>" class="<?php echo $cls; ?>" id="nav_q_<?php echo $i; ?>"><?php echo $i; ?></a>
-            <?php endfor; ?>
+        <div class="iot-footer-nav-arrows">
+            <?php if ($question_num > 1): ?>
+                <a href="test.php?section=<?php echo $section; ?>&q=<?php echo $question_num-1; ?>&type=<?php echo $test_type.$pkg_url; ?>" class="iot-nav-arrow">
+                    <i class="fas fa-chevron-left"></i>
+                </a>
+            <?php else: ?>
+                <div class="iot-nav-arrow disabled"><i class="fas fa-chevron-left"></i></div>
+            <?php endif; ?>
+
+            <?php if ($question_num < $total_questions): ?>
+                <a href="test.php?section=<?php echo $section; ?>&q=<?php echo $question_num+1; ?>&type=<?php echo $test_type.$pkg_url; ?>" class="iot-nav-arrow">
+                    <i class="fas fa-chevron-right"></i>
+                </a>
+            <?php else: ?>
+                <div class="iot-nav-arrow disabled"><i class="fas fa-chevron-right"></i></div>
+            <?php endif; ?>
         </div>
     </footer>
 
     <script>
+        // ==================================================
+        // TIMER
+        // ==================================================
         let remainingTime = <?php echo $remaining_time; ?>;
         const mainTimer = document.getElementById('mainTimer');
 
         setInterval(() => {
-            if(remainingTime <= 0) {
+            if (remainingTime <= 0) {
                 document.getElementById('saveForm').submit();
             } else {
                 remainingTime--;
-                const m = Math.floor(remainingTime / 60).toString().padStart(2, '0');
-                const s = (remainingTime % 60).toString().padStart(2, '0');
-                mainTimer.textContent = `${m}:${s}`;
+                const mins = Math.floor(remainingTime / 60);
+                mainTimer.textContent = mins;
             }
         }, 1000);
 
+        // ==================================================
+        // AJAX ANSWER SAVE
+        // ==================================================
         function saveAnswer(val) {
             const qId = document.querySelector('input[name="question_id"]').value;
             const sec = document.querySelector('input[name="section"]').value;
@@ -771,9 +985,11 @@ $total_questions = getTotalQuestions($_SESSION['test_session'], $section);
                 method: 'POST',
                 headers: {'Content-Type': 'application/x-www-form-urlencoded'},
                 body: `question_id=${qId}&answer=${encodeURIComponent(val)}&section=${sec}`
-            }).then(r=>r.json()).then(d=>{
+            }).then(r => r.json()).then(d => {
                 const navBtn = document.getElementById('nav_q_<?php echo $question_num; ?>');
-                if (navBtn && !navBtn.classList.contains('answered')) navBtn.classList.add('answered');
+                if (navBtn && !navBtn.classList.contains('answered')) {
+                    navBtn.classList.add('answered');
+                }
             });
         }
         
@@ -781,10 +997,88 @@ $total_questions = getTotalQuestions($_SESSION['test_session'], $section);
         function autoSaveText() {
             clearTimeout(saveTimeout);
             const val = document.getElementById('textAnswer').value;
-            document.getElementById('wordCount').textContent = `Words: ${val.trim().split(/\s+/).filter(x=>x.length>0).length}`;
+            document.getElementById('wordCount').textContent = `Words: ${val.trim().split(/\s+/).filter(x => x.length > 0).length}`;
             saveTimeout = setTimeout(() => { saveAnswer(val); }, 1000);
         }
-        if(document.getElementById('textAnswer')) autoSaveText();
+        if (document.getElementById('textAnswer')) autoSaveText();
+
+        // ==================================================
+        // TURN IN / SUBMIT
+        // ==================================================
+        function confirmTurnIn() {
+            if (confirm('Are you sure you want to submit this section? You cannot go back.')) {
+                document.getElementById('saveForm').submit();
+            }
+        }
+
+        // ==================================================
+        // LISTEN FROM HERE (Audio sync)
+        // ==================================================
+        function listenFromHere() {
+            const player = document.getElementById('audioPlayer');
+            if (player) {
+                player.play();
+            }
+        }
+
+        // ==================================================
+        // SCROLL TO PART QUESTION
+        // ==================================================
+        function scrollToPartQuestion(qNum) {
+            window.location.href = `test.php?section=<?php echo $section; ?>&q=${qNum}&type=<?php echo $test_type.$pkg_url; ?>`;
+        }
+
+        // ==================================================
+        // RESIZE HANDLE (Reading two-column)
+        // ==================================================
+        const resizeHandle = document.getElementById('resizeHandle');
+        if (resizeHandle) {
+            const passagePanel = document.getElementById('passagePanel');
+            const questionsPanel = document.getElementById('questionsPanel');
+            let startX, startWidth;
+
+            resizeHandle.addEventListener('mousedown', (e) => {
+                startX = e.clientX;
+                startWidth = passagePanel.offsetWidth;
+                resizeHandle.classList.add('dragging');
+                
+                const onMouseMove = (e) => {
+                    const diff = e.clientX - startX;
+                    const newWidth = Math.max(300, Math.min(window.innerWidth - 400, startWidth + diff));
+                    passagePanel.style.width = newWidth + 'px';
+                };
+
+                const onMouseUp = () => {
+                    resizeHandle.classList.remove('dragging');
+                    document.removeEventListener('mousemove', onMouseMove);
+                    document.removeEventListener('mouseup', onMouseUp);
+                };
+
+                document.addEventListener('mousemove', onMouseMove);
+                document.addEventListener('mouseup', onMouseUp);
+            });
+        }
+
+        // ==================================================
+        // TEXT SIZE TOGGLE
+        // ==================================================
+        let textSizeLevel = 0;
+        document.querySelector('.btn-text-size')?.addEventListener('click', function() {
+            textSizeLevel = (textSizeLevel + 1) % 3;
+            const sizes = ['0.95rem', '1.1rem', '1.25rem'];
+            document.querySelectorAll('.iot-q-text, .iot-q-option label, .passage-text, .writing-textarea').forEach(el => {
+                el.style.fontSize = sizes[textSizeLevel];
+            });
+        });
+
+        // ==================================================
+        // MENU TOGGLE
+        // ==================================================
+        function toggleMenu() {
+            if (confirm('Do you want to pause and return to dashboard?')) {
+                window.location.href = 'index.php';
+            }
+        }
     </script>
 </body>
 </html>

@@ -343,7 +343,7 @@ function handleAnalyze()
     $part = reqParam('part', null);
     $part = is_string($part) ? trim($part) : $part;
 
-    assertIn($section, ['structure', 'reading', 'listening'], 'section');
+    assertIn($section, ['listening', 'reading', 'writing', 'speaking'], 'section');
 
     $blueprint = QuestionFactoryHelper::analyzeBlueprint($section, $part ?: null);
 
@@ -368,7 +368,7 @@ function handleGenerate()
     $difficulty = is_string($difficulty) ? trim($difficulty) : $difficulty;
     $skillFocus = is_string($skillFocus) ? trim($skillFocus) : $skillFocus;
 
-    assertIn($section, ['structure', 'reading', 'listening'], 'section');
+    assertIn($section, ['listening', 'reading', 'writing', 'speaking'], 'section');
     assertIn($difficulty, ['easy', 'medium', 'hard'], 'difficulty');
 
     $count = intval($countRaw);
@@ -459,7 +459,7 @@ function handleListDrafts()
     $part = is_string($part) ? trim($part) : $part;
 
     if (!empty($section)) {
-        assertIn($section, ['structure', 'reading', 'listening'], 'section');
+        assertIn($section, ['listening', 'reading', 'writing', 'speaking'], 'section');
         $filters['section'] = $section;
     }
 

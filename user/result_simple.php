@@ -41,21 +41,21 @@ $test_session = 'DEMO_' . $_SESSION['user_id'] . '_' . time();
     <?php echo getHreflangTags(); ?>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap"
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
         rel="stylesheet">
-    <link href="../includes/maroon-theme.css" rel="stylesheet">
+    <link href="../includes/ielts-theme.css" rel="stylesheet">
     <?php include __DIR__ . "/../includes/theme_loader.php"; ?>
 
     <style>
         body {
-            font-family: 'Poppins', sans-serif;
-            background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);
-            padding-top: 76px;
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-body);
+            padding-top: 60px;
         }
 
         .result-container {
             background: #ffffff;
-            border: 2px solid var(--primary, #2859bd);
+            border: 2px solid var(--iot-teal);
             border-radius: 20px;
             padding: 3rem;
             box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
@@ -70,12 +70,12 @@ $test_session = 'DEMO_' . $_SESSION['user_id'] . '_' . time();
             align-items: center;
             justify-content: center;
             margin: 0 auto 2rem;
-            background: linear-gradient(135deg, var(--primary, #2859bd) 0%, var(--primary-light, #4a7be0) 100%);
+            background: linear-gradient(135deg, var(--iot-navy) 0%, var(--iot-teal) 100%);
             color: #ffffff;
             font-size: 4rem;
             font-weight: bold;
-            box-shadow: 0 10px 30px rgba(40, 89, 189, 0.3);
-            border: 3px solid var(--primary-dark, #1a3c8a);
+            box-shadow: 0 10px 30px rgba(47,185,195,0.3);
+            border: 3px solid var(--iot-navy);
         }
 
         .section-score {
@@ -84,138 +84,64 @@ $test_session = 'DEMO_' . $_SESSION['user_id'] . '_' . time();
             border-radius: 15px;
             padding: 1.5rem;
             margin-bottom: 1rem;
-            border-left: 6px solid var(--primary, #2859bd);
+            border-left: 6px solid var(--iot-teal);
             box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
             transition: all 0.3s ease;
         }
 
         .section-score h5 { margin-bottom: 0.5rem; font-weight: 600; color: #1e293b; }
-        .section-score .band-score { font-size: 2rem; font-weight: bold; color: var(--primary, #2859bd); }
+        .section-score .band-score { font-size: 2rem; font-weight: bold; color: var(--iot-teal); }
 
         .exam-badge {
-            background: linear-gradient(135deg, var(--primary, #2859bd), var(--primary-light, #4a7be0));
+            background: linear-gradient(135deg, var(--iot-navy), var(--iot-teal));
             color: #ffffff;
             padding: 0.5rem 1rem;
             border-radius: 20px;
             font-size: 0.9rem;
             font-weight: 600;
-            border: 2px solid var(--primary-dark, #1a3c8a);
+            border: none;
         }
 
         .certificate-section {
-            background: linear-gradient(135deg, var(--primary, #2859bd) 0%, var(--primary-light, #4a7be0) 100%);
+            background: linear-gradient(135deg, var(--iot-navy) 0%, var(--iot-teal) 100%);
             color: #ffffff;
             border-radius: 15px;
             padding: 2rem;
             text-align: center;
             margin-top: 2rem;
-            border: 2px solid var(--primary-dark, #1a3c8a);
-        }
-
-        .navbar {
-            background: linear-gradient(135deg, var(--primary, #2859bd) 0%, var(--primary-light, #4a7be0) 100%) !important;
-            box-shadow: 0 2px 15px rgba(0, 0, 0, 0.1);
-            padding: 1rem 0;
-        }
-
-        .navbar-brand {
-            color: #ffffff !important;
-            font-weight: 600;
-            font-size: 1.25rem;
-            text-decoration: none;
-        }
-
-        .nav-link {
-            color: rgba(255, 255, 255, 0.9) !important;
-            font-weight: 500;
-            transition: all 0.3s ease;
-            padding: 0.5rem 1rem !important;
-            border-radius: 8px;
-            margin: 0 0.25rem;
-            text-decoration: none;
-            display: flex;
-            align-items: center;
-        }
-
-        .nav-link:hover {
-            color: #ffffff !important;
-            background: rgba(255, 255, 255, 0.15);
-            transform: translateY(-1px);
+            border: none;
         }
 
         .btn-primary {
-            background: linear-gradient(135deg, var(--primary, #2859bd), var(--primary-light, #4a7be0));
-            border: 2px solid var(--primary, #2859bd);
+            background: linear-gradient(135deg, var(--iot-teal), var(--iot-navy));
+            border: none;
             color: #ffffff;
             font-weight: 600;
             border-radius: 12px;
             padding: 12px 25px;
             transition: all 0.3s ease;
         }
-
         .btn-primary:hover {
-            background: linear-gradient(135deg, var(--primary-light, #4a7be0), var(--primary-dark, #1a3c8a));
+            background: linear-gradient(135deg, var(--iot-navy), var(--iot-teal));
             color: #ffffff;
             transform: translateY(-2px);
-        }
-
-        .btn-light {
-            background: #ffffff;
-            border: 2px solid var(--primary, #2859bd);
-            color: var(--primary, #2859bd);
-            font-weight: 600;
-            border-radius: 12px;
-            padding: 12px 25px;
-            transition: all 0.3s ease;
-        }
-
-        .btn-light:hover {
-            background: var(--primary, #2859bd);
-            color: #ffffff;
-            transform: translateY(-2px);
-        }
-
-        .alert-info {
-            background: #f8fafc;
-            border: 2px solid var(--primary-light, #4a7be0);
-            border-radius: 12px;
-            color: var(--primary-dark, #1a3c8a);
         }
     </style>
 </head>
 
 <body>
     <!-- Navigation -->
-    <nav class="navbar navbar-expand-lg navbar-light fixed-top">
+    <nav class="iot-navbar">
         <div class="container">
-            <a class="navbar-brand" href="../index.php">
-                <?php if (!empty($website_logo) && file_exists('../' . $website_logo)): ?>
-                    <img src="../<?php echo htmlspecialchars($website_logo); ?>" alt="Logo"
-                        style="height: 40px; margin-right: 10px;">
-                <?php else: ?>
-                    <i class="fas fa-graduation-cap me-2"></i>
-                <?php endif; ?>
-                <?php echo htmlspecialchars($website_title); ?>
+            <a href="../index.php" class="iot-navbar-brand">
+                <div class="iot-logo-icon"><i class="fas fa-graduation-cap"></i></div>
+                IELTS <span style="color: var(--iot-teal); font-weight: 400;">Practice</span>
             </a>
-            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
-                <span class="navbar-toggler-icon"></span>
-            </button>
-            <div class="collapse navbar-collapse" id="navbarNav">
-                <ul class="navbar-nav ms-auto">
-                    <li class="nav-item">
-                        <a class="nav-link" href="../index.php"><i class="fas fa-home me-1"></i>Home</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="index.php"><i class="fas fa-tachometer-alt me-1"></i>Dashboard</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="profile.php"><i class="fas fa-user-cog me-1"></i>Profile</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="../logout.php"><i class="fas fa-sign-out-alt me-1"></i>Logout</a>
-                    </li>
-                </ul>
-            </div>
+            <ul class="iot-navbar-links">
+                <li><a href="index.php"><i class="fas fa-th-large me-1"></i>Dashboard</a></li>
+                <li><a href="history.php"><i class="fas fa-history me-1"></i>History</a></li>
+            </ul>
+            <div class="iot-navbar-right"></div>
         </div>
     </nav>
 

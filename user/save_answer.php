@@ -43,10 +43,11 @@ if ($question_id <= 0 || empty($answer)) {
     exit();
 }
 
-// Validate answer option (A-D for listening/reading, free text for writing/speaking)
+// Validate answer option (A-D for MCQ, or free text for fill-in-the-blank)
 if (in_array($section, ['listening', 'reading'])) {
-    if (!in_array($answer, ['A', 'B', 'C', 'D'])) {
-        echo json_encode(['success' => false, 'error' => 'Invalid answer option']);
+    // Accept both MCQ answers (A-D) and short text answers (fill-in-the-blank)
+    if (strlen($answer) > 500) {
+        echo json_encode(['success' => false, 'error' => 'Answer too long']);
         exit();
     }
 }

@@ -980,9 +980,11 @@ PROMPT;
      private static function getSectionProductionTable(string $section): string
      {
          $allowlist = [
-             'structure' => 'soal_structure',
+             'structure' => 'soal_structure', // Deprecated but kept for backward compatibility
              'reading' => 'soal_reading',
              'listening' => 'soal_listening',
+             'writing' => 'ielts_writing_prompts',
+             'speaking' => 'ielts_speaking_prompts'
          ];
 
          if (!isset($allowlist[$section])) {
@@ -1025,6 +1027,12 @@ PROMPT;
                  break;
              case 'listening':
                  $insertId = self::publishToListening($draft, $questionData, $options);
+                 break;
+             case 'writing':
+                 $insertId = self::publishToWriting($draft, $questionData);
+                 break;
+             case 'speaking':
+                 $insertId = self::publishToSpeaking($draft, $questionData);
                  break;
              default:
                  throw new Exception("Unknown section: {$section}");
@@ -1166,6 +1174,74 @@ PROMPT;
             $optionD,
             $correctAnswer
         );
+        $stmt->execute();
+
+        return $conn->insert_id;
+    }
+
+    private static function publishToWriting($draft, $questionData)
+    {
+        global $conn;
+
+        $sql = "INSERT INTO ielts_writing_prompts (task_number, prompt_text, topic_category, model_answer, min_words, difficulty)
+                VALUES (?, ?, ?, ?, ?, ?)";
+        
+        $taskNumber = (int) ($draft['part'] ?? 1);
+        $promptText = (string) ($questionData['question_text'] ?? ($questionData['prompt_text'] ?? ''));
+        $topicCategory = (string) ($questionData['topic_category'] ?? 'General');
+        $modelAnswer = json_encode($questionData['options'] ?? [], JSON_UNESCAPED_UNICODE) ?: ''; // Model answer might be in options or model_answer field
+        if (isset($questionData['model_answer'])) {
+            $modelAnswer = (string) $questionData['model_answer'];
+        }
+        $minWords = $taskNumber === 1 ? 150 : 250;
+        
+        // Try getting difficulty from JSON data first, fallback to draft row
+        $difficulty = (string) ($questionData['difficulty_level'] ?? ($draft['difficulty'] ?? 'medium'));
+        if (!in_array($difficulty, ['easy', 'medium', 'hard'])) {
+            $difficulty = 'medium';
+        }
+
+        $stmt = $conn->prepare($sql);
+        $stmt->bind_param("isssis", $taskNumber, $promptText, $topicCategory, $modelAnswer, $minWords, $difficulty);
+        $stmt->execute();
+
+        return $conn->insert_id;
+    }
+
+    private static function publishToSpeaking($draft, $questionData)
+    {
+        global $conn;
+
+        $sql = "INSERT INTO ielts_speaking_prompts (part_number, topic, prompt_text, follow_up_questions, cue_card_points, model_answer, difficulty)
+                VALUES (?, ?, ?, ?, ?, ?, ?)";
+        
+        $partNumber = (int) ($draft['part'] ?? 1);
+        $topic = (string) ($questionData['topic'] ?? 'General');
+        $promptText = (string) ($questionData['question_text'] ?? ($questionData['prompt_text'] ?? ''));
+        
+        $followUp = null;
+        if (isset($questionData['follow_up_questions'])) {
+            $followUp = json_encode($questionData['follow_up_questions'], JSON_UNESCAPED_UNICODE);
+        }
+        
+        $cueCard = null;
+        if (isset($questionData['cue_card_points'])) {
+            $cueCard = json_encode($questionData['cue_card_points'], JSON_UNESCAPED_UNICODE);
+        }
+
+        $modelAnswer = null;
+        if (isset($questionData['model_answer'])) {
+            $modelAnswer = (string) $questionData['model_answer'];
+        }
+
+        // Try getting difficulty from JSON data first, fallback to draft row
+        $difficulty = (string) ($questionData['difficulty_level'] ?? ($draft['difficulty'] ?? 'medium'));
+        if (!in_array($difficulty, ['easy', 'medium', 'hard'])) {
+            $difficulty = 'medium';
+        }
+
+        $stmt = $conn->prepare($sql);
+        $stmt->bind_param("issssss", $partNumber, $topic, $promptText, $followUp, $cueCard, $modelAnswer, $difficulty);
         $stmt->execute();
 
         return $conn->insert_id;

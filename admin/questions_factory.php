@@ -23,29 +23,27 @@ $website_title = getWebsiteTitle();
 $stats = QuestionFactoryHelper::getStats();
 
 // Get available skills
-$structureSkills = [
-    'structure' => [
-        'noun_phrase_subject', 'noun_clause', 'relative_clause', 'passive_voice',
-        'conjunction', 'participle_phrase', 'comparison', 'existential_there',
-        'preposition_phrase', 'inversion', 'infinitive', 'reduced_relative_clause',
-        'subject_verb_agreement', 'verb_tense', 'superlative'
-    ],
-    'written_expression' => [
-        'parallel_structure', 'subject_verb_agreement', 'word_form', 'pronoun_reference',
-        'article_usage', 'preposition_choice', 'verb_tense', 'comparison',
-        'dangling_modifier', 'conjunction', 'redundancy', 'count_noncount',
-        'relative_pronoun', 'verb_preposition_pattern'
-    ]
-];
-
 $readingSkills = [
-    'main_idea', 'detail', 'inference', 'vocabulary_context', 'reference',
-    'author_purpose', 'organization', 'tone'
+    'true_false_not_given', 'yes_no_not_given', 'matching_headings', 'matching_information',
+    'matching_features', 'matching_sentence_endings', 'sentence_completion', 'summary_completion',
+    'note_completion', 'table_completion', 'flow_chart_completion', 'diagram_label_completion',
+    'short_answer_questions', 'multiple_choice'
 ];
 
 $listeningSkills = [
-    'implication', 'suggestion', 'inference', 'detail', 'main_idea',
-    'speaker_attitude', 'purpose', 'prediction'
+    'multiple_choice', 'matching', 'plan_map_diagram_labelling', 'form_completion',
+    'note_completion', 'table_completion', 'flow_chart_completion', 'summary_completion',
+    'sentence_completion', 'short_answer_questions'
+];
+
+$writingSkills = [
+    'line_graph', 'bar_chart', 'pie_chart', 'table', 'map', 'diagram_process', // Task 1
+    'opinion_essay', 'discussion_essay', 'problem_solution_essay', 'advantages_disadvantages_essay', 'double_question_essay' // Task 2
+];
+
+$speakingSkills = [
+    'personal_information', 'everyday_routines', 'describing_experiences', 'expressing_opinions',
+    'comparing_and_contrasting', 'speculating', 'explaining_reasons', 'suggesting_solutions'
 ];
 
 ?>
@@ -59,7 +57,7 @@ $listeningSkills = [
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-    <link href="../includes/tg-theme.css" rel="stylesheet">
+    <link href="../includes/ielts-theme.css" rel="stylesheet">
     <?php include __DIR__ . "/../includes/theme_loader.php"; ?>
     <style>
         body {
@@ -278,59 +276,70 @@ $listeningSkills = [
                     <div class="card-header bg-white px-4 pt-3 pb-3">
                         <ul class="nav nav-tabs card-header-tabs" id="factoryTabs" role="tablist">
                             <li class="nav-item" role="presentation">
-                                <button class="nav-link active" id="structure-tab" data-bs-toggle="tab" data-bs-target="#structure" type="button" role="tab">Structure</button>
+                                <button class="nav-link active" id="listening-tab" data-bs-toggle="tab" data-bs-target="#listening" type="button" role="tab">Listening</button>
                             </li>
                             <li class="nav-item" role="presentation">
                                 <button class="nav-link" id="reading-tab" data-bs-toggle="tab" data-bs-target="#reading" type="button" role="tab">Reading</button>
                             </li>
                             <li class="nav-item" role="presentation">
-                                <button class="nav-link" id="listening-tab" data-bs-toggle="tab" data-bs-target="#listening" type="button" role="tab">Listening</button>
+                                <button class="nav-link" id="writing-tab" data-bs-toggle="tab" data-bs-target="#writing" type="button" role="tab">Writing</button>
+                            </li>
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link" id="speaking-tab" data-bs-toggle="tab" data-bs-target="#speaking" type="button" role="tab">Speaking</button>
                             </li>
                         </ul>
                     </div>
                     <div class="card-body p-4">
                         <div class="tab-content" id="factoryTabsContent">
-                            <!-- Structure Tab -->
-                            <div class="tab-pane fade show active" id="structure" role="tabpanel">
+                            <!-- Listening Tab -->
+                            <div class="tab-pane fade show active" id="listening" role="tabpanel">
                                 <div class="row">
                                     <div class="col-md-4">
                                         <div class="bg-light p-4 rounded-3 border">
                                             <h6 class="fw-bold mb-3 text-uppercase small text-muted ls-1">Generator Settings</h6>
-                                            <form id="structureForm">
-                                                <input type="hidden" name="section" value="structure">
+                                            <form id="listeningForm">
+                                                <input type="hidden" name="section" value="listening">
                                                 <div class="mb-3">
-                                                    <label class="form-label small fw-bold">Part</label>
-                                                    <select name="part" class="form-select tg-select">
-                                                        <option value="structure">Part A: Structure</option>
-                                                        <option value="written_expression">Part B: Written Expression</option>
+                                                    <label class="form-label small fw-bold">Section</label>
+                                                    <select name="part" class="form-select">
+                                                        <option value="1">Section 1: Social/Survival dialogue</option>
+                                                        <option value="2">Section 2: Social monologue</option>
+                                                        <option value="3">Section 3: Academic discussion</option>
+                                                        <option value="4">Section 4: Academic monologue/lecture</option>
                                                     </select>
                                                 </div>
                                                 <div class="mb-3">
-                                                    <label class="form-label small fw-bold">Count</label>
+                                                    <label class="form-label small fw-bold">Audio File (Optional)</label>
+                                                    <select name="audio_id" id="listeningAudioSelect" class="form-select">
+                                                        <option value="">-- Random/New Audio --</option>
+                                                    </select>
+                                                    <small class="text-muted d-block mt-1" style="font-size: 0.75rem;">Select existing audio or leave blank to generate a new context</small>
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label class="form-label small fw-bold">Questions Count</label>
                                                     <input type="number" name="count" class="form-control" value="5" min="1" max="10">
                                                 </div>
                                                 <div class="mb-3">
                                                     <label class="form-label small fw-bold">Difficulty</label>
-                                                    <select name="difficulty" class="form-select tg-select">
+                                                    <select name="difficulty" class="form-select">
                                                         <option value="easy">Easy</option>
                                                         <option value="medium" selected>Medium</option>
                                                         <option value="hard">Hard</option>
                                                     </select>
                                                 </div>
                                                 <div class="mb-3">
-                                                    <label class="form-label small fw-bold">Skill Focus</label>
-                                                    <select name="skill_focus[]" class="form-select tg-select" multiple size="5">
-                                                        <?php foreach ($structureSkills['structure'] as $skill): ?>
+                                                    <label class="form-label small fw-bold">Question Types</label>
+                                                    <select name="skill_focus[]" class="form-select" multiple size="5">
+                                                        <?php foreach ($listeningSkills as $skill): ?>
                                                             <option value="<?= $skill ?>"><?= str_replace('_', ' ', ucfirst($skill)) ?></option>
                                                         <?php endforeach; ?>
                                                     </select>
-                                                    <small class="text-muted d-block mt-1" style="font-size: 0.75rem;">Hold Ctrl/Cmd to select multiple</small>
                                                 </div>
                                                 <div class="d-grid gap-2 mt-4">
-                                                    <button type="button" class="btn btn-outline-primary" onclick="analyzeBlueprint('structure')">
+                                                    <button type="button" class="btn btn-outline-primary" onclick="analyzeBlueprint('listening')">
                                                         <i class="fas fa-search me-1"></i> Analyze Blueprint
                                                     </button>
-                                                    <button type="button" class="btn btn-primary" onclick="runPipeline('structure')">
+                                                    <button type="button" class="btn btn-primary" onclick="runPipeline('listening')">
                                                         <i class="fas fa-bolt me-1"></i> Generate Questions
                                                     </button>
                                                 </div>
@@ -338,7 +347,7 @@ $listeningSkills = [
                                         </div>
                                     </div>
                                     <div class="col-md-8">
-                                        <div id="structureResults" class="h-100">
+                                        <div id="listeningResults" class="h-100">
                                             <div class="text-center py-5 text-muted h-100 d-flex flex-column justify-content-center align-items-center border rounded-3 bg-light border-dashed">
                                                 <i class="fas fa-arrow-left fa-3x mb-3 text-secondary opacity-50"></i>
                                                 <p class="mb-0 fw-medium">Configure settings and click Generate to start.</p>
@@ -357,33 +366,35 @@ $listeningSkills = [
                                             <form id="readingForm">
                                                 <input type="hidden" name="section" value="reading">
                                                 <div class="mb-3">
-                                                    <label class="form-label small fw-bold">Part</label>
-                                                    <select name="part" class="form-select tg-select">
-                                                        <option value="a">Reading Comprehension</option>
+                                                    <label class="form-label small fw-bold">Passage Type</label>
+                                                    <select name="part" class="form-select">
+                                                        <option value="1">Passage 1: Factual/Descriptive</option>
+                                                        <option value="2">Passage 2: Semi-academic/Discursive</option>
+                                                        <option value="3">Passage 3: Complex Academic</option>
                                                     </select>
                                                 </div>
                                                 <div class="mb-3">
-                                                    <label class="form-label small fw-bold">Context (Optional)</label>
-                                                    <select name="passage_id" id="readingPassageSelect" class="form-select tg-select">
+                                                    <label class="form-label small fw-bold">Passage (Optional)</label>
+                                                    <select name="passage_id" id="readingPassageSelect" class="form-select">
                                                         <option value="">-- Random/New Passage --</option>
                                                     </select>
-                                                    <small class="text-muted d-block mt-1" style="font-size: 0.75rem;">Select existing passage or leave blank for new</small>
+                                                    <small class="text-muted d-block mt-1" style="font-size: 0.75rem;">Select existing passage or leave blank to generate a new context</small>
                                                 </div>
                                                 <div class="mb-3">
                                                     <label class="form-label small fw-bold">Questions Count</label>
-                                                    <input type="number" name="count" class="form-control" value="5" min="1" max="10">
+                                                    <input type="number" name="count" class="form-control" value="5" min="1" max="13">
                                                 </div>
                                                 <div class="mb-3">
                                                     <label class="form-label small fw-bold">Difficulty</label>
-                                                    <select name="difficulty" class="form-select tg-select">
+                                                    <select name="difficulty" class="form-select">
                                                         <option value="easy">Easy</option>
                                                         <option value="medium" selected>Medium</option>
                                                         <option value="hard">Hard</option>
                                                     </select>
                                                 </div>
                                                 <div class="mb-3">
-                                                    <label class="form-label small fw-bold">Skill Focus</label>
-                                                    <select name="skill_focus[]" class="form-select tg-select" multiple size="5">
+                                                    <label class="form-label small fw-bold">Question Types</label>
+                                                    <select name="skill_focus[]" class="form-select" multiple size="5">
                                                         <?php foreach ($readingSkills as $skill): ?>
                                                             <option value="<?= $skill ?>"><?= str_replace('_', ' ', ucfirst($skill)) ?></option>
                                                         <?php endforeach; ?>
@@ -411,62 +422,54 @@ $listeningSkills = [
                                 </div>
                             </div>
 
-                            <!-- Listening Tab -->
-                            <div class="tab-pane fade" id="listening" role="tabpanel">
+                            <!-- Writing Tab -->
+                            <div class="tab-pane fade" id="writing" role="tabpanel">
                                 <div class="row">
                                     <div class="col-md-4">
                                         <div class="bg-light p-4 rounded-3 border">
                                             <h6 class="fw-bold mb-3 text-uppercase small text-muted ls-1">Generator Settings</h6>
-                                            <form id="listeningForm">
-                                                <input type="hidden" name="section" value="listening">
+                                            <form id="writingForm">
+                                                <input type="hidden" name="section" value="writing">
                                                 <div class="mb-3">
-                                                    <label class="form-label small fw-bold">Part</label>
-                                                    <select name="part" class="form-select tg-select">
-                                                        <option value="a">Part A: Short Dialogues</option>
-                                                        <option value="b">Part B: Longer Dialogues</option>
-                                                        <option value="c">Part C: Talks/Lectures</option>
+                                                    <label class="form-label small fw-bold">Task</label>
+                                                    <select name="part" class="form-select">
+                                                        <option value="1">Task 1: Data Description</option>
+                                                        <option value="2">Task 2: Essay</option>
                                                     </select>
                                                 </div>
                                                 <div class="mb-3">
-                                                    <label class="form-label small fw-bold">Context (Optional)</label>
-                                                    <select name="audio_id" id="listeningAudioSelect" class="form-select tg-select">
-                                                        <option value="">-- Random/New Audio --</option>
-                                                    </select>
-                                                    <small class="text-muted d-block mt-1" style="font-size: 0.75rem;">Select existing audio or leave blank for new</small>
-                                                </div>
-                                                <div class="mb-3">
-                                                    <label class="form-label small fw-bold">Count</label>
-                                                    <input type="number" name="count" class="form-control" value="5" min="1" max="10">
+                                                    <label class="form-label small fw-bold">Prompts Count</label>
+                                                    <input type="number" name="count" class="form-control" value="2" min="1" max="10">
                                                 </div>
                                                 <div class="mb-3">
                                                     <label class="form-label small fw-bold">Difficulty</label>
-                                                    <select name="difficulty" class="form-select tg-select">
+                                                    <select name="difficulty" class="form-select">
                                                         <option value="easy">Easy</option>
                                                         <option value="medium" selected>Medium</option>
                                                         <option value="hard">Hard</option>
                                                     </select>
                                                 </div>
                                                 <div class="mb-3">
-                                                    <label class="form-label small fw-bold">Skill Focus</label>
-                                                    <select name="skill_focus[]" class="form-select tg-select" multiple size="5">
-                                                        <?php foreach ($listeningSkills as $skill): ?>
+                                                    <label class="form-label small fw-bold">Question Types</label>
+                                                    <select name="skill_focus[]" class="form-select" multiple size="5">
+                                                        <?php foreach ($writingSkills as $skill): ?>
                                                             <option value="<?= $skill ?>"><?= str_replace('_', ' ', ucfirst($skill)) ?></option>
                                                         <?php endforeach; ?>
                                                     </select>
                                                 </div>
                                                 <div class="d-grid gap-2 mt-4">
-                                                    <button type="button" class="btn btn-outline-primary" onclick="analyzeBlueprint('listening')">
+                                                    <button type="button" class="btn btn-outline-primary" onclick="analyzeBlueprint('writing')">
                                                         <i class="fas fa-search me-1"></i> Analyze Blueprint
                                                     </button>
-                                                    <button type="button" class="btn btn-primary" onclick="runPipeline('listening')">
-                                                        <i class="fas fa-bolt me-1"></i> Generate Questions
+                                                    <button type="button" class="btn btn-primary" onclick="runPipeline('writing')">
+                                                        <i class="fas fa-bolt me-1"></i> Generate Prompts
                                                     </button>
                                                 </div>
                                             </form>
                                         </div>
                                     </div>
                                     <div class="col-md-8">
-                                        <div id="listeningResults" class="h-100">
+                                        <div id="writingResults" class="h-100">
                                             <div class="text-center py-5 text-muted h-100 d-flex flex-column justify-content-center align-items-center border rounded-3 bg-light border-dashed">
                                                 <i class="fas fa-arrow-left fa-3x mb-3 text-secondary opacity-50"></i>
                                                 <p class="mb-0 fw-medium">Configure settings and click Generate to start.</p>
@@ -475,6 +478,63 @@ $listeningSkills = [
                                     </div>
                                 </div>
                             </div>
+
+                            <!-- Speaking Tab -->
+                            <div class="tab-pane fade" id="speaking" role="tabpanel">
+                                <div class="row">
+                                    <div class="col-md-4">
+                                        <div class="bg-light p-4 rounded-3 border">
+                                            <h6 class="fw-bold mb-3 text-uppercase small text-muted ls-1">Generator Settings</h6>
+                                            <form id="speakingForm">
+                                                <input type="hidden" name="section" value="speaking">
+                                                <div class="mb-3">
+                                                    <label class="form-label small fw-bold">Part</label>
+                                                    <select name="part" class="form-select">
+                                                        <option value="1">Part 1: Interview</option>
+                                                        <option value="2">Part 2: Cue Card Monologue</option>
+                                                        <option value="3">Part 3: Discussion</option>
+                                                    </select>
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label class="form-label small fw-bold">Topics Count</label>
+                                                    <input type="number" name="count" class="form-control" value="2" min="1" max="10">
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label class="form-label small fw-bold">Difficulty</label>
+                                                    <select name="difficulty" class="form-select">
+                                                        <option value="easy">Easy</option>
+                                                        <option value="medium" selected>Medium</option>
+                                                        <option value="hard">Hard</option>
+                                                    </select>
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label class="form-label small fw-bold">Question Types</label>
+                                                    <select name="skill_focus[]" class="form-select" multiple size="5">
+                                                        <?php foreach ($speakingSkills as $skill): ?>
+                                                            <option value="<?= $skill ?>"><?= str_replace('_', ' ', ucfirst($skill)) ?></option>
+                                                        <?php endforeach; ?>
+                                                    </select>
+                                                </div>
+                                                <div class="d-grid gap-2 mt-4">
+                                                    <button type="button" class="btn btn-outline-primary" onclick="analyzeBlueprint('speaking')">
+                                                        <i class="fas fa-search me-1"></i> Analyze Blueprint
+                                                    </button>
+                                                    <button type="button" class="btn btn-primary" onclick="runPipeline('speaking')">
+                                                        <i class="fas fa-bolt me-1"></i> Generate Topics
+                                                    </button>
+                                                </div>
+                                            </form>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-8">
+                                        <div id="speakingResults" class="h-100">
+                                            <div class="text-center py-5 text-muted h-100 d-flex flex-column justify-content-center align-items-center border rounded-3 bg-light border-dashed">
+                                                <i class="fas fa-arrow-left fa-3x mb-3 text-secondary opacity-50"></i>
+                                                <p class="mb-0 fw-medium">Configure settings and click Generate to start.</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
                         </div>
                     </div>
                 </div>

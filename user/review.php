@@ -2,6 +2,7 @@
 /**
  * Review Mode - Review answers after test completion
  * Shows correct/wrong answers, explanations, audio replay, passage display
+ * Updated for IELTS table structure
  */
 session_start();
 require_once '../includes/config.php';
@@ -51,10 +52,20 @@ if ($total_questions === 0) {
 $question_num = min($question_num, $total_questions);
 $current = $review_data[$question_num - 1];
 
-$user_answer = strtoupper(trim($current['user_answer'] ?? ''));
-$correct_answer = strtoupper(trim($current['correct_answer'] ?? ''));
-$is_correct = ($user_answer === $correct_answer);
-$is_unanswered = empty($user_answer);
+// For writing/speaking, answers are free-text so comparison is different
+$is_free_text = in_array($section, ['writing', 'speaking']);
+$user_answer = trim($current['user_answer'] ?? '');
+$correct_answer = trim($current['correct_answer'] ?? '');
+
+if ($is_free_text) {
+    $is_correct = false; // Free text is always manually graded
+    $is_unanswered = empty($user_answer);
+} else {
+    $user_answer_upper = strtoupper($user_answer);
+    $correct_answer_upper = strtoupper($correct_answer);
+    $is_correct = ($user_answer_upper === $correct_answer_upper);
+    $is_unanswered = empty($user_answer);
+}
 
 // Count correct/wrong
 $total_correct = 0;
@@ -63,25 +74,26 @@ $total_unanswered = 0;
 foreach ($review_data as $rd) {
     $ua = strtoupper(trim($rd['user_answer'] ?? ''));
     $ca = strtoupper(trim($rd['correct_answer'] ?? ''));
-    if (empty($ua)) $total_unanswered++;
+    if (empty(trim($rd['user_answer'] ?? ''))) $total_unanswered++;
+    elseif ($is_free_text) $total_correct++; // For free text, count as "answered"
     elseif ($ua === $ca) $total_correct++;
     else $total_wrong++;
 }
 
-// Fetch audio for listening
+// Fetch audio for listening (using IELTS table: ielts_audio)
 $audio = null;
-if ($section === 'listening' && isset($current['id_audio'])) {
-    $stmt = $conn->prepare("SELECT * FROM audio_listening WHERE id_audio = ?");
-    $stmt->bind_param("i", $current['id_audio']);
+if ($section === 'listening' && isset($current['audio_id'])) {
+    $stmt = $conn->prepare("SELECT * FROM ielts_audio WHERE id = ?");
+    $stmt->bind_param("i", $current['audio_id']);
     $stmt->execute();
     $audio = $stmt->get_result()->fetch_assoc();
 }
 
-// Fetch passage for reading
+// Fetch passage for reading (using IELTS table: ielts_passages)
 $passage = null;
-if ($section === 'reading' && isset($current['id_teks'])) {
-    $stmt = $conn->prepare("SELECT * FROM teks_bacaan WHERE id_teks = ?");
-    $stmt->bind_param("i", $current['id_teks']);
+if ($section === 'reading' && isset($current['passage_id'])) {
+    $stmt = $conn->prepare("SELECT * FROM ielts_passages WHERE id = ?");
+    $stmt->bind_param("i", $current['passage_id']);
     $stmt->execute();
     $passage = $stmt->get_result()->fetch_assoc();
 }
@@ -109,7 +121,7 @@ foreach (['listening', 'reading', 'writing', 'speaking'] as $sec) {
     <?php echo getFaviconHTML(); ?>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link href="../includes/modern-theme.css" rel="stylesheet">
+    <link href="../includes/ielts-theme.css" rel="stylesheet">
     <?php include __DIR__ . "/../includes/theme_loader.php"; ?>
     <style>
         body { background: #f8fafc; height: 100vh; overflow: hidden; display: flex; }
@@ -122,7 +134,7 @@ foreach (['listening', 'reading', 'writing', 'speaking'] as $sec) {
         .main-content { flex: 1; padding: 2rem; overflow-y: auto; }
 
         .stats-bar {
-            background: linear-gradient(135deg, #1e40af, #3b82f6); color: white;
+            background: linear-gradient(135deg, var(--iot-navy), var(--iot-teal)); color: white;
             padding: 1.25rem; border-radius: 16px; margin-bottom: 1.5rem; text-align: center;
         }
         .stats-row { display: flex; justify-content: center; gap: 1.5rem; margin-top: 0.75rem; }
@@ -138,7 +150,7 @@ foreach (['listening', 'reading', 'writing', 'speaking'] as $sec) {
             font-weight: 600; text-decoration: none; color: #64748b; background: #f1f5f9;
             border: 1px solid #e2e8f0; transition: all 0.2s;
         }
-        .section-tab.active { background: #1e40af; color: white; border-color: #1e40af; }
+        .section-tab.active { background: var(--iot-teal); color: white; border-color: var(--iot-teal); }
         .section-tab:hover:not(.active) { background: #e2e8f0; }
 
         .map-header {
@@ -154,7 +166,8 @@ foreach (['listening', 'reading', 'writing', 'speaking'] as $sec) {
         .q-node.correct { background: #dcfce7; color: #166534; border-color: #86efac; }
         .q-node.wrong { background: #fef2f2; color: #991b1b; border-color: #fca5a5; }
         .q-node.unanswered { background: #f1f5f9; color: #94a3b8; border-color: #cbd5e1; }
-        .q-node.active { box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.5); transform: scale(1.1); }
+        .q-node.answered { background: #dbeafe; color: #1e40af; border-color: #93c5fd; }
+        .q-node.active { box-shadow: 0 0 0 3px rgba(47, 185, 195, 0.5); transform: scale(1.1); }
         .q-node:hover { transform: translateY(-2px); }
 
         .question-card {
@@ -169,6 +182,7 @@ foreach (['listening', 'reading', 'writing', 'speaking'] as $sec) {
         .result-banner.correct { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
         .result-banner.wrong { background: #fef2f2; color: #991b1b; border: 1px solid #fca5a5; }
         .result-banner.unanswered { background: #fefce8; color: #854d0e; border: 1px solid #fde047; }
+        .result-banner.answered { background: #dbeafe; color: #1e40af; border: 1px solid #93c5fd; }
         .result-banner i { font-size: 1.5rem; }
 
         .option-item {
@@ -192,10 +206,10 @@ foreach (['listening', 'reading', 'writing', 'speaking'] as $sec) {
         .tag-your { background: #fef2f2; color: #991b1b; }
 
         .explanation-box {
-            background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 12px; padding: 1.25rem;
+            background: #f0fdfa; border: 1px solid #ccfbf1; border-radius: 12px; padding: 1.25rem;
             margin-top: 1rem;
         }
-        .explanation-box h6 { color: #1e40af; margin-bottom: 0.5rem; }
+        .explanation-box h6 { color: var(--iot-navy); margin-bottom: 0.5rem; }
 
         .audio-player-review {
             background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 1rem;
@@ -206,13 +220,24 @@ foreach (['listening', 'reading', 'writing', 'speaking'] as $sec) {
             padding: 0.3rem 0.75rem; border-radius: 20px; border: 1px solid #e2e8f0;
             background: white; font-size: 0.8rem; font-weight: 600; cursor: pointer; transition: all 0.2s;
         }
-        .speed-btn.active { background: #1e40af; color: white; border-color: #1e40af; }
+        .speed-btn.active { background: var(--iot-teal); color: white; border-color: var(--iot-teal); }
         .speed-btn:hover:not(.active) { background: #f1f5f9; }
 
         .passage-box {
             background: #fffbeb; border: 1px solid #fde68a; border-radius: 12px; padding: 1.5rem;
             margin-bottom: 1rem; max-height: 300px; overflow-y: auto; line-height: 1.8;
         }
+
+        .writing-review-box {
+            background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 1.5rem;
+            margin-bottom: 1rem; line-height: 1.8; white-space: pre-wrap;
+        }
+
+        .model-answer-box {
+            background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 12px; padding: 1.5rem;
+            margin-top: 1rem; line-height: 1.8;
+        }
+        .model-answer-box h6 { color: #166534; margin-bottom: 0.75rem; font-weight: 700; }
 
         .nav-buttons { display: flex; justify-content: space-between; align-items: center; margin-top: 1.5rem; }
         .btn-nav {
@@ -221,8 +246,8 @@ foreach (['listening', 'reading', 'writing', 'speaking'] as $sec) {
             transition: all 0.2s; cursor: pointer; display: inline-flex; align-items: center; gap: 0.5rem;
         }
         .btn-nav:hover { background: #f1f5f9; border-color: #94a3b8; }
-        .btn-nav.primary { background: #1e40af; color: white; border-color: #1e40af; }
-        .btn-nav.primary:hover { background: #1d4ed8; }
+        .btn-nav.primary { background: var(--iot-teal); color: white; border-color: var(--iot-teal); }
+        .btn-nav.primary:hover { background: var(--iot-navy); border-color: var(--iot-navy); }
 
         @media (max-width: 768px) {
             body { flex-direction: column; height: auto; overflow: auto; }
@@ -232,13 +257,23 @@ foreach (['listening', 'reading', 'writing', 'speaking'] as $sec) {
 </head>
 <body>
     <aside class="sidebar">
-        <a href="result.php?session=<?php echo urlencode($test_session); ?>" style="text-decoration:none; color:#1e40af; font-weight:600; margin-bottom:1rem; display:flex; align-items:center; gap:0.5rem;">
+        <a href="result.php?session=<?php echo urlencode($test_session); ?>" style="text-decoration:none; color:var(--iot-navy); font-weight:600; margin-bottom:1rem; display:flex; align-items:center; gap:0.5rem;">
             <i class="fas fa-arrow-left"></i> Back to Results
         </a>
 
         <div class="stats-bar">
             <div style="font-size:0.75rem; text-transform:uppercase; letter-spacing:1px; opacity:0.9;">Review Mode</div>
             <div class="stats-row">
+                <?php if ($is_free_text): ?>
+                <div class="stat-item">
+                    <div class="stat-num" style="color:#93c5fd;"><?php echo $total_questions - $total_unanswered; ?></div>
+                    <div class="stat-label">Answered</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-num" style="color:#fde047;"><?php echo $total_unanswered; ?></div>
+                    <div class="stat-label">Skipped</div>
+                </div>
+                <?php else: ?>
                 <div class="stat-item">
                     <div class="stat-num" style="color:#86efac;"><?php echo $total_correct; ?></div>
                     <div class="stat-label">Correct</div>
@@ -251,6 +286,7 @@ foreach (['listening', 'reading', 'writing', 'speaking'] as $sec) {
                     <div class="stat-num" style="color:#fde047;"><?php echo $total_unanswered; ?></div>
                     <div class="stat-label">Skipped</div>
                 </div>
+                <?php endif; ?>
             </div>
         </div>
 
@@ -269,9 +305,13 @@ foreach (['listening', 'reading', 'writing', 'speaking'] as $sec) {
         </div>
         <div class="question-grid">
             <?php foreach ($review_data as $i => $rd):
-                $ua = strtoupper(trim($rd['user_answer'] ?? ''));
+                $ua = trim($rd['user_answer'] ?? '');
                 $ca = strtoupper(trim($rd['correct_answer'] ?? ''));
-                $cls = empty($ua) ? 'unanswered' : ($ua === $ca ? 'correct' : 'wrong');
+                if ($is_free_text) {
+                    $cls = empty($ua) ? 'unanswered' : 'answered';
+                } else {
+                    $cls = empty($ua) ? 'unanswered' : (strtoupper($ua) === $ca ? 'correct' : 'wrong');
+                }
                 if (($i + 1) == $question_num) $cls .= ' active';
             ?>
                 <a href="review.php?session=<?php echo urlencode($test_session); ?>&section=<?php echo $section; ?>&q=<?php echo $i+1; ?>"
@@ -286,38 +326,50 @@ foreach (['listening', 'reading', 'writing', 'speaking'] as $sec) {
                 <h2 style="font-size:1.25rem; font-weight:700; color:#1e293b; margin:0;">
                     <?php echo $section_titles[$section] ?? ucfirst($section); ?>
                 </h2>
-                <span style="background:#eff6ff; color:#1e40af; padding:0.4rem 1rem; border-radius:20px; font-size:0.85rem; font-weight:600;">
+                <span style="background:#f0fdfa; color:var(--iot-navy); padding:0.4rem 1rem; border-radius:20px; font-size:0.85rem; font-weight:600; border: 1px solid #ccfbf1;">
                     Question <?php echo $question_num; ?> of <?php echo $total_questions; ?>
                 </span>
             </div>
 
             <!-- Result Banner -->
-            <?php if ($is_unanswered): ?>
+            <?php if ($is_free_text): ?>
+                <?php if ($is_unanswered): ?>
+                    <div class="result-banner unanswered">
+                        <i class="fas fa-minus-circle"></i> You did not answer this question.
+                    </div>
+                <?php else: ?>
+                    <div class="result-banner answered">
+                        <i class="fas fa-pen-nib"></i> Your response is shown below. Writing/Speaking is assessed on criteria, not a single correct answer.
+                    </div>
+                <?php endif; ?>
+            <?php elseif ($is_unanswered): ?>
                 <div class="result-banner unanswered">
                     <i class="fas fa-minus-circle"></i> You did not answer this question.
                 </div>
             <?php elseif ($is_correct): ?>
                 <div class="result-banner correct">
-                    <i class="fas fa-check-circle"></i> Correct! You answered <?php echo $user_answer; ?>.
+                    <i class="fas fa-check-circle"></i> Correct! You answered <?php echo strtoupper($user_answer); ?>.
                 </div>
             <?php else: ?>
                 <div class="result-banner wrong">
-                    <i class="fas fa-times-circle"></i> Incorrect. You answered <?php echo $user_answer; ?>, correct answer is <?php echo $correct_answer; ?>.
+                    <i class="fas fa-times-circle"></i> Incorrect. You answered <?php echo strtoupper($user_answer); ?>, correct answer is <?php echo strtoupper($correct_answer); ?>.
                 </div>
             <?php endif; ?>
 
             <!-- Audio Player (Listening) -->
-            <?php if ($section === 'listening' && $audio && !empty($audio['file_path'])): ?>
+            <?php if ($section === 'listening' && $audio): ?>
                 <div class="audio-player-review">
                     <div style="font-weight:600; margin-bottom:0.5rem;">
                         <i class="fas fa-headphones text-primary"></i>
-                        <?php echo htmlspecialchars($audio['judul']); ?>
+                        <?php echo htmlspecialchars($audio['title'] ?? 'Audio'); ?>
                     </div>
-                    <?php if (str_contains($audio['file_path'], 'soundcloud.com')): ?>
-                        <iframe width="100%" height="166" scrolling="no" frameborder="no" allow="autoplay" src="https://w.soundcloud.com/player/?url=<?php echo urlencode($audio['file_path']); ?>&color=%232563eb&auto_play=false&hide_related=true&show_comments=false&show_user=false&show_reposts=false&show_teaser=false"></iframe>
-                    <?php else: ?>
+                    <?php 
+                    $audio_src = $audio['audio_url'] ?? '';
+                    if (!empty($audio_src)):
+                        $audio_path = (strpos($audio_src, 'http') === 0) ? $audio_src : '../uploads/audio/' . $audio_src;
+                    ?>
                         <audio controls id="audioPlayer" style="width:100%; border-radius:8px;">
-                            <source src="../uploads/audio/<?php echo htmlspecialchars($audio['file_path']); ?>" type="audio/mpeg">
+                            <source src="<?php echo htmlspecialchars($audio_path); ?>" type="audio/mpeg">
                         </audio>
                         <div class="speed-controls">
                             <span style="font-size:0.8rem; color:#64748b; font-weight:500; align-self:center;">Speed:</span>
@@ -326,6 +378,8 @@ foreach (['listening', 'reading', 'writing', 'speaking'] as $sec) {
                                         onclick="setSpeed(<?php echo $speed; ?>, this)"><?php echo $speed; ?>x</button>
                             <?php endforeach; ?>
                         </div>
+                    <?php else: ?>
+                        <p style="color:#94a3b8; font-size:0.9rem;"><i class="fas fa-info-circle"></i> No audio file available for this recording.</p>
                     <?php endif; ?>
                 </div>
             <?php endif; ?>
@@ -334,41 +388,84 @@ foreach (['listening', 'reading', 'writing', 'speaking'] as $sec) {
             <?php if ($section === 'reading' && $passage): ?>
                 <div class="passage-box">
                     <h6 style="color:#92400e; font-weight:700; margin-bottom:0.5rem;">
-                        <?php echo htmlspecialchars($passage['judul'] ?? 'Reading Passage'); ?>
+                        <?php echo htmlspecialchars($passage['title'] ?? 'Reading Passage'); ?>
                     </h6>
-                    <?php echo nl2br(htmlspecialchars($passage['isi_teks'] ?? '')); ?>
+                    <?php echo nl2br(htmlspecialchars($passage['content'] ?? '')); ?>
                 </div>
             <?php endif; ?>
 
-            <!-- Question -->
+            <!-- Question Card -->
             <div class="question-card">
-                <p style="font-size:1.15rem; font-weight:500; color:#1e293b; line-height:1.6; margin-bottom:1.5rem;">
-                    <?php echo html_entity_decode($current['pertanyaan']); ?>
-                </p>
+                <?php if ($section === 'writing' || $section === 'speaking'): ?>
+                    <!-- Writing/Speaking: show prompt + user's response -->
+                    <p style="font-size:1.15rem; font-weight:500; color:#1e293b; line-height:1.6; margin-bottom:1.5rem;">
+                        <?php echo nl2br(htmlspecialchars($current['prompt_text'] ?? $current['topic'] ?? '')); ?>
+                    </p>
 
-                <?php
-                $options = ['A' => 'opsi_a', 'B' => 'opsi_b', 'C' => 'opsi_c', 'D' => 'opsi_d'];
-                foreach ($options as $letter => $key):
-                    $opt_class = '';
-                    $tag = '';
-                    if ($letter === $correct_answer) {
-                        $opt_class = 'is-correct';
-                        $tag = '<span class="option-tag tag-correct"><i class="fas fa-check me-1"></i>Correct</span>';
-                    }
-                    if ($letter === $user_answer && !$is_correct) {
-                        $opt_class = 'is-wrong';
-                        $tag = '<span class="option-tag tag-your"><i class="fas fa-times me-1"></i>Your Answer</span>';
-                    }
-                    if ($letter === $user_answer && $is_correct) {
-                        $tag = '<span class="option-tag tag-correct"><i class="fas fa-check me-1"></i>Your Answer</span>';
-                    }
-                ?>
-                    <div class="option-item <?php echo $opt_class; ?>">
-                        <div class="option-marker"><?php echo $letter; ?></div>
-                        <div style="flex:1"><?php echo htmlspecialchars($current[$key] ?? ''); ?></div>
-                        <?php echo $tag; ?>
-                    </div>
-                <?php endforeach; ?>
+                    <?php if ($section === 'speaking' && !empty($current['cue_card_points'])): ?>
+                        <div style="background:#fef3c7; border:1px solid #fde68a; border-radius:12px; padding:1.25rem; margin-bottom:1rem;">
+                            <h6 style="color:#92400e; font-weight:700; margin-bottom:0.5rem;"><i class="fas fa-clipboard-list me-1"></i> Cue Card Points</h6>
+                            <?php echo nl2br(htmlspecialchars($current['cue_card_points'])); ?>
+                        </div>
+                    <?php endif; ?>
+
+                    <?php if (!$is_unanswered): ?>
+                        <div class="writing-review-box">
+                            <h6 style="color:#475569; font-weight:700; margin-bottom:0.75rem;"><i class="fas fa-user me-1"></i> Your Response</h6>
+                            <?php echo nl2br(htmlspecialchars($user_answer)); ?>
+                            <?php 
+                            $word_count = count(array_filter(explode(' ', trim($user_answer)), function($w) { return strlen($w) > 0; }));
+                            ?>
+                            <div style="text-align:right; color:#94a3b8; font-size:0.8rem; margin-top:0.5rem;">Words: <?php echo $word_count; ?></div>
+                        </div>
+                    <?php endif; ?>
+
+                    <?php if (!empty($current['model_answer'])): ?>
+                        <div class="model-answer-box">
+                            <h6><i class="fas fa-star me-1"></i> Model Answer</h6>
+                            <?php echo nl2br(htmlspecialchars($current['model_answer'])); ?>
+                        </div>
+                    <?php endif; ?>
+
+                    <?php if (!empty($current['key_vocabulary']) || !empty($current['key_phrases'])): ?>
+                        <div class="explanation-box" style="margin-top:1rem;">
+                            <h6><i class="fas fa-key me-2"></i>Key Vocabulary / Phrases</h6>
+                            <p style="margin:0; color:#374151; line-height:1.7;"><?php echo nl2br(htmlspecialchars($current['key_vocabulary'] ?? $current['key_phrases'] ?? '')); ?></p>
+                        </div>
+                    <?php endif; ?>
+
+                <?php else: ?>
+                    <!-- Listening/Reading: MCQ review -->
+                    <p style="font-size:1.15rem; font-weight:500; color:#1e293b; line-height:1.6; margin-bottom:1.5rem;">
+                        <?php echo html_entity_decode($current['question_text'] ?? ''); ?>
+                    </p>
+
+                    <?php
+                    $options = ['A' => 'option_a', 'B' => 'option_b', 'C' => 'option_c', 'D' => 'option_d'];
+                    foreach ($options as $letter => $key):
+                        $opt_val = $current[$key] ?? null;
+                        if (!$opt_val) continue;
+                        $opt_class = '';
+                        $tag = '';
+                        if ($letter === $correct_answer_upper) {
+                            $opt_class = 'is-correct';
+                            $tag = '<span class="option-tag tag-correct"><i class="fas fa-check me-1"></i>Correct</span>';
+                        }
+                        if ($letter === $user_answer_upper && !$is_correct) {
+                            $opt_class = 'is-wrong';
+                            $tag = '<span class="option-tag tag-your"><i class="fas fa-times me-1"></i>Your Answer</span>';
+                        }
+                        if ($letter === $user_answer_upper && $is_correct) {
+                            $tag = '<span class="option-tag tag-correct"><i class="fas fa-check me-1"></i>Your Answer</span>';
+                        }
+                    ?>
+                        <div class="option-item <?php echo $opt_class; ?>">
+                            <div class="option-marker"><?php echo $letter; ?></div>
+                            <div style="flex:1"><?php echo htmlspecialchars($opt_val); ?></div>
+                            <?php echo $tag; ?>
+                        </div>
+                    <?php endforeach; ?>
+                <?php endif; ?>
 
                 <!-- Explanation -->
                 <?php if (!empty($current['explanation'])): ?>
@@ -376,7 +473,7 @@ foreach (['listening', 'reading', 'writing', 'speaking'] as $sec) {
                         <h6><i class="fas fa-lightbulb me-2"></i>Explanation</h6>
                         <p style="margin:0; color:#374151; line-height:1.7;"><?php echo nl2br(htmlspecialchars($current['explanation'])); ?></p>
                     </div>
-                <?php else: ?>
+                <?php elseif (!$is_free_text): ?>
                     <div class="explanation-box" id="explanationBox" style="display:none;">
                         <h6><i class="fas fa-lightbulb me-2"></i>Explanation</h6>
                         <p id="explanationText" style="margin:0; color:#374151; line-height:1.7;"></p>
@@ -411,7 +508,8 @@ foreach (['listening', 'reading', 'writing', 'speaking'] as $sec) {
 
     <script>
         function setSpeed(speed, btn) {
-            document.getElementById('audioPlayer').playbackRate = speed;
+            const player = document.getElementById('audioPlayer');
+            if (player) player.playbackRate = speed;
             document.querySelectorAll('.speed-btn').forEach(b => b.classList.remove('active'));
             btn.classList.add('active');
         }
@@ -424,7 +522,7 @@ foreach (['listening', 'reading', 'writing', 'speaking'] as $sec) {
             fetch('ajax_generate_explanation.php', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-                body: 'question_id=<?php echo $current['id_soal']; ?>&section=<?php echo $section; ?>'
+                body: 'question_id=<?php echo $current['id'] ?? $current['question_id'] ?? 0; ?>&section=<?php echo $section; ?>'
             })
             .then(r => r.json())
             .then(data => {

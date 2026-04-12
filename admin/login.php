@@ -44,64 +44,93 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     <?php echo getFaviconHTML(); ?>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
-    <link href="../includes/tg-theme.css" rel="stylesheet">
+    <link href="../includes/ielts-theme.css" rel="stylesheet">
     <?php include __DIR__ . "/../includes/theme_loader.php"; ?>
     <style>
-        /* Admin Specific Overrides */
+        /* IELTS Admin Login */
         body {
-            /* Dark Slate Background for Admin */
-            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            background: linear-gradient(135deg, #0F1D33 0%, #1B365D 40%, #2FB9C3 100%);
             min-height: 100vh;
             display: flex;
             align-items: center;
             justify-content: center;
             padding: 1.5rem;
+            position: relative;
+            overflow: hidden;
+        }
+        body::before {
+            content: '';
+            position: absolute;
+            top: -20%;
+            right: -10%;
+            width: 500px;
+            height: 500px;
+            background: radial-gradient(circle, rgba(47,185,195,0.2) 0%, transparent 70%);
+            border-radius: 50%;
+            pointer-events: none;
+        }
+        body::after {
+            content: '';
+            position: absolute;
+            bottom: -15%;
+            left: -5%;
+            width: 400px;
+            height: 400px;
+            background: radial-gradient(circle, rgba(212,168,67,0.12) 0%, transparent 70%);
+            border-radius: 50%;
+            pointer-events: none;
         }
 
         .admin-card {
-            background: white;
-            border-radius: 16px;
+            background: rgba(255,255,255,0.97);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-radius: 20px;
             padding: 2.5rem;
             width: 100%;
-            max-width: 400px;
-            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
-            border-top: 4px solid #ef4444; /* Red accent for Admin */
-            animation: slideDown 0.5s ease-out;
+            max-width: 420px;
+            box-shadow: 0 25px 60px -12px rgba(0, 0, 0, 0.3);
+            border-top: 4px solid #2FB9C3;
+            animation: slideDown 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+            position: relative;
+            z-index: 1;
         }
 
         @keyframes slideDown {
-            from { opacity: 0; transform: translateY(-20px); }
+            from { opacity: 0; transform: translateY(-24px); }
             to { opacity: 1; transform: translateY(0); }
         }
 
         .logo-box {
-            width: 64px;
-            height: 64px;
-            background: #fef2f2; /* Red-ish bg */
-            color: #ef4444;
-            border-radius: 16px;
+            width: 68px;
+            height: 68px;
+            background: linear-gradient(135deg, #E8F8F9, #D4F4F7);
+            color: #2FB9C3;
+            border-radius: 18px;
             display: flex;
             align-items: center;
             justify-content: center;
             margin: 0 auto 1rem;
             font-size: 1.75rem;
+            box-shadow: 0 4px 12px rgba(47,185,195,0.2);
         }
 
         .btn-admin {
-            background: #0f172a; /* Dark button */
+            background: linear-gradient(135deg, #2FB9C3 0%, #27A2AC 100%);
             color: white;
             border-radius: 999px;
-            padding: 0.75rem 1.25rem;
+            padding: 0.8rem 1.25rem;
             font-size: 0.95rem;
             font-weight: 600;
             border: none;
             width: 100%;
-            transition: all 0.2s;
+            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            box-shadow: 0 4px 16px rgba(47,185,195,0.3);
         }
         .btn-admin:hover {
-            background: #1e293b;
-            transform: translateY(-1px);
-            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            background: linear-gradient(135deg, #27A2AC 0%, #1B8F98 100%);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(47,185,195,0.4);
         }
 
         .form-group {
@@ -114,45 +143,59 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             top: 50%;
             transform: translateY(-50%);
             color: #94a3b8;
+            transition: color 0.2s;
         }
-        .tg-form-control {
-            padding-left: 2.75rem;
+        .form-group:focus-within .form-icon {
+            color: #2FB9C3;
+        }
+        .ielts-form-control {
+            width: 100%;
+            padding: 0.75rem 1rem 0.75rem 2.75rem;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            font-family: var(--font-primary);
+            font-size: 0.95rem;
+            color: #1e293b;
             background: #f8fafc;
-            border-color: #e2e8f0;
+            transition: all 0.2s;
+            outline: none;
         }
-        .tg-form-control:focus {
+        .ielts-form-control:focus {
             background: white;
-            border-color: #0f172a; /* Dark border on focus */
-            box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.1);
+            border-color: #2FB9C3;
+            box-shadow: 0 0 0 3px rgba(47, 185, 195, 0.12);
+        }
+        .ielts-form-control::placeholder {
+            color: #94a3b8;
         }
     </style>
 </head>
-<body class="tg-body">
+<body>
 
     <div class="admin-card">
         <div style="text-align:center; margin-bottom:2rem;">
             <div class="logo-box">
                 <i class="fas fa-user-shield"></i>
             </div>
-            <h2 style="font-size:1.5rem; font-weight:700; color:#0f172a; margin-bottom:0.25rem;">Admin Portal</h2>
-            <p style="color:#64748b; font-size:0.9rem; margin:0;">Restricted Access Only</p>
+            <h2 style="font-size:1.5rem; font-weight:700; color:#0f172a; margin-bottom:0.25rem;">IELTS Admin Portal</h2>
+            <p style="color:#64748b; font-size:0.9rem; margin:0;">Assessment Management System</p>
         </div>
 
         <?php if (isset($error)): ?>
-            <div class="tg-alert error" style="margin-bottom:1.5rem; border-color:#fecaca; background:#fef2f2; color:#b91c1c;">
-                <i class="fas fa-lock me-2"></i><?php echo $error; ?>
+            <div class="ielts-alert error" style="margin-bottom:1.5rem;">
+                <i class="fas fa-lock"></i><?php echo $error; ?>
             </div>
         <?php endif; ?>
 
         <form action="login.php" method="POST">
             <div class="form-group">
                 <i class="fas fa-user-tag form-icon"></i>
-                <input type="text" class="tg-form-control" name="username" placeholder="Admin Username" required>
+                <input type="text" class="ielts-form-control" name="username" placeholder="Admin Username" required>
             </div>
 
             <div class="form-group">
                 <i class="fas fa-key form-icon"></i>
-                <input type="password" class="tg-form-control" name="password" placeholder="Admin Password" required>
+                <input type="password" class="ielts-form-control" name="password" placeholder="Admin Password" required>
             </div>
 
             <button type="submit" class="btn-admin">

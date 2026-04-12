@@ -111,14 +111,14 @@ function getHreflangTags() {
 
 function getThemeColors() {
     $defaults = [
-        'theme_primary'        => '#C8102E',
+        'theme_primary'        => '#2FB9C3',
         'theme_primary_hover'  => '#A50D24',
         'theme_primary_light'  => '#E8384F',
         'theme_primary_dark'   => '#1B365D',
         'theme_accent'         => '#D4A843',
         'theme_body_bg'        => '#F0F2F5',
         'theme_hero_start'     => '#0F1D33',
-        'theme_hero_end'       => '#C8102E',
+        'theme_hero_end'       => '#2FB9C3',
         'theme_navbar_bg'      => 'rgba(255,255,255,0.95)',
         'theme_footer_bg'      => '#0F1D33',
     ];

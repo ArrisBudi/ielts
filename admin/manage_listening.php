@@ -287,9 +287,9 @@ if (isset($_GET['edit_question'])) {
 }
 
 // Handle part filter
-$part_filter = isset($_GET['part']) ? $_GET['part'] : '';
+$part_filter = isset($_GET['section']) ? $_GET['section'] : '';
 $where_clause = '';
-if ($part_filter && in_array($part_filter, ['A', 'B', 'C'])) {
+if ($part_filter && in_array($part_filter, ['1', '2', '3', '4'])) {
     $where_clause = " WHERE al.tipe_part = '" . $conn->real_escape_string($part_filter) . "'";
 }
 
@@ -315,7 +315,7 @@ $total_questions = $total_questions_query->fetch_assoc()['total'];
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-    <link href="../includes/tg-theme.css" rel="stylesheet">
+    <link href="../includes/ielts-theme.css" rel="stylesheet">
     <?php include __DIR__ . "/../includes/theme_loader.php"; ?>
     <style>
         body {
@@ -407,9 +407,10 @@ $total_questions = $total_questions_query->fetch_assoc()['total'];
             font-size: 0.75rem;
             font-weight: 600;
         }
-        .badge-part-a { background: #eff6ff; color: #2563eb; }
-        .badge-part-b { background: #fff7ed; color: #d97706; }
-        .badge-part-c { background: #ecfdf5; color: #059669; }
+        .badge-part-1 { background: #eff6ff; color: #2563eb; }
+        .badge-part-2 { background: #fff7ed; color: #d97706; }
+        .badge-part-3 { background: #ecfdf5; color: #059669; }
+        .badge-part-4 { background: #faf5ff; color: #7c3aed; }
 
         .btn-icon {
             width: 32px;
@@ -472,7 +473,7 @@ $total_questions = $total_questions_query->fetch_assoc()['total'];
                 <div class="d-flex justify-content-between align-items-center mb-5">
                     <div>
                         <h1 class="fw-bold mb-1" style="color: #0f172a;">Listening Management</h1>
-                        <p class="text-muted mb-0">Add, edit, and organize listening comprehension materials</p>
+                        <p class="text-muted mb-0">Manage IELTS Academic listening materials — Sections 1-4</p>
                     </div>
                     <div class="d-flex gap-2">
                         <div class="stats-badge">
@@ -516,11 +517,12 @@ $total_questions = $total_questions_query->fetch_assoc()['total'];
                                     <input type="text" name="judul" class="form-control" value="<?php echo htmlspecialchars($edit_audio['judul']); ?>" required>
                                 </div>
                                 <div class="col-md-6">
-                                    <label class="form-label fw-medium text-secondary">Part Type</label>
+                                    <label class="form-label fw-medium text-secondary">Section</label>
                                     <select name="tipe_part" class="form-select" required>
-                                        <option value="A" <?php echo $edit_audio['tipe_part'] == 'A' ? 'selected' : ''; ?>>Part A - Short Dialogues</option>
-                                        <option value="B" <?php echo $edit_audio['tipe_part'] == 'B' ? 'selected' : ''; ?>>Part B - Long Conversations</option>
-                                        <option value="C" <?php echo $edit_audio['tipe_part'] == 'C' ? 'selected' : ''; ?>>Part C - Talks/Lectures</option>
+                                        <option value="1" <?php echo $edit_audio['tipe_part'] == '1' ? 'selected' : ''; ?>>Section 1 — Social/Survival Conversation</option>
+                                        <option value="2" <?php echo $edit_audio['tipe_part'] == '2' ? 'selected' : ''; ?>>Section 2 — Social Monologue</option>
+                                        <option value="3" <?php echo $edit_audio['tipe_part'] == '3' ? 'selected' : ''; ?>>Section 3 — Academic Discussion</option>
+                                        <option value="4" <?php echo $edit_audio['tipe_part'] == '4' ? 'selected' : ''; ?>>Section 4 — Academic Monologue</option>
                                     </select>
                                 </div>
                                 <div class="col-md-6">
@@ -564,7 +566,7 @@ $total_questions = $total_questions_query->fetch_assoc()['total'];
                                         while ($audio = $audio_list->fetch_assoc()):
                                             ?>
                                             <option value="<?php echo $audio['id_audio']; ?>" <?php echo $edit_question['id_audio'] == $audio['id_audio'] ? 'selected' : ''; ?>>
-                                                Part <?php echo $audio['tipe_part']; ?> - <?php echo htmlspecialchars($audio['judul']); ?>
+                                                Section <?php echo $audio['tipe_part']; ?> — <?php echo htmlspecialchars($audio['judul']); ?>
                                             </option>
                                         <?php endwhile; ?>
                                     </select>
@@ -640,7 +642,7 @@ $total_questions = $total_questions_query->fetch_assoc()['total'];
                                 <h4 class="mb-1 fw-bold text-dark"><?php echo htmlspecialchars($manage_audio['judul']); ?></h4>
                                 <div class="d-flex gap-2 align-items-center">
                                     <span class="badge-part badge-part-<?php echo strtolower($manage_audio['tipe_part']); ?>">
-                                        <i class="fas fa-layer-group me-1"></i> Part <?php echo $manage_audio['tipe_part']; ?>
+                                        <i class="fas fa-layer-group me-1"></i> Section <?php echo $manage_audio['tipe_part']; ?>
                                     </span>
                                     <span class="text-muted small"><i class="fas fa-clock me-1"></i> ID: <?php echo $manage_audio['id_audio']; ?></span>
                                 </div>
@@ -758,11 +760,12 @@ $total_questions = $total_questions_query->fetch_assoc()['total'];
                                             <input type="text" name="judul" class="form-control" required>
                                         </div>
                                         <div class="mb-3">
-                                            <label class="form-label small fw-bold">Part</label>
+                                            <label class="form-label small fw-bold">Section</label>
                                             <select name="tipe_part" class="form-select" required>
-                                                <option value="A">Part A - Dialogues</option>
-                                                <option value="B">Part B - Conversations</option>
-                                                <option value="C">Part C - Talks</option>
+                                                <option value="1">Section 1 — Social/Survival</option>
+                                                <option value="2">Section 2 — Social Monologue</option>
+                                                <option value="3">Section 3 — Academic Discussion</option>
+                                                <option value="4">Section 4 — Academic Monologue</option>
                                             </select>
                                         </div>
                                         <div class="mb-3">
@@ -813,9 +816,10 @@ $total_questions = $total_questions_query->fetch_assoc()['total'];
                             <h5 class="mb-0 fw-bold">Audio Library</h5>
                             <div class="btn-group">
                                 <a href="manage_listening.php" class="btn btn-outline-secondary btn-sm <?php echo $part_filter == '' ? 'active' : ''; ?>">All</a>
-                                <a href="?part=A" class="btn btn-outline-secondary btn-sm <?php echo $part_filter == 'A' ? 'active' : ''; ?>">Part A</a>
-                                <a href="?part=B" class="btn btn-outline-secondary btn-sm <?php echo $part_filter == 'B' ? 'active' : ''; ?>">Part B</a>
-                                <a href="?part=C" class="btn btn-outline-secondary btn-sm <?php echo $part_filter == 'C' ? 'active' : ''; ?>">Part C</a>
+                                <a href="?section=1" class="btn btn-outline-secondary btn-sm <?php echo $part_filter == '1' ? 'active' : ''; ?>">Section 1</a>
+                                <a href="?section=2" class="btn btn-outline-secondary btn-sm <?php echo $part_filter == '2' ? 'active' : ''; ?>">Section 2</a>
+                                <a href="?section=3" class="btn btn-outline-secondary btn-sm <?php echo $part_filter == '3' ? 'active' : ''; ?>">Section 3</a>
+                                <a href="?section=4" class="btn btn-outline-secondary btn-sm <?php echo $part_filter == '4' ? 'active' : ''; ?>">Section 4</a>
                             </div>
                         </div>
                         <div class="table-responsive">
@@ -824,7 +828,7 @@ $total_questions = $total_questions_query->fetch_assoc()['total'];
                                     <tr>
                                         <th style="width: 50px;">ID</th>
                                         <th>Title & Transcript</th>
-                                        <th>Part</th>
+                                        <th>Section</th>
                                         <th>Audio</th>
                                         <th class="text-end">Actions</th>
                                     </tr>
@@ -845,7 +849,7 @@ $total_questions = $total_questions_query->fetch_assoc()['total'];
                                         </td>
                                         <td>
                                             <span class="badge-part badge-part-<?php echo strtolower($row['tipe_part']); ?>">
-                                                Part <?php echo $row['tipe_part']; ?>
+                                                Section <?php echo $row['tipe_part']; ?>
                                             </span>
                                         </td>
                                         <td>

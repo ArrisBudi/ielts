@@ -99,9 +99,14 @@ $part_labels = [1 => 'Introduction & Interview', 2 => 'Long Turn (Cue Card)', 3 
                         </h1>
                         <p style="color:var(--gray-500);font-size:0.88rem;margin:0;">IELTS Speaking — Part 1 (Interview), Part 2 (Cue Card), Part 3 (Discussion)</p>
                     </div>
-                    <button class="btn-ielts-primary" data-bs-toggle="modal" data-bs-target="#addModal">
-                        <i class="fas fa-plus"></i> Add Topic
-                    </button>
+                    <div class="d-flex gap-2">
+                        <button class="btn-ielts-ghost" data-bs-toggle="modal" data-bs-target="#aiSpeakingModal" style="border-color:var(--ielts-primary);color:var(--ielts-primary)!important;">
+                            <i class="fas fa-robot"></i> AI Generate
+                        </button>
+                        <button class="btn-ielts-primary" data-bs-toggle="modal" data-bs-target="#addModal">
+                            <i class="fas fa-plus"></i> Add Topic
+                        </button>
+                    </div>
                 </div>
 
                 <?php if ($message): ?>
@@ -249,7 +254,143 @@ $part_labels = [1 => 'Introduction & Interview', 2 => 'Long Turn (Cue Card)', 3 
         </div>
     </div>
 
+    <!-- AI Generate Modal -->
+    <div class="modal fade" id="aiSpeakingModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content" style="border-radius:var(--radius-xl);border:none;">
+                <div class="modal-header" style="border-bottom:1px solid var(--border-light);padding:1.25rem 1.5rem;">
+                    <h5 class="modal-title fw-bold"><i class="fas fa-robot text-primary me-2"></i>AI Generate Speaking Prompts</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" style="padding:1.5rem;">
+                    <form id="aiSpeakingForm">
+                        <div class="mb-3">
+                            <label class="form-label fw-bold" style="font-size:0.85rem;">Part Number</label>
+                            <select name="part_number" class="form-select" required>
+                                <option value="1">Part 1 — Interview</option>
+                                <option value="2">Part 2 — Cue Card Monologue</option>
+                                <option value="3">Part 3 — Discussion</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-bold" style="font-size:0.85rem;">Topic</label>
+                            <input type="text" name="topic" class="form-control" placeholder="e.g. Hometown, Work, Technology" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-bold" style="font-size:0.85rem;">Additional Instructions (Optional)</label>
+                            <textarea name="prompt" class="form-control" rows="2" placeholder="e.g. Focus on past tense experiences..."></textarea>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-bold" style="font-size:0.85rem;">Number of Items</label>
+                            <input type="number" name="jumlah" class="form-control" min="1" max="5" value="1" required>
+                        </div>
+                    </form>
+                    <div id="aiSpeakingResult" class="mt-3 d-none">
+                        <hr>
+                        <h6 class="fw-bold text-success mb-2"><i class="fas fa-check-circle me-1"></i> Generated Prompts</h6>
+                        <div id="aiSpeakingContainer" class="d-flex flex-column gap-3"></div>
+                    </div>
+                </div>
+                <div class="modal-footer" style="border-top:1px solid var(--border-light);padding:1rem 1.5rem;">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Close</button>
+                    <button type="button" class="btn-ielts-primary" id="btnGenerateAI" onclick="generateAISpeaking()">
+                        <i class="fas fa-magic"></i> Generate Now
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        function generateAISpeaking() {
+            const form = document.getElementById('aiSpeakingForm');
+            if(!form.checkValidity()) {
+                form.reportValidity();
+                return;
+            }
+
+            const btn = document.getElementById('btnGenerateAI');
+            const originalHtml = btn.innerHTML;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> Generating...';
+            btn.disabled = true;
+
+            const formData = new FormData(form);
+
+            fetch('ajax_generate_speaking.php', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    const resultContainer = document.getElementById('aiSpeakingResult');
+                    const promptsContainer = document.getElementById('aiSpeakingContainer');
+                    promptsContainer.innerHTML = '';
+                    
+                    data.prompts.forEach((prompt, index) => {
+                        const partNum = formData.get('part_number');
+                        const diff = 'medium';
+                        
+                        let followUpsText = '';
+                        if (prompt.follow_up_questions && prompt.follow_up_questions.length > 0) {
+                            followUpsText = prompt.follow_up_questions.join('\n');
+                        }
+                        
+                        let cueCardText = '';
+                        if (prompt.cue_card_points && prompt.cue_card_points.length > 0) {
+                            cueCardText = prompt.cue_card_points.join('\n');
+                        }
+
+                        promptsContainer.innerHTML += `
+                            <div class="card bg-light border">
+                                <div class="card-body p-3">
+                                    <form method="POST" action="manage_speaking.php" class="mb-0">
+                                        <input type="hidden" name="action" value="add">
+                                        <input type="hidden" name="part_number" value="${partNum}">
+                                        <input type="hidden" name="topic" value="${prompt.topic}">
+                                        <input type="hidden" name="difficulty" value="${diff}">
+                                        <div class="mb-2">
+                                            <label class="form-label fw-bold mb-1" style="font-size:0.8rem;">Prompt Text</label>
+                                            <textarea name="prompt_text" class="form-control" rows="3" required>${prompt.prompt_text}</textarea>
+                                        </div>
+                                        ${partNum == 2 ? `
+                                        <div class="mb-2">
+                                            <label class="form-label fw-bold mb-1" style="font-size:0.8rem;">Cue Card Points</label>
+                                            <textarea name="cue_card_points" class="form-control" rows="3">${cueCardText}</textarea>
+                                        </div>` : ''}
+                                        <div class="mb-2">
+                                            <label class="form-label fw-bold mb-1" style="font-size:0.8rem;">Follow-up Questions</label>
+                                            <textarea name="follow_up_questions" class="form-control" rows="3">${followUpsText}</textarea>
+                                        </div>
+                                        <div class="mb-2">
+                                            <label class="form-label fw-bold mb-1" style="font-size:0.8rem;">Model Answer</label>
+                                            <textarea name="model_answer" class="form-control" rows="3">${prompt.model_answer}</textarea>
+                                        </div>
+                                        <div class="text-end mt-2">
+                                            <button type="submit" class="btn btn-sm btn-success"><i class="fas fa-save me-1"></i>Save Prompt</button>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                        `;
+                    });
+                    
+                    resultContainer.classList.remove('d-none');
+                } else {
+                    alert('Error generating questions: ' + (data.error || 'Unknown error'));
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('An error occurred during generation.');
+            })
+            .finally(() => {
+                btn.innerHTML = originalHtml;
+                btn.disabled = false;
+            });
+        }
+    </script>
     <script>
         function toggleFields() {
             const part = document.getElementById('partSelect').value;

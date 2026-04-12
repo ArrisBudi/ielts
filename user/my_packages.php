@@ -39,142 +39,88 @@ try {
     $cstmt = $conn->prepare("SELECT COUNT(*) as c FROM test_sessions WHERE user_id = ? AND status = 'completed'");
     if ($cstmt) { $cstmt->bind_param("i", $user_id); $cstmt->execute(); $total_completed = (int)$cstmt->get_result()->fetch_assoc()['c']; }
 } catch (Exception $e) {}
+$full_name = $_SESSION['full_name'] ?? 'Student';
+$page_title = 'My Packages';
+$active_page = 'packages';
+$page_css = '
+    .page-hero-inline { background: linear-gradient(135deg, var(--iot-navy) 0%, var(--iot-teal) 100%); padding: 2rem 2.5rem; border-radius: var(--radius-xl); position: relative; overflow: hidden; margin-bottom: 2rem; color: #fff; }
+    .page-hero-inline::before { content:""; position:absolute; top:-30%; right:-5%; width:400px; height:400px; background:radial-gradient(circle,rgba(255,255,255,0.06) 0%,transparent 70%); border-radius:50%; }
+    .page-hero-inline h2 { color:#fff; font-size:1.6rem; font-weight:800; margin:0; position:relative; z-index:1; }
+    .page-hero-inline p { color:rgba(255,255,255,0.8); font-size:0.88rem; margin-top:0.3rem; position:relative; z-index:1; }
+    .stat-mini { background: var(--bg-card); border:1px solid var(--border-color); border-radius: var(--radius-md); padding:0.75rem 1rem; text-align:center; transition:all 0.2s; }
+    .stat-mini:hover { border-color: var(--iot-teal); box-shadow: var(--shadow-sm); }
+    .stat-mini .val { font-size:1.2rem; font-weight:800; line-height:1.2; }
+    .stat-mini .lbl { font-size:0.68rem; color: var(--gray-500); font-weight:500; }
+    .section-title { font-size:0.82rem; font-weight:700; color: var(--gray-700); display:flex; align-items:center; gap:0.4rem; }
+    .section-title i { color: var(--iot-teal); font-size:0.75rem; }
+    .mp-card { background: var(--bg-card); border:1px solid var(--border-color); border-radius: var(--radius-lg); overflow:hidden; display:flex; flex-direction:column; height:100%; transition:all 0.3s var(--ease-out); position:relative; }
+    .mp-card:hover { transform:translateY(-3px); box-shadow: var(--shadow-lg); border-color: var(--iot-teal); }
+    .mp-accent { height:4px; width:100%; }
+    .mp-accent-blue { background: linear-gradient(90deg, var(--section-listening), var(--section-listening)); }
+    .mp-accent-green { background: linear-gradient(90deg, var(--section-reading), var(--section-reading)); }
+    .mp-accent-purple { background: linear-gradient(90deg, var(--section-writing), var(--section-writing)); }
+    .mp-accent-amber { background: linear-gradient(90deg, var(--section-speaking), var(--section-speaking)); }
+    .mp-accent-red { background: linear-gradient(90deg, #ef4444, #dc2626); }
+    .mp-head { padding:1rem 1rem 0.5rem; }
+    .mp-name { font-size:0.92rem; font-weight:800; color: var(--gray-900); margin:0; line-height:1.3; }
+    .mp-desc { font-size:0.72rem; color: var(--gray-500); line-height:1.45; margin:0.25rem 0 0; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+    .mp-diff { font-size:0.58rem; font-weight:700; text-transform:uppercase; letter-spacing:0.5px; padding:0.12rem 0.4rem; border-radius:4px; white-space:nowrap; }
+    .d-easy { background: var(--section-reading-bg); color: #15803d; }
+    .d-medium { background: var(--section-speaking-bg); color: #92400e; }
+    .d-hard { background:#fee2e2; color:#b91c1c; }
+    .d-standard { background: var(--gray-100); color: var(--gray-600); }
+    .mp-body { padding:0.4rem 1rem 0.6rem; flex:1; }
+    .mp-tags { display:flex; gap:0.25rem; flex-wrap:wrap; margin-top:0.35rem; }
+    .mp-tag { font-size:0.6rem; font-weight:600; color: var(--gray-500); background: var(--gray-100); padding:0.1rem 0.35rem; border-radius:3px; }
+    .mp-features { list-style:none; padding:0; margin:0.5rem 0 0; }
+    .mp-features li { display:flex; align-items:center; gap:0.35rem; font-size:0.7rem; color: var(--gray-600); padding:0.12rem 0; }
+    .mp-features li i { color: var(--iot-teal); font-size:0.55rem; flex-shrink:0; }
+    .mp-meta { display:flex; gap:0.4rem; flex-wrap:wrap; margin-top:0.5rem; }
+    .mp-chip { display:inline-flex; align-items:center; gap:0.2rem; font-size:0.62rem; font-weight:600; padding:0.15rem 0.4rem; border-radius:4px; background: var(--gray-50); color: var(--gray-500); border:1px solid var(--gray-100); }
+    .mp-chip i { font-size:0.55rem; color: var(--gray-400); }
+    .mp-chip-free { background: var(--section-reading-bg); color:#15803d; border-color:#bbf7d0; }
+    .mp-chip-paid { background:#dbeafe; color:#1d4ed8; border-color:#bfdbfe; }
+    .mp-session { display:flex; align-items:center; gap:0.25rem; font-size:0.62rem; font-weight:700; color: var(--section-speaking); background:rgba(245,158,11,0.08); border:1px solid rgba(245,158,11,0.15); padding:0.2rem 0.45rem; border-radius:4px; margin-top:0.4rem; }
+    .mp-blocked { font-size:0.65rem; color:#dc2626; font-weight:600; margin-top:0.35rem; }
+    .mp-footer { padding:0.5rem 1rem 0.85rem; border-top:1px solid var(--border-light); }
+    .btn-mp { display:block; width:100%; text-align:center; font-size:0.78rem; font-weight:700; padding:0.42rem 0.75rem; border-radius:8px; text-decoration:none; transition:all 0.2s; border:none; }
+    .btn-mp-start { background: var(--iot-teal); color:#fff; }
+    .btn-mp-start:hover { color:#fff; transform:translateY(-1px); box-shadow:0 4px 12px rgba(var(--iot-teal-rgb),0.25); }
+    .btn-mp-resume { background: linear-gradient(135deg, var(--section-speaking), #d97706); color:#fff; }
+    .btn-mp-resume:hover { color:#fff; transform:translateY(-1px); box-shadow:0 4px 12px rgba(217,119,6,0.25); }
+    .btn-mp-disabled { background: var(--gray-200); color: var(--gray-400); cursor:not-allowed; }
+    .filter-tabs { display:flex; gap:0.4rem; flex-wrap:wrap; }
+    .filter-tab { padding:0.3rem 0.85rem; border-radius:20px; font-size:0.72rem; font-weight:600; border:1px solid var(--border-color); background: var(--bg-card); color: var(--gray-500); cursor:pointer; transition:all 0.2s; }
+    .filter-tab:hover,.filter-tab.active { background: var(--iot-navy); color:#fff; border-color: var(--iot-navy); }
+';
+include '../includes/user_header.php';
 ?>
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Paket Saya - <?php echo htmlspecialchars($website_title); ?></title>
-    <?php echo getFaviconHTML(); ?>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
-    <link href="../includes/ielts-theme.css" rel="stylesheet">
-    <?php include __DIR__ . "/../includes/theme_loader.php"; ?>
-    <style>
-        body{background:var(--bg-body);}
-        .page-hero{background:linear-gradient(135deg,var(--ielts-navy-dark) 0%,var(--ielts-navy) 50%,var(--ielts-primary) 100%);padding:7rem 0 3rem;position:relative;overflow:hidden;}
-        .page-hero::before{content:'';position:absolute;top:-30%;right:-5%;width:400px;height:400px;background:radial-gradient(circle,rgba(255,255,255,0.06) 0%,transparent 70%);border-radius:50%;}
-        .page-hero h1{color:#fff;font-size:1.8rem;font-weight:800;margin:0;position:relative;z-index:1;}
-        .page-hero p{color:rgba(255,255,255,0.8);font-size:0.88rem;margin-top:0.3rem;position:relative;z-index:1;}
 
-        .stat-mini{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:0.75rem 1rem;text-align:center;transition:all 0.2s;}
-        .stat-mini:hover{border-color:#93c5fd;box-shadow:0 4px 12px rgba(0,0,0,0.04);}
-        .stat-mini .val{font-size:1.2rem;font-weight:800;line-height:1.2;}
-        .stat-mini .lbl{font-size:0.68rem;color:#64748b;font-weight:500;}
-        .section-title{font-size:0.82rem;font-weight:700;color:#334155;display:flex;align-items:center;gap:0.4rem;}
-        .section-title i{color:#2563eb;font-size:0.75rem;}
-
-        /* ===== Package Card ===== */
-        .mp-card{background:#fff;border:1px solid #e2e8f0;border-radius:16px;overflow:hidden;display:flex;flex-direction:column;height:100%;transition:all 0.3s cubic-bezier(0.4,0,0.2,1);position:relative;}
-        .mp-card:hover{transform:translateY(-3px);box-shadow:0 12px 28px -8px rgba(0,0,0,0.1);border-color:#93c5fd;}
-        .mp-accent{height:4px;width:100%;}
-        .mp-accent-blue{background:linear-gradient(90deg,#3b82f6,#2563eb);}
-        .mp-accent-green{background:linear-gradient(90deg,#22c55e,#16a34a);}
-        .mp-accent-purple{background:linear-gradient(90deg,#8b5cf6,#7c3aed);}
-        .mp-accent-amber{background:linear-gradient(90deg,#f59e0b,#d97706);}
-        .mp-accent-red{background:linear-gradient(90deg,#ef4444,#dc2626);}
-
-        .mp-head{padding:1rem 1rem 0.5rem;}
-        .mp-name{font-size:0.92rem;font-weight:800;color:#0f172a;margin:0;line-height:1.3;}
-        .mp-desc{font-size:0.72rem;color:#64748b;line-height:1.45;margin:0.25rem 0 0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
-        .mp-diff{font-size:0.58rem;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;padding:0.12rem 0.4rem;border-radius:4px;white-space:nowrap;}
-        .d-easy{background:#dcfce7;color:#15803d;}
-        .d-medium{background:#fef3c7;color:#92400e;}
-        .d-hard{background:#fee2e2;color:#b91c1c;}
-        .d-standard{background:#f1f5f9;color:#475569;}
-
-        .mp-body{padding:0.4rem 1rem 0.6rem;flex:1;}
-        .mp-tags{display:flex;gap:0.25rem;flex-wrap:wrap;margin-top:0.35rem;}
-        .mp-tag{font-size:0.6rem;font-weight:600;color:#64748b;background:#f1f5f9;padding:0.1rem 0.35rem;border-radius:3px;}
-        .mp-features{list-style:none;padding:0;margin:0.5rem 0 0;}
-        .mp-features li{display:flex;align-items:center;gap:0.35rem;font-size:0.7rem;color:#475569;padding:0.12rem 0;}
-        .mp-features li i{color:#22c55e;font-size:0.55rem;flex-shrink:0;}
-        .mp-meta{display:flex;gap:0.4rem;flex-wrap:wrap;margin-top:0.5rem;}
-        .mp-chip{display:inline-flex;align-items:center;gap:0.2rem;font-size:0.62rem;font-weight:600;padding:0.15rem 0.4rem;border-radius:4px;background:#f8fafc;color:#64748b;border:1px solid #f1f5f9;}
-        .mp-chip i{font-size:0.55rem;color:#94a3b8;}
-        .mp-chip-free{background:#dcfce7;color:#15803d;border-color:#bbf7d0;}
-        .mp-chip-paid{background:#dbeafe;color:#1d4ed8;border-color:#bfdbfe;}
-        .mp-session{display:flex;align-items:center;gap:0.25rem;font-size:0.62rem;font-weight:700;color:#d97706;background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.15);padding:0.2rem 0.45rem;border-radius:4px;margin-top:0.4rem;}
-        .mp-blocked{font-size:0.65rem;color:#dc2626;font-weight:600;margin-top:0.35rem;}
-
-        .mp-footer{padding:0.5rem 1rem 0.85rem;border-top:1px solid #f1f5f9;}
-        .btn-mp{display:block;width:100%;text-align:center;font-size:0.78rem;font-weight:700;padding:0.42rem 0.75rem;border-radius:8px;text-decoration:none;transition:all 0.2s;border:none;}
-        .btn-mp-start{background:linear-gradient(135deg,#2563eb,#1d4ed8);color:#fff;}
-        .btn-mp-start:hover{color:#fff;transform:translateY(-1px);box-shadow:0 4px 12px rgba(37,99,235,0.25);}
-        .btn-mp-resume{background:linear-gradient(135deg,#f59e0b,#d97706);color:#fff;}
-        .btn-mp-resume:hover{color:#fff;transform:translateY(-1px);box-shadow:0 4px 12px rgba(217,119,6,0.25);}
-        .btn-mp-disabled{background:#e2e8f0;color:#94a3b8;cursor:not-allowed;}
-
-        .filter-tabs{display:flex;gap:0.4rem;flex-wrap:wrap;}
-        .filter-tab{padding:0.3rem 0.85rem;border-radius:20px;font-size:0.72rem;font-weight:600;border:1px solid #e2e8f0;background:#fff;color:#64748b;cursor:pointer;transition:all 0.2s;}
-        .filter-tab:hover,.filter-tab.active{background:#2563eb;color:#fff;border-color:#2563eb;}
-    </style>
-</head>
-<body>
-
-    <nav class="ielts-navbar">
-        <div class="container">
-            <a class="ielts-brand" href="../index.php">
-                IELTS<span class="brand-accent"> Practice</span>
-            </a>
-            <div class="ielts-nav-links">
-                <a href="index.php"><i class="fas fa-tachometer-alt"></i> Dashboard</a>
-                <a href="my_packages.php" class="active"><i class="fas fa-layer-group"></i> My Packages</a>
-                <a href="packages.php"><i class="fas fa-box-open"></i> Packages</a>
-                <a href="profile.php"><i class="fas fa-user-circle"></i> Profile</a>
-                <a href="../logout.php"><i class="fas fa-sign-out-alt"></i> Logout</a>
-            </div>
-        </div>
-    </nav>
-
-    <div class="page-hero">
-        <div style="max-width:var(--max-w); margin:0 auto; padding:0 1.5rem;">
-            <h1>Paket Saya</h1>
-            <p>Koleksi paket simulasi yang siap digunakan kapan saja.</p>
-        </div>
+    <!-- Hero -->
+    <div class="page-hero-inline">
+        <h2>My Packages</h2>
+        <p>Your test packages ready to use anytime.</p>
     </div>
 
-    <div style="max-width:var(--max-w); margin:0 auto; padding:1.5rem;">
+    <div>
 
         <!-- Quick Stats -->
         <div class="row g-3 mb-4">
-            <div class="col-6 col-md-3">
-                <div class="stat-mini">
-                    <div class="val" style="color:#2563eb;"><?php echo $total_owned; ?></div>
-                    <div class="lbl">Total Paket</div>
-                </div>
-            </div>
-            <div class="col-6 col-md-3">
-                <div class="stat-mini">
-                    <div class="val" style="color:#16a34a;"><?php echo $total_free; ?></div>
-                    <div class="lbl">Gratis</div>
-                </div>
-            </div>
-            <div class="col-6 col-md-3">
-                <div class="stat-mini">
-                    <div class="val" style="color:#7c3aed;"><?php echo $total_purchased; ?></div>
-                    <div class="lbl">Dibeli</div>
-                </div>
-            </div>
-            <div class="col-6 col-md-3">
-                <div class="stat-mini">
-                    <div class="val" style="color:#f59e0b;"><?php echo $total_completed; ?></div>
-                    <div class="lbl">Tes Selesai</div>
-                </div>
-            </div>
+            <div class="col-6 col-md-3"><div class="stat-mini"><div class="val" style="color:var(--iot-teal);"><?php echo $total_owned; ?></div><div class="lbl">Total Packages</div></div></div>
+            <div class="col-6 col-md-3"><div class="stat-mini"><div class="val" style="color:#16a34a;"><?php echo $total_free; ?></div><div class="lbl">Free</div></div></div>
+            <div class="col-6 col-md-3"><div class="stat-mini"><div class="val" style="color:#7c3aed;"><?php echo $total_purchased; ?></div><div class="lbl">Purchased</div></div></div>
+            <div class="col-6 col-md-3"><div class="stat-mini"><div class="val" style="color:#f59e0b;"><?php echo $total_completed; ?></div><div class="lbl">Tests Completed</div></div></div>
         </div>
 
         <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
-            <div class="section-title mb-0"><i class="fas fa-layer-group"></i> Paket Tersedia</div>
+            <div class="section-title mb-0"><i class="fas fa-layer-group" style="color:var(--iot-teal);"></i> Available Packages</div>
             <div class="d-flex align-items-center gap-2">
                 <div class="filter-tabs">
-                    <div class="filter-tab active" onclick="filterMyPkgs('all',this)">Semua</div>
-                    <div class="filter-tab" onclick="filterMyPkgs('free',this)">Gratis</div>
-                    <div class="filter-tab" onclick="filterMyPkgs('purchased',this)">Dibeli</div>
+                    <div class="filter-tab active" onclick="filterMyPkgs('all',this)">All</div>
+                    <div class="filter-tab" onclick="filterMyPkgs('free',this)">Free</div>
+                    <div class="filter-tab" onclick="filterMyPkgs('purchased',this)">Purchased</div>
                 </div>
-                <a href="packages.php" style="font-size:0.72rem; font-weight:600; color:#2563eb; text-decoration:none; white-space:nowrap;"><i class="fas fa-plus-circle me-1"></i>Beli Baru</a>
+                <a href="packages.php" style="font-size:0.72rem; font-weight:600; color:var(--iot-teal); text-decoration:none; white-space:nowrap;"><i class="fas fa-plus-circle me-1"></i>Browse More</a>
             </div>
         </div>
 
@@ -183,9 +129,9 @@ try {
                 <div style="width:56px;height:56px;border-radius:16px;background:linear-gradient(135deg,#eff6ff,#dbeafe);display:flex;align-items:center;justify-content:center;margin:0 auto 1rem;color:#2563eb;font-size:1.5rem;">
                     <i class="fas fa-box-open"></i>
                 </div>
-                <p style="font-size:0.88rem;font-weight:600;color:#334155;margin:0 0 0.25rem;">Belum Ada Paket</p>
-                <p style="font-size:0.75rem; color:#64748b; margin:0 0 1rem;">Mulai perjalanan IELTS kamu dengan membeli paket simulasi.</p>
-                <a href="packages.php" style="display:inline-block;font-size:0.78rem;font-weight:700;padding:0.45rem 1.25rem;border-radius:8px;background:linear-gradient(135deg,#2563eb,#1d4ed8);color:#fff;text-decoration:none;"><i class="fas fa-shopping-cart me-1"></i>Lihat Paket</a>
+                <p style="font-size:0.88rem;font-weight:600;color:var(--gray-700);margin:0 0 0.25rem;">No Packages Yet</p>
+                <p style="font-size:0.75rem; color:var(--gray-500); margin:0 0 1rem;">Start your IELTS journey by getting a simulation package.</p>
+                <a href="packages.php" class="iot-btn-dark"><i class="fas fa-shopping-cart me-1"></i>Browse Packages</a>
             </div>
         <?php else: ?>
             <div class="row g-3" id="mpGrid">
@@ -233,16 +179,16 @@ try {
 
                             <!-- Features -->
                             <ul class="mp-features">
-                                <li><i class="fas fa-check-circle"></i> Simulasi IELTS Academic lengkap</li>
-                                <li><i class="fas fa-check-circle"></i> Band score prediktif real-time</li>
-                                <li><i class="fas fa-check-circle"></i> Analisis per section</li>
+                                <li><i class="fas fa-check-circle"></i> Complete IELTS Academic simulation</li>
+                                <li><i class="fas fa-check-circle"></i> Real-time predictive band score</li>
+                                <li><i class="fas fa-check-circle"></i> Per-section analysis</li>
                             </ul>
 
                             <!-- Meta chips -->
                             <div class="mp-meta">
                                 <span class="mp-chip <?php echo $p['_is_free'] ? 'mp-chip-free' : 'mp-chip-paid'; ?>">
                                     <i class="fas fa-<?php echo $p['_is_free'] ? 'gift' : 'check-circle'; ?>"></i>
-                                    <?php echo $p['_is_free'] ? 'Gratis' : 'Dibeli'; ?>
+                                    <?php echo $p['_is_free'] ? 'Free' : 'Purchased'; ?>
                                 </span>
                                 <?php if ($max_retakes > 0): ?>
                                 <span class="mp-chip"><i class="fas fa-redo"></i> <?php echo $retakes_used; ?>/<?php echo $max_retakes; ?></span>
@@ -253,7 +199,7 @@ try {
                             </div>
 
                             <?php if ($activeSession): ?>
-                            <div class="mp-session"><i class="fas fa-clock"></i> Sesi aktif — <?php echo ucfirst($resumeSection); ?> soal #<?php echo $resumeQuestion; ?></div>
+                            <div class="mp-session"><i class="fas fa-clock"></i> Active session — <?php echo ucfirst($resumeSection); ?> Q#<?php echo $resumeQuestion; ?></div>
                             <?php endif; ?>
 
                             <?php if ($is_blocked): ?>
@@ -262,11 +208,11 @@ try {
                         </div>
                         <div class="mp-footer">
                             <?php if ($is_blocked): ?>
-                                <button class="btn-mp btn-mp-disabled" disabled><i class="fas fa-lock me-1"></i>Tidak Tersedia</button>
+                                <button class="btn-mp btn-mp-disabled" disabled><i class="fas fa-lock me-1"></i>Not Available</button>
                             <?php elseif ($activeSession): ?>
-                                <a class="btn-mp btn-mp-resume" href="<?php echo htmlspecialchars($resumeUrl); ?>"><i class="fas fa-play me-1"></i>Lanjutkan Tes</a>
+                                <a class="btn-mp btn-mp-resume" href="<?php echo htmlspecialchars($resumeUrl); ?>"><i class="fas fa-play me-1"></i>Resume Test</a>
                             <?php else: ?>
-                                <a class="btn-mp btn-mp-start" href="test.php?section=listening&start=1&type=exam&package=<?php echo urlencode($p['id']); ?>"><i class="fas fa-rocket me-1"></i>Mulai Simulasi</a>
+                                <a class="btn-mp btn-mp-start" href="test.php?section=listening&start=1&type=exam&package=<?php echo urlencode($p['id']); ?>"><i class="fas fa-rocket me-1"></i>Start Simulation</a>
                             <?php endif; ?>
                         </div>
                     </div>
@@ -276,40 +222,16 @@ try {
         <?php endif; ?>
     </div>
 
-    <footer style="background:var(--ielts-navy-dark); padding:2rem 0 1rem; margin-top:3rem;">
-        <div class="container">
-            <div class="row g-4">
-                <div class="col-md-4">
-                    <h6 style="color:#fff;font-size:0.85rem;margin-bottom:0.75rem;">Quick Links</h6>
-                    <a href="../index.php" style="display:block;color:rgba(255,255,255,0.6);font-size:0.82rem;margin-bottom:0.35rem;text-decoration:none;">Home</a>
-                    <a href="index.php" style="display:block;color:rgba(255,255,255,0.6);font-size:0.82rem;margin-bottom:0.35rem;text-decoration:none;">Dashboard</a>
-                    <a href="packages.php" style="display:block;color:rgba(255,255,255,0.6);font-size:0.82rem;margin-bottom:0.35rem;text-decoration:none;">Packages</a>
-                </div>
-                <div class="col-md-4">
-                    <h6 style="color:#fff;font-size:0.85rem;margin-bottom:0.75rem;">My Account</h6>
-                    <a href="my_packages.php" style="display:block;color:rgba(255,255,255,0.6);font-size:0.82rem;margin-bottom:0.35rem;text-decoration:none;">My Packages</a>
-                    <a href="transactions.php" style="display:block;color:rgba(255,255,255,0.6);font-size:0.82rem;margin-bottom:0.35rem;text-decoration:none;">My Transactions</a>
-                    <a href="profile.php" style="display:block;color:rgba(255,255,255,0.6);font-size:0.82rem;margin-bottom:0.35rem;text-decoration:none;">Profile Settings</a>
-                </div>
-            </div>
-            <div style="border-top:1px solid rgba(255,255,255,0.1); margin-top:1.5rem; padding-top:1rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
-                <span style="color:rgba(255,255,255,0.4);font-size:0.75rem;">&copy; 2025 <?php echo htmlspecialchars($website_title); ?>. All rights reserved.</span>
-                <span style="color:rgba(255,255,255,0.4);font-size:0.75rem;">Developed with <span style='color:#ef4444'>❤️</span> by <a href='https://google.com' target='_blank' style='color:rgba(255,255,255,0.5);'>Osee Digital</a></span>
-            </div>
-        </div>
-    </footer>
-
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-    <script>
-        // No scroll code needed
-        function filterMyPkgs(cat, btn) {
-            document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
-            btn.classList.add('active');
-            document.querySelectorAll('.mp-item').forEach(card => {
-                if (cat === 'all') { card.style.display = ''; return; }
-                card.style.display = card.dataset.cat === cat ? '' : 'none';
-            });
-        }
-    </script>
-</body>
-</html>
+<?php
+$page_js = '
+    function filterMyPkgs(cat, btn) {
+        document.querySelectorAll(".filter-tab").forEach(t => t.classList.remove("active"));
+        btn.classList.add("active");
+        document.querySelectorAll(".mp-item").forEach(card => {
+            if (cat === "all") { card.style.display = ""; return; }
+            card.style.display = card.dataset.cat === cat ? "" : "none";
+        });
+    }
+';
+include '../includes/user_footer.php';
+?>
