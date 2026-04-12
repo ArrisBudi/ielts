@@ -36,17 +36,17 @@ if (getenv('MYSQLHOST')) {
     $db_port = '3306'; // Default MySQL port
 } else {
     // branch production (osee/develop)
-    // $db_host = 'localhost';
-    // $db_port = '3306';
-    // $db_user = 'oseecoid_ielts';
-    // $db_pass = 'Jc3?n@;8d]`i^%StKW';
-    // $db_name = 'oseecoid_ielts';
-
     $db_host = 'localhost';
     $db_port = '3306';
-    $db_user = 'root';
-    $db_pass = '';
-    $db_name = 'ielts';
+    $db_user = 'oseecoid_ielts';
+    $db_pass = 'Jc3?n@;8d]`i^%StKW';
+    $db_name = 'oseecoid_ielts';
+
+    // $db_host = 'localhost';
+    // $db_port = '3306';
+    // $db_user = 'root';
+    // $db_pass = '';
+    // $db_name = 'ielts';
 }
 
 // Create connection with explicit parameters

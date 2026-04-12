@@ -14,3 +14,13 @@ Stack trace:
 #1 /home/oseecoid/test.osee.co.id/user/checkout.php(184): TripayHelper::savePayment()
 #2 {main}
   thrown in /home/oseecoid/test.osee.co.id/includes/TripayHelper.php on line 322
+[12-Apr-2026 14:29:52 Asia/Jakarta] PHP Fatal error:  Uncaught mysqli_sql_exception: Illegal mix of collations (utf8mb4_unicode_ci,IMPLICIT) and (utf8mb4_general_ci,IMPLICIT) for operation '=' in /home/oseecoid/ielts.osee.co.id/user/index.php:32
+Stack trace:
+#0 /home/oseecoid/ielts.osee.co.id/user/index.php(32): mysqli->prepare()
+#1 {main}
+  thrown in /home/oseecoid/ielts.osee.co.id/user/index.php on line 32
+[12-Apr-2026 14:31:25 Asia/Jakarta] PHP Fatal error:  Uncaught mysqli_sql_exception: Illegal mix of collations (utf8mb4_unicode_ci,IMPLICIT) and (utf8mb4_general_ci,IMPLICIT) for operation '=' in /home/oseecoid/ielts.osee.co.id/user/index.php:32
+Stack trace:
+#0 /home/oseecoid/ielts.osee.co.id/user/index.php(32): mysqli->prepare()
+#1 {main}
+  thrown in /home/oseecoid/ielts.osee.co.id/user/index.php on line 32
