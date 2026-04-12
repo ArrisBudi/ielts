@@ -30,7 +30,7 @@ $website_title = getWebsiteTitle();
 // Compute average time (safe)
 $avg_minutes = 0;
 $avg_time_stmt = $conn->prepare("SELECT AVG(TIMESTAMPDIFF(MINUTE, ts.test_started_at, tr.completed_at)) as avg_minutes
-    FROM test_results tr JOIN test_sessions ts ON ts.test_session = tr.test_session WHERE tr.id_user = ?");
+    FROM test_results tr JOIN test_sessions ts ON BINARY ts.test_session = BINARY tr.test_session WHERE tr.id_user = ?");
 if ($avg_time_stmt) {
     $avg_time_stmt->bind_param("i", $user_id);
     $avg_time_stmt->execute();
