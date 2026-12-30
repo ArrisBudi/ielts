@@ -350,14 +350,14 @@ if (!function_exists('generateRandomizedQuestions')) {
         // 1. LISTENING (40 questions, usually 4 parts)
         // Group by id_audio. We'll grab audios randomly until we have 40 questions.
         $stmt_audio = $conn->query("
-            SELECT DISTINCT audio_id FROM ielts_listening_questions ORDER BY RAND()
+            SELECT DISTINCT audio_id FROM ielts_listening_questions WHERE status = 'active' ORDER BY RAND()
         ");
         if ($stmt_audio) {
             $l_count = 0;
             while ($audio = $stmt_audio->fetch_assoc()) {
                 if ($l_count >= 40) break;
                 
-                $qStmt = $conn->prepare("SELECT id, 'listening' as section FROM ielts_listening_questions WHERE audio_id = ? ORDER BY question_number");
+                $qStmt = $conn->prepare("SELECT id, 'listening' as section FROM ielts_listening_questions WHERE audio_id = ? AND status = 'active' ORDER BY question_number");
                 $qStmt->bind_param("i", $audio['audio_id']);
                 $qStmt->execute();
                 $qResult = $qStmt->get_result()->fetch_all(MYSQLI_ASSOC);
@@ -372,14 +372,14 @@ if (!function_exists('generateRandomizedQuestions')) {
 
         // 2. READING (40 questions, usually 3 passages)
         $stmt_passage = $conn->query("
-            SELECT DISTINCT passage_id FROM ielts_reading_questions ORDER BY RAND()
+            SELECT DISTINCT passage_id FROM ielts_reading_questions WHERE status = 'active' ORDER BY RAND()
         ");
         if ($stmt_passage) {
             $r_count = 0;
             while ($passage = $stmt_passage->fetch_assoc()) {
                 if ($r_count >= 40) break;
                 
-                $qStmt = $conn->prepare("SELECT id, 'reading' as section FROM ielts_reading_questions WHERE passage_id = ? ORDER BY question_number");
+                $qStmt = $conn->prepare("SELECT id, 'reading' as section FROM ielts_reading_questions WHERE passage_id = ? AND status = 'active' ORDER BY question_number");
                 $qStmt->bind_param("i", $passage['passage_id']);
                 $qStmt->execute();
                 $qResult = $qStmt->get_result()->fetch_all(MYSQLI_ASSOC);
@@ -394,24 +394,24 @@ if (!function_exists('generateRandomizedQuestions')) {
 
         // 3. WRITING (2 tasks: Task 1 and Task 2)
         // Grab one Task 1
-        $w1 = $conn->query("SELECT id, 'writing' as section FROM ielts_writing_prompts WHERE task_number = 1 ORDER BY RAND() LIMIT 1");
+        $w1 = $conn->query("SELECT id, 'writing' as section FROM ielts_writing_prompts WHERE task_number = 1 AND status = 'active' ORDER BY RAND() LIMIT 1");
         if ($w1 && $row = $w1->fetch_assoc()) $writing[] = $row;
         
         // Grab one Task 2
-        $w2 = $conn->query("SELECT id, 'writing' as section FROM ielts_writing_prompts WHERE task_number = 2 ORDER BY RAND() LIMIT 1");
+        $w2 = $conn->query("SELECT id, 'writing' as section FROM ielts_writing_prompts WHERE task_number = 2 AND status = 'active' ORDER BY RAND() LIMIT 1");
         if ($w2 && $row = $w2->fetch_assoc()) $writing[] = $row;
 
         // 4. SPEAKING (3 parts)
         // Grab one Part 1
-        $s1 = $conn->query("SELECT id, 'speaking' as section FROM ielts_speaking_prompts WHERE part_number = 1 ORDER BY RAND() LIMIT 1");
+        $s1 = $conn->query("SELECT id, 'speaking' as section FROM ielts_speaking_prompts WHERE part_number = 1 AND status = 'active' ORDER BY RAND() LIMIT 1");
         if ($s1 && $row = $s1->fetch_assoc()) $speaking[] = $row;
         
         // Grab one Part 2
-        $s2 = $conn->query("SELECT id, 'speaking' as section FROM ielts_speaking_prompts WHERE part_number = 2 ORDER BY RAND() LIMIT 1");
+        $s2 = $conn->query("SELECT id, 'speaking' as section FROM ielts_speaking_prompts WHERE part_number = 2 AND status = 'active' ORDER BY RAND() LIMIT 1");
         if ($s2 && $row = $s2->fetch_assoc()) $speaking[] = $row;
 
         // Grab one Part 3
-        $s3 = $conn->query("SELECT id, 'speaking' as section FROM ielts_speaking_prompts WHERE part_number = 3 ORDER BY RAND() LIMIT 1");
+        $s3 = $conn->query("SELECT id, 'speaking' as section FROM ielts_speaking_prompts WHERE part_number = 3 AND status = 'active' ORDER BY RAND() LIMIT 1");
         if ($s3 && $row = $s3->fetch_assoc()) $speaking[] = $row;
 
         // ============================================================
@@ -477,14 +477,14 @@ if (!function_exists('generateTrialQuestions')) {
         if ($section == 'listening') {
             // For listening: select by audio group to keep audio-question sync
             $audioResult = $conn->query("
-                SELECT DISTINCT audio_id FROM ielts_listening_questions ORDER BY RAND()
+                SELECT DISTINCT audio_id FROM ielts_listening_questions WHERE status = 'active' ORDER BY RAND()
             ");
             if ($audioResult) {
                 while ($audioRow = $audioResult->fetch_assoc()) {
                     if (count($questions) >= $trialTarget) break;
                     $qResult = $conn->query("
                         SELECT id as id_soal FROM ielts_listening_questions
-                        WHERE audio_id = {$audioRow['audio_id']}
+                        WHERE audio_id = {$audioRow['audio_id']} AND status = 'active'
                         ORDER BY id
                     ");
                     if ($qResult) {
@@ -500,12 +500,12 @@ if (!function_exists('generateTrialQuestions')) {
                 $questions = array_slice($questions, 0, max($trialTarget, $cutAt));
             }
         } elseif ($section == 'reading') {
-            $stmt = $conn->prepare("SELECT id as id_soal FROM ielts_reading_questions ORDER BY RAND() LIMIT $trialTarget");
+            $stmt = $conn->prepare("SELECT id as id_soal FROM ielts_reading_questions WHERE status = 'active' ORDER BY RAND() LIMIT $trialTarget");
             $stmt->execute();
             $questions = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
         } else {
             // Writing / Speaking
-            $stmt = $conn->prepare("SELECT id as id_soal FROM $table ORDER BY RAND() LIMIT $trialTarget");
+            $stmt = $conn->prepare("SELECT id as id_soal FROM $table WHERE status = 'active' ORDER BY RAND() LIMIT $trialTarget");
             $stmt->execute();
             $questions = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
         }
