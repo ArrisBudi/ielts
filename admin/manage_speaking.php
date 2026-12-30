@@ -13,6 +13,13 @@ $website_title = getWebsiteTitle();
 $message = '';
 $message_type = '';
 
+// Optional test_type support (only if the column exists)
+$has_test_type = false;
+$tt_col_res = $conn->query("SHOW COLUMNS FROM ielts_speaking_prompts LIKE 'test_type'");
+if ($tt_col_res && $tt_col_res->num_rows > 0) {
+    $has_test_type = true;
+}
+
 // Handle form submissions
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!csrf_verify()) {
@@ -30,14 +37,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $cue_card = trim($_POST['cue_card_points'] ?? '');
         $model_answer = trim($_POST['model_answer'] ?? '');
         $difficulty = $_POST['difficulty'] ?? 'medium';
-        
+        $test_type = in_array($_POST['test_type'] ?? 'academic', ['academic', 'general'], true) ? $_POST['test_type'] : 'academic';
+
         // Convert line-separated text to JSON arrays
         $follow_up_json = !empty($follow_up) ? json_encode(array_filter(array_map('trim', explode("\n", $follow_up)))) : null;
         $cue_card_json = !empty($cue_card) ? json_encode(array_filter(array_map('trim', explode("\n", $cue_card)))) : null;
-        
+
         if (!empty($topic) && !empty($prompt_text)) {
-            $stmt = $conn->prepare("INSERT INTO ielts_speaking_prompts (part_number, topic, prompt_text, follow_up_questions, cue_card_points, model_answer, difficulty) VALUES (?, ?, ?, ?, ?, ?, ?)");
-            $stmt->bind_param("issssss", $part_number, $topic, $prompt_text, $follow_up_json, $cue_card_json, $model_answer, $difficulty);
+            if ($has_test_type) {
+                $stmt = $conn->prepare("INSERT INTO ielts_speaking_prompts (part_number, topic, prompt_text, follow_up_questions, cue_card_points, model_answer, difficulty, test_type) VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
+                $stmt->bind_param("isssssss", $part_number, $topic, $prompt_text, $follow_up_json, $cue_card_json, $model_answer, $difficulty, $test_type);
+            } else {
+                $stmt = $conn->prepare("INSERT INTO ielts_speaking_prompts (part_number, topic, prompt_text, follow_up_questions, cue_card_points, model_answer, difficulty) VALUES (?, ?, ?, ?, ?, ?, ?)");
+                $stmt->bind_param("issssss", $part_number, $topic, $prompt_text, $follow_up_json, $cue_card_json, $model_answer, $difficulty);
+            }
             if ($stmt->execute()) {
                 $message = 'Speaking prompt added successfully.';
                 $message_type = 'success';
@@ -236,6 +249,15 @@ $part_labels = [1 => 'Introduction & Interview', 2 => 'Long Turn (Cue Card)', 3 
                                     <option value="hard">Hard</option>
                                 </select>
                             </div>
+                            <?php if ($has_test_type): ?>
+                            <div class="col-md-4">
+                                <label class="form-label fw-bold" style="font-size:0.85rem;">Test Type</label>
+                                <select name="test_type" class="form-select">
+                                    <option value="academic" selected>Academic</option>
+                                    <option value="general">General Training</option>
+                                </select>
+                            </div>
+                            <?php endif; ?>
                             <div class="col-12">
                                 <label class="form-label fw-bold" style="font-size:0.85rem;">Prompt Text</label>
                                 <textarea name="prompt_text" class="form-control" rows="3" required placeholder="Main instruction / prompt for this part"></textarea>

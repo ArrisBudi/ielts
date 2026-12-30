@@ -35,7 +35,9 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             $check_stmt->bind_param("s", $username);
             $check_stmt->execute();
 
-            if ($check_stmt->get_result()->num_rows > 0) {
+            if (strlen($password) < 8) {
+                $error = "Password must be at least 8 characters.";
+            } elseif ($check_stmt->get_result()->num_rows > 0) {
                 $error = "Username already exists!";
             } else {
                 $hashed_password = password_hash($password, PASSWORD_DEFAULT);
@@ -62,12 +64,15 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             $check_stmt->bind_param("si", $username, $id);
             $check_stmt->execute();
 
-            if ($check_stmt->get_result()->num_rows > 0) {
+            $new_password = $_POST['password'] ?? '';
+            if (!empty($new_password) && strlen($new_password) < 8) {
+                $error = "Password must be at least 8 characters.";
+            } elseif ($check_stmt->get_result()->num_rows > 0) {
                 $error = "Username already exists!";
             } else {
                 // Update password if provided
-                if (!empty($_POST['password'])) {
-                    $hashed_password = password_hash($_POST['password'], PASSWORD_DEFAULT);
+                if (!empty($new_password)) {
+                    $hashed_password = password_hash($new_password, PASSWORD_DEFAULT);
                     $stmt = $conn->prepare("UPDATE users SET username = ?, password = ?, full_name = ?, role = ? WHERE id_user = ?");
                     $stmt->bind_param("ssssi", $username, $hashed_password, $full_name, $role, $id);
                 } else {
@@ -533,7 +538,7 @@ $stats = $conn->query("
                                 </div>
                                 <div class="col-md-6">
                                     <label class="form-label small fw-bold text-muted">Password <span class="text-muted fw-normal">(leave empty to keep current)</span></label>
-                                    <input type="password" name="password" class="form-control">
+                                    <input type="password" name="password" class="form-control" minlength="8" placeholder="Min 8 characters">
                                 </div>
                                 <div class="col-md-6">
                                     <label class="form-label small fw-bold text-muted">Role</label>
@@ -576,7 +581,7 @@ $stats = $conn->query("
                                 </div>
                                 <div class="col-md-3">
                                     <label class="form-label small fw-bold text-muted">Password</label>
-                                    <input type="password" name="password" class="form-control" placeholder="Enter password" required>
+                                    <input type="password" name="password" class="form-control" placeholder="Min 8 characters" required minlength="8">
                                 </div>
                                 <div class="col-md-3">
                                     <label class="form-label small fw-bold text-muted">Role</label>

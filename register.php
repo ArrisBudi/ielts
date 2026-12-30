@@ -31,8 +31,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $error = 'Username must be at least 3 characters.';
     } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
         $error = 'Please enter a valid email address.';
-    } elseif (strlen($password) < 6) {
-        $error = 'Password must be at least 6 characters.';
+    } elseif (strlen($password) < 8) {
+        $error = 'Password must be at least 8 characters.';
     } elseif ($password !== $confirm_password) {
         $error = 'Passwords do not match.';
     } else {
@@ -341,12 +341,12 @@ $err_password = $err_all || ($error !== '' && (stripos($error, 'Password') !== f
                             <div class="input-icon-wrap">
                                 <i class="fas fa-lock" aria-hidden="true"></i>
                                 <input type="password" name="password" class="ielts-input" id="passwordField"
-                                       placeholder="Min 6 characters" autocomplete="new-password" required minlength="6" oninput="checkStrength(this.value)" aria-describedby="passwordHelp<?php echo $err_password ? ' registerError' : ''; ?>"<?php echo $err_password ? ' aria-invalid="true"' : ''; ?>>
+                                       placeholder="Min 8 characters" autocomplete="new-password" required minlength="8" oninput="checkStrength(this.value)" aria-describedby="passwordHelp<?php echo $err_password ? ' registerError' : ''; ?>"<?php echo $err_password ? ' aria-invalid="true"' : ''; ?>>
                                 <button type="button" class="password-toggle" id="passwordToggle1" onclick="togglePassword('passwordField','pwIcon1')" aria-label="Show password" aria-pressed="false" aria-controls="passwordField">
                                     <i class="fas fa-eye" id="pwIcon1" aria-hidden="true"></i>
                                 </button>
                             </div>
-                            <div class="form-hint" id="passwordHelp">Use at least 6 characters.</div>
+                            <div class="form-hint" id="passwordHelp">Use at least 8 characters.</div>
                             <div class="password-strength" role="progressbar" aria-label="Password strength" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
                                 <div class="password-strength-bar" id="strengthBar"></div>
                             </div>
@@ -356,7 +356,7 @@ $err_password = $err_all || ($error !== '' && (stripos($error, 'Password') !== f
                             <div class="input-icon-wrap">
                                 <i class="fas fa-lock" aria-hidden="true"></i>
                                 <input type="password" name="confirm_password" class="ielts-input" id="confirmField"
-                                       placeholder="Repeat password" autocomplete="new-password" required minlength="6"<?php echo $err_password ? ' aria-invalid="true" aria-describedby="registerError"' : ''; ?>>
+                                       placeholder="Repeat password" autocomplete="new-password" required minlength="8"<?php echo $err_password ? ' aria-invalid="true" aria-describedby="registerError"' : ''; ?>>
                                 <button type="button" class="password-toggle" id="passwordToggle2" onclick="togglePassword('confirmField','pwIcon2')" aria-label="Show password" aria-pressed="false" aria-controls="confirmField">
                                     <i class="fas fa-eye" id="pwIcon2" aria-hidden="true"></i>
                                 </button>
@@ -420,7 +420,7 @@ $err_password = $err_all || ($error !== '' && (stripos($error, 'Password') !== f
         function checkStrength(pw) {
             const bar = document.getElementById('strengthBar');
             let strength = 0;
-            if (pw.length >= 6) strength++;
+            if (pw.length >= 8) strength++;
             if (pw.length >= 10) strength++;
             if (/[A-Z]/.test(pw)) strength++;
             if (/[0-9]/.test(pw)) strength++;

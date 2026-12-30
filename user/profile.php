@@ -74,8 +74,8 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                 $error = "All password fields are required.";
             } elseif ($new_password !== $confirm_password) {
                 $error = "New passwords do not match.";
-            } elseif (strlen($new_password) < 6) {
-                $error = "New password must be at least 6 characters long.";
+            } elseif (strlen($new_password) < 8) {
+                $error = "New password must be at least 8 characters long.";
             } else {
                 $stmt = $conn->prepare("SELECT password FROM users WHERE id_user = ?");
                 $stmt->bind_param("i", $_SESSION['user_id']);
@@ -311,12 +311,12 @@ include '../includes/user_header.php';
                                     name="current_password" class="ielts-input" required></div>
                             <div class="form-group"><label class="form-label-ielts">New Password <span
                                         style="color:var(--iot-teal)">*</span></label><input type="password"
-                                    name="new_password" class="ielts-input" required minlength="6">
-                                <div class="form-hint">Minimum 6 characters</div>
+                                    name="new_password" class="ielts-input" required minlength="8">
+                                <div class="form-hint">Minimum 8 characters</div>
                             </div>
                             <div class="form-group"><label class="form-label-ielts">Confirm New Password <span
                                         style="color:var(--iot-teal)">*</span></label><input type="password"
-                                    name="confirm_password" class="ielts-input" required></div>
+                                    name="confirm_password" class="ielts-input" required minlength="8"></div>
                             <button type="submit" class="iot-btn-dark"
                                 style="width:100%; justify-content:center; padding: 0.75rem; border-radius: var(--radius-md);"><i
                                     class="fas fa-key"></i> Change Password</button>

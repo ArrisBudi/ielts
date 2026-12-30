@@ -981,8 +981,8 @@ PROMPT;
      {
          $allowlist = [
              'structure' => 'soal_structure', // Deprecated but kept for backward compatibility
-             'reading' => 'soal_reading',
-             'listening' => 'soal_listening',
+             'reading' => 'ielts_reading_questions',
+             'listening' => 'ielts_listening_questions',
              'writing' => 'ielts_writing_prompts',
              'speaking' => 'ielts_speaking_prompts'
          ];
@@ -1115,30 +1115,68 @@ PROMPT;
     {
         global $conn;
 
-         // Ensure we have a valid teks_bacaan row to attach this question to.
-         $idTeks = self::ensureReadingPassageId($questionData);
+        // Ensure we have a valid ielts_passages row to attach this question to.
+        $passageId = self::ensureIeltsReadingPassageId($questionData, $draft);
 
-         $sql = "INSERT INTO soal_reading (id_teks, pertanyaan, opsi_a, opsi_b, opsi_c, opsi_d, jawaban_benar)
-                VALUES (?, ?, ?, ?, ?, ?, ?)";
-        
-        // Assign all values to local variables (required for bind_param in PHP 8.2+)
+        $allowedTypes = [
+            'multiple_choice', 'true_false_not_given', 'yes_no_not_given',
+            'matching_information', 'matching_headings', 'matching_features',
+            'matching_sentence_endings', 'sentence_completion', 'summary_completion',
+            'note_completion', 'table_completion', 'flow_chart_completion',
+            'diagram_label', 'short_answer',
+        ];
+        $questionType = 'multiple_choice';
+        if (!empty($questionData['question_type']) && in_array($questionData['question_type'], $allowedTypes, true)) {
+            $questionType = $questionData['question_type'];
+        }
+
+        // Auto-assign next question number within the passage.
+        $questionNumber = 0;
+        $seqStmt = $conn->prepare("SELECT COALESCE(MAX(question_number), 0) AS max_num FROM ielts_reading_questions WHERE passage_id = ?");
+        if ($seqStmt) {
+            $seqStmt->bind_param("i", $passageId);
+            $seqStmt->execute();
+            $seqRow = $seqStmt->get_result()->fetch_assoc();
+            $seqStmt->close();
+            $questionNumber = ((int)($seqRow['max_num'] ?? 0)) + 1;
+        }
+        if ($questionNumber <= 0) {
+            $questionNumber = (int)($questionData['question_number'] ?? 1);
+            if ($questionNumber <= 0) {
+                $questionNumber = 1;
+            }
+        }
+
+        $sql = "INSERT INTO ielts_reading_questions
+                    (passage_id, question_type, question_number, question_text, option_a, option_b, option_c, option_d, correct_answer, explanation, difficulty, status)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active')";
+
         $questionText = (string) ($questionData['question_text'] ?? '');
         $optionA = (string) ($options['A'] ?? '');
         $optionB = (string) ($options['B'] ?? '');
-         $optionC = (string) ($options['C'] ?? '');
-         $optionD = (string) ($options['D'] ?? '');
-         $correctAnswer = (string) ($questionData['correct_answer'] ?? '');
+        $optionC = (string) ($options['C'] ?? '');
+        $optionD = (string) ($options['D'] ?? '');
+        $correctAnswer = (string) ($questionData['correct_answer'] ?? '');
+        $explanation = isset($questionData['explanation']) && $questionData['explanation'] !== '' ? (string) $questionData['explanation'] : null;
+        $difficulty = (string) ($questionData['difficulty_level'] ?? ($draft['difficulty'] ?? 'medium'));
+        if (!in_array($difficulty, ['easy', 'medium', 'hard'], true)) {
+            $difficulty = 'medium';
+        }
 
-         $stmt = $conn->prepare($sql);
-         $stmt->bind_param(
-             "issssss",
-             $idTeks,
+        $stmt = $conn->prepare($sql);
+        $stmt->bind_param(
+            "isissssssss",
+            $passageId,
+            $questionType,
+            $questionNumber,
             $questionText,
             $optionA,
             $optionB,
             $optionC,
             $optionD,
-            $correctAnswer
+            $correctAnswer,
+            $explanation,
+            $difficulty
         );
         $stmt->execute();
 
@@ -1149,34 +1187,229 @@ PROMPT;
     {
         global $conn;
 
-        // Ensure we have a valid audio_listening row to attach this question to.
-        $idAudio = self::ensureListeningAudioId($questionData);
-         
-        $sql = "INSERT INTO soal_listening (id_audio, pertanyaan, opsi_a, opsi_b, opsi_c, opsi_d, jawaban_benar)
-                VALUES (?, ?, ?, ?, ?, ?, ?)";
-        
-        // Assign all values to local variables (required for bind_param in PHP 8.2+)
+        // Ensure we have a valid ielts_audio row to attach this question to.
+        $audioId = self::ensureIeltsListeningAudioId($questionData, $draft);
+
+        $allowedTypes = [
+            'multiple_choice', 'matching', 'plan_map_diagram', 'form_completion',
+            'note_completion', 'table_completion', 'flow_chart_completion',
+            'summary_completion', 'sentence_completion', 'short_answer',
+        ];
+        $questionType = 'multiple_choice';
+        if (!empty($questionData['question_type']) && in_array($questionData['question_type'], $allowedTypes, true)) {
+            $questionType = $questionData['question_type'];
+        }
+
+        // Auto-assign next question number within the audio.
+        $questionNumber = 0;
+        $seqStmt = $conn->prepare("SELECT COALESCE(MAX(question_number), 0) AS max_num FROM ielts_listening_questions WHERE audio_id = ?");
+        if ($seqStmt) {
+            $seqStmt->bind_param("i", $audioId);
+            $seqStmt->execute();
+            $seqRow = $seqStmt->get_result()->fetch_assoc();
+            $seqStmt->close();
+            $questionNumber = ((int)($seqRow['max_num'] ?? 0)) + 1;
+        }
+        if ($questionNumber <= 0) {
+            $questionNumber = (int)($questionData['question_number'] ?? 1);
+            if ($questionNumber <= 0) {
+                $questionNumber = 1;
+            }
+        }
+
+        $sql = "INSERT INTO ielts_listening_questions
+                    (audio_id, question_type, question_number, question_text, option_a, option_b, option_c, option_d, correct_answer, explanation, difficulty, status)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active')";
+
         $questionText = (string) ($questionData['question_text'] ?? '');
         $optionA = (string) ($options['A'] ?? '');
         $optionB = (string) ($options['B'] ?? '');
-         $optionC = (string) ($options['C'] ?? '');
-         $optionD = (string) ($options['D'] ?? '');
-         $correctAnswer = (string) ($questionData['correct_answer'] ?? '');
+        $optionC = (string) ($options['C'] ?? '');
+        $optionD = (string) ($options['D'] ?? '');
+        $correctAnswer = (string) ($questionData['correct_answer'] ?? '');
+        $explanation = isset($questionData['explanation']) && $questionData['explanation'] !== '' ? (string) $questionData['explanation'] : null;
+        $difficulty = (string) ($questionData['difficulty_level'] ?? ($draft['difficulty'] ?? 'medium'));
+        if (!in_array($difficulty, ['easy', 'medium', 'hard'], true)) {
+            $difficulty = 'medium';
+        }
 
-         $stmt = $conn->prepare($sql);
-         $stmt->bind_param(
-             "issssss",
-             $idAudio,
+        $stmt = $conn->prepare($sql);
+        $stmt->bind_param(
+            "isissssssss",
+            $audioId,
+            $questionType,
+            $questionNumber,
             $questionText,
             $optionA,
             $optionB,
             $optionC,
             $optionD,
-            $correctAnswer
+            $correctAnswer,
+            $explanation,
+            $difficulty
         );
         $stmt->execute();
 
         return $conn->insert_id;
+    }
+
+    /**
+     * Ensure there is a valid ielts_passages row and return its id.
+     */
+    private static function ensureIeltsReadingPassageId(array $questionData, $draft = null): int
+    {
+        global $conn;
+
+        $columns = self::getTableColumns('ielts_passages');
+        if (empty($columns)) {
+            throw new Exception('ielts_passages table does not exist; cannot publish reading question.');
+        }
+
+        $idCol = in_array('id', $columns, true) ? 'id' : 'id';
+        $preferredId = self::getPreferredIdFromQuestionData($questionData, ['passage_id', 'id_teks']);
+        if ($preferredId > 0 && self::rowExists('ielts_passages', $idCol, $preferredId)) {
+            return $preferredId;
+        }
+
+        $res = $conn->query('SELECT `' . $idCol . '` AS id_value FROM ielts_passages ORDER BY `' . $idCol . '` ASC LIMIT 1');
+        if ($res && $row = $res->fetch_assoc()) {
+            $idVal = (int) ($row['id_value'] ?? 0);
+            if ($idVal > 0) {
+                return $idVal;
+            }
+        }
+
+        $title = (string) ($questionData['passage_title'] ?? 'AI Passage (Auto)');
+        $content = (string) ($questionData['passage_text'] ?? '');
+        if ($content === '') {
+            $content = 'Auto-created passage for AI-published reading questions.';
+        }
+        $difficulty = (string) ($questionData['difficulty_level'] ?? ($draft['difficulty'] ?? 'medium'));
+        if (!in_array($difficulty, ['easy', 'medium', 'hard'], true)) {
+            $difficulty = 'medium';
+        }
+        $testType = (string) ($questionData['test_type'] ?? 'academic');
+        if (!in_array($testType, ['academic', 'general'], true)) {
+            $testType = 'academic';
+        }
+
+        $insertCols = [];
+        $placeholders = [];
+        $values = [];
+        $types = '';
+
+        $colValues = [
+            'passage_number' => 1,
+            'title' => $title,
+            'content' => $content,
+            'topic_category' => (string) ($questionData['topic_category'] ?? 'ai'),
+            'word_count' => str_word_count($content),
+            'difficulty' => $difficulty,
+            'test_type' => $testType,
+            'status' => 'active',
+        ];
+        foreach ($colValues as $col => $val) {
+            if (in_array($col, $columns, true)) {
+                $insertCols[] = $col;
+                $placeholders[] = '?';
+                $values[] = $val;
+                $types .= is_int($val) ? 'i' : 's';
+            }
+        }
+
+        if (empty($insertCols)) {
+            throw new Exception('Unable to create ielts_passages row: no known columns.');
+        }
+
+        $sql = 'INSERT INTO ielts_passages (' . implode(',', $insertCols) . ') VALUES (' . implode(',', $placeholders) . ')';
+        $stmt = $conn->prepare($sql);
+        if (!$stmt) {
+            throw new Exception('Failed to prepare ielts_passages insert: ' . $conn->error);
+        }
+        $stmt->bind_param($types, ...$values);
+        $stmt->execute();
+        $newId = (int) $conn->insert_id;
+        $stmt->close();
+
+        if ($newId <= 0) {
+            throw new Exception('Failed to create ielts_passages row.');
+        }
+        return $newId;
+    }
+
+    /**
+     * Ensure there is a valid ielts_audio row and return its id.
+     */
+    private static function ensureIeltsListeningAudioId(array $questionData, $draft = null): int
+    {
+        global $conn;
+
+        $columns = self::getTableColumns('ielts_audio');
+        if (empty($columns)) {
+            throw new Exception('ielts_audio table does not exist; cannot publish listening question.');
+        }
+
+        $preferredId = self::getPreferredIdFromQuestionData($questionData, ['audio_id', 'id_audio']);
+        if ($preferredId > 0 && self::rowExists('ielts_audio', 'id', $preferredId)) {
+            return $preferredId;
+        }
+
+        $res = $conn->query('SELECT `id` AS id_value FROM ielts_audio ORDER BY `id` ASC LIMIT 1');
+        if ($res && $row = $res->fetch_assoc()) {
+            $idVal = (int) ($row['id_value'] ?? 0);
+            if ($idVal > 0) {
+                return $idVal;
+            }
+        }
+
+        $title = (string) ($questionData['audio_title'] ?? 'AI Audio (Auto)');
+        $transcript = (string) ($questionData['audio_script'] ?? '');
+        if ($transcript === '') {
+            $transcript = 'Auto-created audio transcript for AI-published listening questions.';
+        }
+        $partNumber = (int) ($draft['part'] ?? ($questionData['part'] ?? 1));
+        if ($partNumber < 1 || $partNumber > 4) {
+            $partNumber = 1;
+        }
+
+        $insertCols = [];
+        $placeholders = [];
+        $values = [];
+        $types = '';
+
+        $colValues = [
+            'part_number' => $partNumber,
+            'title' => $title,
+            'transcript' => $transcript,
+            'status' => 'active',
+        ];
+        foreach ($colValues as $col => $val) {
+            if (in_array($col, $columns, true)) {
+                $insertCols[] = $col;
+                $placeholders[] = '?';
+                $values[] = $val;
+                $types .= is_int($val) ? 'i' : 's';
+            }
+        }
+
+        if (empty($insertCols)) {
+            throw new Exception('Unable to create ielts_audio row: no known columns.');
+        }
+
+        $sql = 'INSERT INTO ielts_audio (' . implode(',', $insertCols) . ') VALUES (' . implode(',', $placeholders) . ')';
+        $stmt = $conn->prepare($sql);
+        if (!$stmt) {
+            throw new Exception('Failed to prepare ielts_audio insert: ' . $conn->error);
+        }
+        $stmt->bind_param($types, ...$values);
+        $stmt->execute();
+        $newId = (int) $conn->insert_id;
+        $stmt->close();
+
+        if ($newId <= 0) {
+            throw new Exception('Failed to create ielts_audio row.');
+        }
+        return $newId;
     }
 
     private static function publishToWriting($draft, $questionData)
@@ -1830,10 +2063,19 @@ PROMPT;
             'soal_structure',
             'soal_reading',
             'soal_listening',
+            'ielts_reading_questions',
+            'ielts_listening_questions',
+            'ielts_writing_prompts',
+            'ielts_speaking_prompts',
         ];
         if (!in_array($productionTable, $allowedTables, true)) {
             throw new Exception("Invalid production_table: {$productionTable}");
         }
+
+        // IELTS tables use `id`; legacy tables use `id_soal`.
+        $pkColumn = in_array($productionTable, ['ielts_reading_questions', 'ielts_listening_questions', 'ielts_writing_prompts', 'ielts_speaking_prompts'], true)
+            ? 'id'
+            : 'id_soal';
 
         // Validate and extract production_id
         $productionId = (int)($published['production_id'] ?? 0);
@@ -1842,8 +2084,7 @@ PROMPT;
         }
 
         // Delete the production row using prepared statement
-        // Primary key column is 'id_soal' in all production tables (confirmed from AntiPlagiarismHelper)
-        $deleteStmt = $conn->prepare("DELETE FROM `{$productionTable}` WHERE id_soal = ?");
+        $deleteStmt = $conn->prepare("DELETE FROM `{$productionTable}` WHERE `{$pkColumn}` = ?");
         if (!$deleteStmt) {
             throw new Exception("Failed to prepare delete statement for {$productionTable}");
         }
@@ -1858,7 +2099,7 @@ PROMPT;
         $deleteStmt->close();
 
         if ($affectedRows === 0) {
-            throw new Exception("Production row not found or already deleted (table={$productionTable}, id_soal={$productionId})");
+            throw new Exception("Production row not found or already deleted (table={$productionTable}, {$pkColumn}={$productionId})");
         }
 
         if ($affectedRows !== 1) {

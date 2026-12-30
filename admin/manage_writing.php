@@ -20,6 +20,26 @@ if ($tt_col_res && $tt_col_res->num_rows > 0) {
     $has_test_type = true;
 }
 
+// Optional image_url support (only if the column exists; guarded add when missing)
+$has_image_url = false;
+$img_col_res = $conn->query("SHOW COLUMNS FROM ielts_writing_prompts LIKE 'image_url'");
+if ($img_col_res && $img_col_res->num_rows > 0) {
+    $has_image_url = true;
+} else {
+    try {
+        $altered = @$conn->query("ALTER TABLE ielts_writing_prompts ADD COLUMN image_url VARCHAR(500) DEFAULT NULL");
+        if ($altered) {
+            $has_image_url = true;
+        }
+    } catch (Throwable $e) {
+        $has_image_url = false;
+    }
+    if (!$has_image_url) {
+        $message = 'Note: image_url column is missing. Please add it via migration to enable Task 1 images.';
+        $message_type = 'error';
+    }
+}
+
 // Handle form submissions
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!csrf_verify()) {
@@ -39,21 +59,90 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $test_type = in_array($_POST['test_type'] ?? 'academic', ['academic', 'general'], true) ? $_POST['test_type'] : 'academic';
         
         if (!empty($prompt_text)) {
-            if ($has_test_type) {
-                $stmt = $conn->prepare("INSERT INTO ielts_writing_prompts (task_number, prompt_text, topic_category, model_answer, min_words, difficulty, test_type) VALUES (?, ?, ?, ?, ?, ?, ?)");
-                $stmt->bind_param("isssiss", $task_number, $prompt_text, $topic_category, $model_answer, $min_words, $difficulty, $test_type);
-            } else {
-                $stmt = $conn->prepare("INSERT INTO ielts_writing_prompts (task_number, prompt_text, topic_category, model_answer, min_words, difficulty) VALUES (?, ?, ?, ?, ?, ?)");
-                $stmt->bind_param("isssis", $task_number, $prompt_text, $topic_category, $model_answer, $min_words, $difficulty);
+            $image_url = null;
+            $upload_error = '';
+            if (isset($_FILES['image_file']) && is_array($_FILES['image_file']) && ($_FILES['image_file']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
+                $file = $_FILES['image_file'];
+                if (($file['error'] ?? UPLOAD_ERR_OK) !== UPLOAD_ERR_OK) {
+                    $upload_error = 'Image upload failed. Please try again.';
+                } elseif (($file['size'] ?? 0) > 5 * 1024 * 1024) {
+                    $upload_error = 'Image is too large (max 5MB).';
+                } else {
+                    $ext = strtolower(pathinfo($file['name'] ?? '', PATHINFO_EXTENSION));
+                    $allowed = ['png', 'jpg', 'jpeg', 'webp', 'gif'];
+                    if (!in_array($ext, $allowed, true) || !is_valid_image_upload($file['tmp_name'] ?? '', $ext, $allowed)) {
+                        $upload_error = 'Invalid image. Allowed: PNG, JPG, JPEG, WEBP, GIF.';
+                    } else {
+                        $upload_dir = '../uploads/writing/';
+                        if (!is_dir($upload_dir)) {
+                            @mkdir($upload_dir, 0755, true);
+                        }
+                        if (!is_dir($upload_dir) || !is_writable($upload_dir)) {
+                            $upload_error = 'Upload directory is not available.';
+                        } else {
+                            $new_name = bin2hex(random_bytes(8)) . '.' . $ext;
+                            $target = $upload_dir . $new_name;
+                            if (move_uploaded_file($file['tmp_name'], $target)) {
+                                $image_url = 'uploads/writing/' . $new_name;
+                            } else {
+                                $upload_error = 'Failed to save uploaded image.';
+                            }
+                        }
+                    }
+                }
             }
-            if ($stmt->execute()) {
-                $message = 'Writing prompt added successfully.';
-                $message_type = 'success';
-            } else {
-                $message = 'Failed to add prompt.';
+            if ($upload_error !== '') {
+                $message = $upload_error;
                 $message_type = 'error';
+            } else {
+                $cols = ['task_number', 'prompt_text', 'topic_category', 'model_answer', 'min_words', 'difficulty'];
+                $types = 'isssis';
+                $vals = [$task_number, $prompt_text, $topic_category, $model_answer, $min_words, $difficulty];
+                if ($has_test_type) {
+                    $cols[] = 'test_type';
+                    $types .= 's';
+                    $vals[] = $test_type;
+                }
+                if ($has_image_url) {
+                    $cols[] = 'image_url';
+                    $types .= 's';
+                    $vals[] = $image_url;
+                }
+                $placeholders = implode(', ', array_fill(0, count($cols), '?'));
+                $stmt = $conn->prepare("INSERT INTO ielts_writing_prompts (" . implode(', ', $cols) . ") VALUES ({$placeholders})");
+                $stmt->bind_param($types, ...$vals);
+                if ($stmt->execute()) {
+                    $message = 'Writing prompt added successfully.';
+                    $message_type = 'success';
+                } else {
+                    $message = 'Failed to add prompt.';
+                    $message_type = 'error';
+                }
+                $stmt->close();
             }
+        }
+    } elseif ($action === 'remove_image') {
+        $id = (int)($_POST['id'] ?? 0);
+        if ($has_image_url && $id > 0) {
+            $old_res = $conn->prepare("SELECT image_url FROM ielts_writing_prompts WHERE id = ?");
+            $old_res->bind_param("i", $id);
+            $old_res->execute();
+            $old_row = $old_res->get_result()->fetch_assoc();
+            $old_res->close();
+            if (!empty($old_row['image_url'])) {
+                $old_path = '../' . $old_row['image_url'];
+                $real_base = realpath('../uploads/writing');
+                $real_old = realpath($old_path);
+                if ($real_base && $real_old && strpos($real_old, $real_base . DIRECTORY_SEPARATOR) === 0 && is_file($real_old)) {
+                    @unlink($real_old);
+                }
+            }
+            $stmt = $conn->prepare("UPDATE ielts_writing_prompts SET image_url = NULL WHERE id = ?");
+            $stmt->bind_param("i", $id);
+            $stmt->execute();
             $stmt->close();
+            $message = 'Image removed.';
+            $message_type = 'success';
         }
     } elseif ($action === 'delete') {
         $id = (int)($_POST['id'] ?? 0);
@@ -160,6 +249,19 @@ $prompts = $conn->query("SELECT * FROM ielts_writing_prompts $where ORDER BY tas
                                         </div>
                                     </div>
                                     <p style="font-size:0.9rem;color:var(--gray-700);margin-bottom:0.5rem;white-space:pre-line;"><?php echo htmlspecialchars(substr($p['prompt_text'], 0, 300)); ?><?php echo strlen($p['prompt_text']) > 300 ? '...' : ''; ?></p>
+                                    <?php if ($has_image_url && !empty($p['image_url'])): ?>
+                                        <div class="mb-2 d-flex align-items-start gap-2">
+                                            <a href="../<?php echo htmlspecialchars($p['image_url']); ?>" target="_blank" rel="noopener">
+                                                <img src="../<?php echo htmlspecialchars($p['image_url']); ?>" alt="Task 1 image" style="max-width:220px;max-height:140px;border:1px solid var(--border-color);border-radius:var(--radius-md);object-fit:contain;">
+                                            </a>
+                                            <form method="POST" style="display:inline;" onsubmit="return confirm('Remove this image?')">
+                                                <?php echo csrf_field(); ?>
+                                                <input type="hidden" name="action" value="remove_image">
+                                                <input type="hidden" name="id" value="<?php echo (int)$p['id']; ?>">
+                                                <button type="submit" class="btn btn-sm btn-link text-danger p-0" style="font-size:0.78rem;"><i class="fas fa-image-slash"></i> Remove image</button>
+                                            </form>
+                                        </div>
+                                    <?php endif; ?>
                                     <?php if (!empty($p['topic_category'])): ?>
                                         <span style="font-size:0.75rem;color:var(--gray-400);">Category: <?php echo htmlspecialchars($p['topic_category']); ?></span>
                                     <?php endif; ?>
@@ -185,7 +287,7 @@ $prompts = $conn->query("SELECT * FROM ielts_writing_prompts $where ORDER BY tas
                     <h5 class="modal-title fw-bold">Add Writing Prompt</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
-                <form method="POST">
+                <form method="POST" enctype="multipart/form-data">
                     <?php echo csrf_field(); ?>
                     <input type="hidden" name="action" value="add">
                     <div class="modal-body" style="padding:1.5rem;">
@@ -222,6 +324,12 @@ $prompts = $conn->query("SELECT * FROM ielts_writing_prompts $where ORDER BY tas
                                 <label class="form-label fw-bold" style="font-size:0.85rem;">Prompt Text</label>
                                 <textarea name="prompt_text" class="form-control" rows="5" required placeholder="Enter the writing prompt..."></textarea>
                             </div>
+                            <?php if ($has_image_url): ?>
+                            <div class="col-12">
+                                <label class="form-label fw-bold" style="font-size:0.85rem;">Task 1 Image <small class="text-muted">(optional, PNG/JPG/JPEG/WEBP/GIF, max 5MB)</small></label>
+                                <input type="file" name="image_file" class="form-control" accept="image/png,image/jpeg,image/webp,image/gif">
+                            </div>
+                            <?php endif; ?>
                             <div class="col-12">
                                 <label class="form-label fw-bold" style="font-size:0.85rem;">Model Answer (Band 9 sample)</label>
                                 <textarea name="model_answer" class="form-control" rows="6" placeholder="Optional: provide a model answer for reference"></textarea>

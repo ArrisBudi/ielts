@@ -8,6 +8,17 @@ if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'admin') {
 }
 
 header('Content-Type: application/json');
+header('X-Content-Type-Options: nosniff');
+
+require_once __DIR__ . '/../includes/security.php';
+
+// Soft CSRF check: reject only when a CSRF token is actually supplied.
+$csrf_candidate = $_POST['csrf_token'] ?? ($_SERVER['HTTP_X_CSRF_TOKEN'] ?? '');
+if (is_string($csrf_candidate) && $csrf_candidate !== '' && !csrf_verify($csrf_candidate)) {
+    http_response_code(403);
+    echo json_encode(['success' => false, 'error' => 'Invalid CSRF token']);
+    exit;
+}
 
 $text = $_POST['text'] ?? '';
 $section = $_POST['section'] ?? 'structure';

@@ -503,11 +503,28 @@ if (!function_exists('generateTrialQuestions')) {
             $stmt = $conn->prepare("SELECT id as id_soal FROM ielts_reading_questions WHERE status = 'active' ORDER BY RAND() LIMIT $trialTarget");
             $stmt->execute();
             $questions = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
-        } else {
-            // Writing / Speaking
-            $stmt = $conn->prepare("SELECT id as id_soal FROM $table WHERE status = 'active' ORDER BY RAND() LIMIT $trialTarget");
-            $stmt->execute();
-            $questions = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+        } elseif ($section == 'writing') {
+            // Writing: one Task 1 + one Task 2 prompt
+            for ($task = 1; $task <= 2; $task++) {
+                $stmt = $conn->prepare("SELECT id as id_soal FROM ielts_writing_prompts WHERE task_number = ? AND status = 'active' ORDER BY RAND() LIMIT 1");
+                if (!$stmt) continue;
+                $stmt->bind_param("i", $task);
+                $stmt->execute();
+                $row = $stmt->get_result()->fetch_assoc();
+                $stmt->close();
+                if ($row) $questions[] = $row;
+            }
+        } elseif ($section == 'speaking') {
+            // Speaking: one prompt for each of Part 1, 2, 3
+            for ($part = 1; $part <= 3; $part++) {
+                $stmt = $conn->prepare("SELECT id as id_soal FROM ielts_speaking_prompts WHERE part_number = ? AND status = 'active' ORDER BY RAND() LIMIT 1");
+                if (!$stmt) continue;
+                $stmt->bind_param("i", $part);
+                $stmt->execute();
+                $row = $stmt->get_result()->fetch_assoc();
+                $stmt->close();
+                if ($row) $questions[] = $row;
+            }
         }
 
         $order_num = 1;
@@ -1079,6 +1096,34 @@ if (!function_exists('calculateReadingBand')) {
     }
 }
 
+if (!function_exists('calculateReadingBandGT')) {
+    /**
+     * Convert raw reading score (out of 40) to IELTS General Training Band.
+     * Listening conversion is identical for Academic and General Training.
+     */
+    function calculateReadingBandGT($correct)
+    {
+        $correct = max(0, min(40, (int)$correct));
+        if ($correct >= 40) return 9.0;
+        if ($correct >= 39) return 8.5;
+        if ($correct >= 37) return 8.0;
+        if ($correct >= 35) return 7.5;
+        if ($correct >= 33) return 7.0;
+        if ($correct >= 30) return 6.5;
+        if ($correct >= 27) return 6.0;
+        if ($correct >= 23) return 5.5;
+        if ($correct >= 19) return 5.0;
+        if ($correct >= 15) return 4.5;
+        if ($correct >= 12) return 4.0;
+        if ($correct >= 9)  return 3.5;
+        if ($correct >= 6)  return 3.0;
+        if ($correct >= 4)  return 2.5;
+        if ($correct >= 2)  return 2.0;
+        if ($correct >= 1)  return 1.0;
+        return 0.0;
+    }
+}
+
 if (!function_exists('calculateWritingBand')) {
     /**
      * Calculate Writing band from sub-criteria
@@ -1325,11 +1370,38 @@ if (!function_exists('getIeltsQuestionOptions')) {
     /**
      * Return selectable options for a question based on its data/type.
      * MCQ (options present) keep A-D; TFNG/YNNG get their fixed options.
-     * Returns [] when the question should be rendered as a text input.
+     * matching_* / diagram_label / plan_map use A-D radios when option_a..d
+     * are present, otherwise answer text input. Completion/short answer types
+     * always return [] (rendered as a text input).
      */
     function getIeltsQuestionOptions($question)
     {
         if (!is_array($question)) {
+            return [];
+        }
+
+        $type = strtolower(trim((string)($question['question_type'] ?? '')));
+
+        if ($type === 'true_false_not_given') {
+            return [
+                ['value' => 'TRUE', 'label' => 'TRUE', 'letter' => null, 'marker' => 'T'],
+                ['value' => 'FALSE', 'label' => 'FALSE', 'letter' => null, 'marker' => 'F'],
+                ['value' => 'NOT GIVEN', 'label' => 'NOT GIVEN', 'letter' => null, 'marker' => 'N'],
+            ];
+        }
+        if ($type === 'yes_no_not_given') {
+            return [
+                ['value' => 'YES', 'label' => 'YES', 'letter' => null, 'marker' => 'Y'],
+                ['value' => 'NO', 'label' => 'NO', 'letter' => null, 'marker' => 'N'],
+                ['value' => 'NOT GIVEN', 'label' => 'NOT GIVEN', 'letter' => null, 'marker' => 'N'],
+            ];
+        }
+
+        $text_only_types = [
+            'sentence_completion', 'summary_completion', 'note_completion',
+            'table_completion', 'flow_chart_completion', 'short_answer',
+        ];
+        if (in_array($type, $text_only_types, true) || substr($type, -11) === '_completion') {
             return [];
         }
 
@@ -1349,22 +1421,62 @@ if (!function_exists('getIeltsQuestionOptions')) {
             return $mcq;
         }
 
-        $type = strtolower(trim((string)($question['question_type'] ?? '')));
+        return [];
+    }
+}
+
+if (!function_exists('getIeltsQuestionInstruction')) {
+    /**
+     * Per-question-type instruction text. Returns safe HTML (only <b> tags).
+     */
+    function getIeltsQuestionInstruction($question, $section = '')
+    {
+        $type = is_array($question) ? strtolower(trim((string)($question['question_type'] ?? ''))) : '';
+        $based = ($section === 'reading') ? ' based on the text' : '';
+
         if ($type === 'true_false_not_given') {
-            return [
-                ['value' => 'TRUE', 'label' => 'TRUE', 'letter' => null, 'marker' => 'T'],
-                ['value' => 'FALSE', 'label' => 'FALSE', 'letter' => null, 'marker' => 'F'],
-                ['value' => 'NOT GIVEN', 'label' => 'NOT GIVEN', 'letter' => null, 'marker' => 'N'],
-            ];
+            return 'Do the following statements agree with the information given in the text? Write <b>TRUE</b>, <b>FALSE</b> or <b>NOT GIVEN</b>.';
         }
         if ($type === 'yes_no_not_given') {
-            return [
-                ['value' => 'YES', 'label' => 'YES', 'letter' => null, 'marker' => 'Y'],
-                ['value' => 'NO', 'label' => 'NO', 'letter' => null, 'marker' => 'N'],
-                ['value' => 'NOT GIVEN', 'label' => 'NOT GIVEN', 'letter' => null, 'marker' => 'N'],
-            ];
+            return 'Do the following statements agree with the views/claims of the writer? Write <b>YES</b>, <b>NO</b> or <b>NOT GIVEN</b>.';
         }
-        return [];
+        if ($type === 'matching_headings') {
+            return 'Choose the correct heading for each question.';
+        }
+        if ($type === 'matching_features') {
+            return 'Choose the correct feature/answer.';
+        }
+        if ($type === 'matching_sentence_endings') {
+            return 'Choose the correct sentence ending.';
+        }
+        if ($type === 'matching_information' || strpos($type, 'matching_') === 0) {
+            return 'Choose the correct answer.';
+        }
+        if ($type === 'diagram_label') {
+            return 'Label the diagram.';
+        }
+        if ($type === 'plan_map' || $type === 'plan_map_label' || $type === 'plan_label') {
+            return 'Label the plan/map.';
+        }
+        if ($type === 'sentence_completion') {
+            return 'Complete the sentence. Write <b>ONE WORD ONLY</b> for each answer.';
+        }
+        if ($type === 'summary_completion') {
+            return 'Complete the summary. Write <b>ONE WORD ONLY</b> for each answer.';
+        }
+        if ($type === 'note_completion') {
+            return 'Complete the notes. Write <b>ONE WORD ONLY</b> for each answer.';
+        }
+        if ($type === 'table_completion') {
+            return 'Complete the table. Write <b>ONE WORD ONLY</b> for each answer.';
+        }
+        if ($type === 'flow_chart_completion') {
+            return 'Complete the flow-chart. Write <b>ONE WORD ONLY</b> for each answer.';
+        }
+        if ($type === 'short_answer') {
+            return 'Answer the question. Write <b>ONE WORD ONLY</b> for each answer.';
+        }
+        return 'Choose the correct letter, <b>A</b>, <b>B</b>, <b>C</b> or <b>D</b>' . $based . '.';
     }
 }
 
@@ -1420,7 +1532,8 @@ if (!function_exists('recordWrongAnswers')) {
                 SELECT ju.id_soal, ju.jawaban AS user_answer, s.correct_answer AS correct_answer
                 FROM jawaban_user ju 
                 JOIN $table s ON ju.id_soal = s.id 
-                WHERE ju.id_user = ? AND ju.test_session = ? AND ju.section = ?
+                WHERE ju.id_user = ? AND ju.test_session COLLATE utf8mb4_unicode_ci = ? COLLATE utf8mb4_unicode_ci
+                  AND ju.section COLLATE utf8mb4_unicode_ci = ? COLLATE utf8mb4_unicode_ci
             ");
             if (!$stmt) continue;
             $stmt->bind_param("iss", $user_id, $test_session, $section);
@@ -1454,6 +1567,7 @@ if (!function_exists('recordWrongAnswers')) {
                         END,
                         mastery_level = GREATEST(0, mastery_level - 1)
                 ");
+                if (!$ins) continue;
                 $ins->bind_param("iis", $user_id, $w['id_soal'], $section);
                 $ins->execute();
                 $ins->close();

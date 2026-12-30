@@ -1068,7 +1068,7 @@ foreach ($part_structure as $p => $info) {
             <?php else:
                 $audio_path = buildAudioPath($audio_src);
             ?>
-                <audio controls id="audioPlayer" style="flex:1; height:36px;">
+                <audio controls preload="metadata" id="audioPlayer" style="flex:1; height:36px;">
                     <source src="<?php echo htmlspecialchars($audio_path); ?>" type="audio/mpeg">
                 </audio>
             <?php endif; endif; ?>
@@ -1099,7 +1099,7 @@ foreach ($part_structure as $p => $info) {
                     </button>
                 </div>
                 <div class="iot-q-group-instruction">
-                    Choose the correct letter, <b>A</b>, <b>B</b>, <b>C</b> or <b>D</b>.
+                    <?php echo getIeltsQuestionInstruction($question, $section); ?>
                 </div>
             </div>
             <?php elseif ($section == 'reading'): ?>
@@ -1108,7 +1108,7 @@ foreach ($part_structure as $p => $info) {
                     Questions <?php echo $question_num; ?>-<?php echo min($question_num + 2, $total_questions); ?>
                 </div>
                 <div class="iot-q-group-instruction">
-                    Choose the correct letter, <b>A</b>, <b>B</b>, <b>C</b> or <b>D</b> based on the text.
+                    <?php echo getIeltsQuestionInstruction($question, $section); ?>
                 </div>
             </div>
             <?php endif; ?>
@@ -1195,7 +1195,7 @@ foreach ($part_structure as $p => $info) {
                                     <i class="fas fa-stop" aria-hidden="true"></i> Stop Recording
                                 </button>
                             </div>
-                            <audio id="recordedAudio" controls class="rec-audio" style="display:none;"></audio>
+                            <audio id="recordedAudio" controls preload="metadata" class="rec-audio" style="display:none;"></audio>
                             <div id="uploadStatus" class="rec-upload" role="status" aria-live="polite"></div>
                         </div>
 

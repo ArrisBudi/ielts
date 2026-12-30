@@ -178,4 +178,16 @@ SET @sql = IF(@tbl = 1 AND @idx = 0,
     'SELECT 1');
 PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
 
+-- ------------------------------------------------------------
+-- Documentation notes (newer admin/apply_schema_fixes.php steps)
+-- ------------------------------------------------------------
+-- The admin tool also adds these optional columns when missing:
+--   ielts_writing_prompts.image_url  VARCHAR(255) NULL
+--   ielts_writing_prompts.test_type  VARCHAR(20)  NULL
+--   ielts_speaking_prompts.test_type VARCHAR(20)  NULL
+-- and unifies test_session collation to utf8mb4_unicode_ci on existing
+-- tables (test_sessions, test_questions, jawaban_user, test_results,
+-- test_transactions) only when the current collation differs.
+-- Each collation ALTER is independent and failures do not abort other steps.
+
 SELECT 'ielts_schema_fixes migration completed' AS status;

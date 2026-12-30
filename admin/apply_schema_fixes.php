@@ -26,7 +26,7 @@ function sfTableExists($conn, $table)
 
 function sfColumnInfo($conn, $table, $column)
 {
-    $stmt = $conn->prepare("SELECT COLUMN_NAME, DATA_TYPE, COLUMN_TYPE, IS_NULLABLE FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?");
+    $stmt = $conn->prepare("SELECT COLUMN_NAME, DATA_TYPE, COLUMN_TYPE, IS_NULLABLE, COLLATION_NAME, CHARACTER_SET_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?");
     if (!$stmt) {
         return null;
     }
@@ -233,7 +233,64 @@ function sfBuildPlan($conn)
         }
     }
 
-    // 7. Composite indexes
+    // 7. Writing/speaking prompt optional columns
+    $promptColumnSpecs = [
+        ['table' => 'ielts_writing_prompts', 'column' => 'image_url', 'definition' => 'VARCHAR(255) NULL'],
+        ['table' => 'ielts_writing_prompts', 'column' => 'test_type', 'definition' => 'VARCHAR(20) NULL'],
+        ['table' => 'ielts_speaking_prompts', 'column' => 'test_type', 'definition' => 'VARCHAR(20) NULL'],
+    ];
+    foreach ($promptColumnSpecs as $spec) {
+        $table = $spec['table'];
+        $column = $spec['column'];
+        if (!sfTableExists($conn, $table)) {
+            $notes[] = "Table {$table} not found; skipped column {$column}.";
+            continue;
+        }
+        if (sfColumnInfo($conn, $table, $column)) {
+            $notes[] = "Column {$table}.{$column} already exists.";
+            continue;
+        }
+        $actions[] = [
+            'label' => "Add column {$table}.{$column} ({$spec['definition']})",
+            'sql' => "ALTER TABLE `{$table}` ADD COLUMN `{$column}` {$spec['definition']}"
+        ];
+    }
+
+    // 8. Unify test_session collation to utf8mb4_unicode_ci where different
+    $collationTables = ['test_sessions', 'test_questions', 'jawaban_user', 'test_results', 'test_transactions'];
+    $stringDataTypes = ['varchar', 'char', 'tinytext', 'text', 'mediumtext', 'longtext'];
+    foreach ($collationTables as $table) {
+        if (!sfTableExists($conn, $table)) {
+            $notes[] = "Table {$table} not found; skipped collation check.";
+            continue;
+        }
+        $colInfo = sfColumnInfo($conn, $table, 'test_session');
+        if (!$colInfo) {
+            $notes[] = "Column {$table}.test_session not found; skipped collation check.";
+            continue;
+        }
+        $currentCollation = $colInfo['COLLATION_NAME'] ?? null;
+        if ($currentCollation === 'utf8mb4_unicode_ci') {
+            $notes[] = "Column {$table}.test_session already uses utf8mb4_unicode_ci.";
+            continue;
+        }
+        $dataType = strtolower((string)($colInfo['DATA_TYPE'] ?? ''));
+        if ($currentCollation === null || !in_array($dataType, $stringDataTypes, true)) {
+            $notes[] = "Column {$table}.test_session is not a collatable string column; skipped collation change.";
+            continue;
+        }
+        $columnType = (string)$colInfo['COLUMN_TYPE'];
+        if (!preg_match('/^[A-Za-z]+(?:\([0-9,]+\))?/', $columnType)) {
+            $notes[] = "Column {$table}.test_session has unexpected type metadata; skipped collation change.";
+            continue;
+        }
+        $actions[] = [
+            'label' => "Unify collation {$table}.test_session ({$currentCollation} -> utf8mb4_unicode_ci)",
+            'sql' => "ALTER TABLE `{$table}` MODIFY COLUMN `test_session` {$columnType} COLLATE utf8mb4_unicode_ci"
+        ];
+    }
+
+    // 9. Composite indexes
     $indexSpecs = [
         ['table' => 'test_results', 'name' => 'idx_tr_user_completed', 'columns' => ['id_user', 'completed_at']],
         ['table' => 'test_questions', 'name' => 'idx_tq_session_section_order', 'columns' => ['test_session', 'section', 'question_order']],

@@ -55,7 +55,7 @@ $page_css = '
     .results-card { background: #fff; border: 1px solid var(--border-color); border-radius: var(--radius-xl); overflow: hidden; }
     .results-card-header { padding: 1.15rem 1.5rem; border-bottom: 1px solid var(--border-light); display: flex; justify-content: space-between; align-items: center; }
     .results-card-header h5 { font-size: 0.95rem; font-weight: 700; margin: 0; }
-    .result-row { display: grid; grid-template-columns: 2fr 1fr 2.5fr 1.5fr 0.5fr; align-items: center; padding: 1rem 1.5rem; border-bottom: 1px solid var(--border-light); transition: background 0.15s; }
+    .result-row { display: grid; grid-template-columns: 2fr 1fr 2.5fr 1.5fr 1.1fr; align-items: center; padding: 1rem 1.5rem; border-bottom: 1px solid var(--border-light); transition: background 0.15s; }
     .result-row:last-child { border-bottom: none; }
     .result-row:hover { background: var(--gray-50); }
     .result-row .r-type { font-weight: 600; font-size: 0.9rem; color: var(--gray-800); }
@@ -65,7 +65,12 @@ $page_css = '
     .r-date { font-size: 0.82rem; color: var(--gray-500); }
     .r-action a { color: var(--gray-400); font-size: 0.9rem; transition: color 0.15s; }
     .r-action a:hover { color: var(--iot-teal); }
-    .result-header-row { display: grid; grid-template-columns: 2fr 1fr 2.5fr 1.5fr 0.5fr; padding: 0.65rem 1.5rem; background: var(--gray-50); font-size: 0.72rem; font-weight: 600; color: var(--gray-500); text-transform: uppercase; letter-spacing: 0.04em; border-bottom: 1px solid var(--border-light); }
+    .r-actions { display: flex; gap: 0.4rem; align-items: center; flex-wrap: wrap; }
+    .r-actions a { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.35rem 0.6rem; border-radius: var(--radius-sm); font-size: 0.75rem; font-weight: 600; text-decoration: none; border: 1px solid var(--border-color); color: var(--gray-600); background: #fff; transition: all 0.15s; }
+    .r-actions a:hover { border-color: var(--iot-teal); color: var(--iot-teal); }
+    .r-actions a.primary { background: var(--iot-navy); border-color: var(--iot-navy); color: #fff; }
+    .r-actions a.primary:hover { background: var(--iot-teal); border-color: var(--iot-teal); color: #fff; }
+    .result-header-row { display: grid; grid-template-columns: 2fr 1fr 2.5fr 1.5fr 1.1fr; padding: 0.65rem 1.5rem; background: var(--gray-50); font-size: 0.72rem; font-weight: 600; color: var(--gray-500); text-transform: uppercase; letter-spacing: 0.04em; border-bottom: 1px solid var(--border-light); }
     .pagination-bar { display: flex; justify-content: space-between; align-items: center; padding: 1rem 1.5rem; background: var(--gray-50); font-size: 0.82rem; color: var(--gray-500); border-top: 1px solid var(--border-light); }
     .pag-links { display: flex; gap: 0.3rem; }
     .pag-links a, .pag-links span { padding: 0.45rem 0.75rem; border-radius: var(--radius-sm); text-decoration: none; font-weight: 600; font-size: 0.82rem; transition: all 0.15s; }
@@ -142,7 +147,17 @@ include '../includes/user_header.php';
                         <span style="color: var(--section-speaking);">S:<?php echo number_format($sb, 1); ?></span>
                     </div>
                     <div class="r-date"><i class="far fa-calendar me-1"></i><?php echo date('M j, Y · H:i', strtotime($row['completed_at'])); ?></div>
-                    <div class="r-action"><a href="result.php?session=<?php echo urlencode($row['test_session']); ?>&type=<?php echo urlencode($row['test_type'] ?? 'exam'); ?>" title="View Details"><i class="fas fa-chevron-right"></i></a></div>
+                    <div class="r-action">
+                        <?php $is_completed = !empty($row['completed_at']); ?>
+                        <?php if ($is_completed): ?>
+                            <div class="r-actions">
+                                <a href="result.php?session=<?php echo htmlspecialchars(urlencode($row['test_session'])); ?>&type=<?php echo htmlspecialchars(urlencode($row['test_type'] ?? 'exam')); ?>" title="View Result">Result</a>
+                                <a href="review.php?session=<?php echo htmlspecialchars(urlencode($row['test_session'])); ?>" class="primary" title="Review Answers">Review</a>
+                            </div>
+                        <?php else: ?>
+                            <span style="font-size:0.75rem; color: var(--gray-400);">In progress</span>
+                        <?php endif; ?>
+                    </div>
                 </div>
             <?php endwhile; ?>
 

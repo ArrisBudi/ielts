@@ -450,7 +450,7 @@ $review_csrf_token = function_exists('csrf_token') ? csrf_token() : '';
                     <?php else:
                         $audio_path = buildAudioPath($audio_src);
                     ?>
-                        <audio controls id="audioPlayer" style="width:100%; border-radius:8px;">
+                        <audio controls preload="metadata" id="audioPlayer" style="width:100%; border-radius:8px;">
                             <source src="<?php echo htmlspecialchars($audio_path); ?>" type="audio/mpeg">
                         </audio>
                         <div class="speed-controls">
@@ -463,6 +463,16 @@ $review_csrf_token = function_exists('csrf_token') ? csrf_token() : '';
                     <?php endif; ?>
                     <?php else: ?>
                         <p style="color:#94a3b8; font-size:0.9rem;"><i class="fas fa-info-circle"></i> No audio file available for this recording.</p>
+                    <?php endif; ?>
+                    <?php if (!empty($audio['transcript'])): ?>
+                        <details class="audio-transcript-panel" style="margin-top:0.75rem; border:1px solid #e2e8f0; border-radius:8px; background:#f8fafc;">
+                            <summary style="cursor:pointer; padding:0.5rem 0.75rem; font-weight:600; color:#334155;">
+                                <i class="fas fa-file-alt me-1"></i> Audio Transcript
+                            </summary>
+                            <div style="padding:0 0.75rem 0.75rem; color:#475569; line-height:1.6; font-size:0.92rem;">
+                                <?php echo nl2br(htmlspecialchars($audio['transcript'], ENT_QUOTES, 'UTF-8')); ?>
+                            </div>
+                        </details>
                     <?php endif; ?>
                 </div>
             <?php endif; ?>
@@ -523,7 +533,7 @@ $review_csrf_token = function_exists('csrf_token') ? csrf_token() : '';
                     <?php if ($section === 'speaking' && !empty($speaking_audio_path)): ?>
                         <div class="writing-review-box" style="margin-top:0.75rem;">
                             <h6 style="color:#475569; font-weight:700; margin-bottom:0.75rem;"><i class="fas fa-microphone me-1"></i> Recorded Answer</h6>
-                            <audio controls style="width:100%;">
+                            <audio controls preload="metadata" style="width:100%;">
                                 <source src="<?php echo htmlspecialchars($speaking_audio_path, ENT_QUOTES, 'UTF-8'); ?>">
                                 Your browser does not support audio playback.
                             </audio>
@@ -576,6 +586,9 @@ $review_csrf_token = function_exists('csrf_token') ? csrf_token() : '';
 
                 <?php else: ?>
                     <!-- Listening/Reading: MCQ / TFNG / YNNG / completion / short answer review -->
+                    <div class="iot-q-group-instruction" style="margin-bottom:0.75rem; color:#475569; font-size:0.95rem;">
+                        <?php echo getIeltsQuestionInstruction($current, $section); ?>
+                    </div>
                     <div style="font-size:1.15rem; font-weight:500; color:#1e293b; line-height:1.6; margin-bottom:1.5rem;">
                         <?php echo nl2br(htmlspecialchars(html_entity_decode($current['question_text'] ?? '', ENT_QUOTES, 'UTF-8'), ENT_QUOTES, 'UTF-8')); ?>
                     </div>

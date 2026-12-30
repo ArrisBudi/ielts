@@ -92,10 +92,16 @@ $question_data = [
     'id' => $q_id,
     'question_num' => $question_num,
     'question_text' => $question['question_text'] ?? $question['pertanyaan'] ?? $question['prompt_text'] ?? $question['topic'] ?? '',
+    'question_type' => $question['question_type'] ?? '',
+    'question_options' => getIeltsQuestionOptions($question),
+    'instruction' => getIeltsQuestionInstruction($question, $section),
     'options' => [],
     'user_answer' => $user_answer,
     'section' => $section,
 ];
+if (isset($question['word_limit'])) {
+    $question_data['word_limit'] = $question['word_limit'];
+}
 
 // Add options for MCQ
 foreach (['A', 'B', 'C', 'D'] as $opt) {

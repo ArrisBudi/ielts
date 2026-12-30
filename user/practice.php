@@ -16,16 +16,101 @@ if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'student') {
 $website_title = getWebsiteTitle();
 $full_name = $_SESSION['full_name'] ?? 'Student';
 
-$weak_listening = 0;
-$weak_reading = 0;
-try {
-    $weak_listening = getWeakQuestionCount($_SESSION['user_id'], 'listening');
-    $weak_reading = getWeakQuestionCount($_SESSION['user_id'], 'reading');
-} catch (Exception $e) {}
+if (!function_exists('practiceWeakCount')) {
+    function practiceWeakCount($user_id, $section)
+    {
+        global $conn;
+        try {
+            $check = $conn->query("SHOW TABLES LIKE 'user_weak_questions'");
+            if (!$check || $check->num_rows === 0) return 0;
+        } catch (Throwable $e) {
+            return 0;
+        }
+        try {
+            return (int)getWeakQuestionCount($user_id, $section);
+        } catch (Throwable $e) {
+            return 0;
+        }
+    }
+}
+
+if (!function_exists('practiceSkillMeta')) {
+    function practiceSkillMeta($section, $skill_key)
+    {
+        global $conn;
+        $table_map = [
+            'listening' => 'ielts_listening_questions',
+            'reading' => 'ielts_reading_questions'
+        ];
+        $table = $table_map[$section] ?? null;
+        if (!$table) return ['count' => 0, 'tagged' => false];
+
+        $has_tag_column = false;
+        try {
+            $col_check = $conn->query("SHOW COLUMNS FROM $table LIKE 'question_tag'");
+            if ($col_check && $col_check->num_rows > 0) $has_tag_column = true;
+        } catch (Throwable $e) {}
+
+        $tagged = false;
+        if ($has_tag_column) {
+            try {
+                $tstmt = $conn->prepare("SELECT COUNT(*) AS cnt FROM $table WHERE status = 'active' AND question_tag IS NOT NULL AND TRIM(question_tag) <> ''");
+                if ($tstmt) {
+                    $tstmt->execute();
+                    $trow = $tstmt->get_result()->fetch_assoc();
+                    $tagged = ((int)($trow['cnt'] ?? 0)) > 0;
+                    $tstmt->close();
+                }
+            } catch (Throwable $e) {}
+        }
+
+        if ($tagged) {
+            try {
+                return ['count' => (int)getSkillQuestionCount($section, $skill_key), 'tagged' => true];
+            } catch (Throwable $e) {
+                return ['count' => 0, 'tagged' => true];
+            }
+        }
+
+        try {
+            $stmt = $conn->prepare("SELECT COUNT(*) AS cnt FROM $table WHERE status = 'active'");
+            if ($stmt) {
+                $stmt->execute();
+                $row = $stmt->get_result()->fetch_assoc();
+                $stmt->close();
+                return ['count' => (int)($row['cnt'] ?? 0), 'tagged' => false];
+            }
+        } catch (Throwable $e) {}
+        return ['count' => 0, 'tagged' => false];
+    }
+}
+
+$weak_listening = practiceWeakCount($_SESSION['user_id'], 'listening');
+$weak_reading = practiceWeakCount($_SESSION['user_id'], 'reading');
 $total_weak = $weak_listening + $weak_reading;
 
 $listening_skills = getListeningSkillTaxonomy();
 $reading_skills = getReadingSkillTaxonomy();
+
+$listening_skill_meta = [];
+$listening_fallback = false;
+foreach ($listening_skills as $key => $skill) {
+    $meta = practiceSkillMeta('listening', $key);
+    $listening_skill_meta[$key] = $meta;
+    if (!$meta['tagged']) $listening_fallback = true;
+}
+$listening_section_count = 0;
+foreach ($listening_skill_meta as $meta) { $listening_section_count = max($listening_section_count, (int)$meta['count']); }
+
+$reading_skill_meta = [];
+$reading_fallback = false;
+foreach ($reading_skills as $key => $skill) {
+    $meta = practiceSkillMeta('reading', $key);
+    $reading_skill_meta[$key] = $meta;
+    if (!$meta['tagged']) $reading_fallback = true;
+}
+$reading_section_count = 0;
+foreach ($reading_skill_meta as $meta) { $reading_section_count = max($reading_section_count, (int)$meta['count']); }
 
 $msg = $_GET['msg'] ?? '';
 
@@ -53,6 +138,10 @@ $page_css = '
     .quick-btn:hover { border-color: var(--iot-teal); color: var(--iot-teal); }
     .quick-btn.primary { background: var(--iot-navy); color: white; border-color: var(--iot-navy); }
     .quick-btn.primary:hover { background: var(--iot-teal); border-color: var(--iot-teal); }
+    .skill-count { font-size: 0.68rem; color: var(--gray-400); font-weight: 600; }
+    .skill-count.is-empty { color: #B45309; }
+    .skill-fallback-note { font-size: 0.76rem; color: var(--gray-500); margin: -0.25rem 0 0.85rem; display: flex; align-items: center; gap: 0.35rem; }
+    .weak-banner-empty { background: var(--gray-50); border: 1px dashed var(--border-color); border-radius: 14px; padding: 1rem 1.25rem; margin-bottom: 1.5rem; font-size: 0.85rem; color: var(--gray-500); }
 ';
 include '../includes/user_header.php';
 ?>
@@ -80,6 +169,8 @@ include '../includes/user_header.php';
         <?php if ($weak_reading > 0): ?><a href="learn.php?section=reading&start=1&mode=weak" class="quick-btn"><i class="fas fa-book-open"></i> Reading</a><?php endif; ?>
     </div>
 </div>
+<?php else: ?>
+<div class="weak-banner-empty"><i class="fas fa-check-circle me-2" style="color:var(--iot-teal);"></i>No weak areas to review right now. Pick a skill below to keep your streak going.</div>
 <?php endif; ?>
 
 <!-- Listening -->
@@ -89,11 +180,21 @@ include '../includes/user_header.php';
         <div><div class="section-title">Listening Comprehension</div><div class="section-subtitle">Practice identifying key information from audio</div></div>
     </div>
     <div class="quick-start"><a href="learn.php?section=listening&start=1&mode=practice" class="quick-btn primary"><i class="fas fa-play"></i> Random Practice</a></div>
+    <?php if ($listening_fallback): ?>
+        <div class="skill-fallback-note"><i class="fas fa-info-circle"></i> Skill tags are not set for all questions yet — each skill will practice all <?php echo $listening_section_count; ?> active listening questions.</div>
+    <?php endif; ?>
     <div class="skill-grid">
-        <?php foreach ($listening_skills as $key => $skill): ?>
-            <a href="learn.php?section=listening&skill=<?php echo $key; ?>&start=1&mode=practice" class="skill-card">
-                <div class="skill-name"><?php echo $skill['label']; ?></div>
-                <div class="skill-desc"><?php echo $skill['description']; ?></div>
+        <?php foreach ($listening_skills as $key => $skill): 
+            $meta = $listening_skill_meta[$key] ?? ['count' => 0, 'tagged' => false];
+        ?>
+            <a href="learn.php?section=listening&skill=<?php echo urlencode($key); ?>&start=1&mode=practice" class="skill-card">
+                <div class="skill-name"><?php echo htmlspecialchars($skill['label']); ?></div>
+                <div class="skill-desc"><?php echo htmlspecialchars($skill['description']); ?></div>
+                <?php if ($meta['tagged']): ?>
+                    <div class="skill-count <?php echo $meta['count'] > 0 ? '' : 'is-empty'; ?>"><?php echo $meta['count'] > 0 ? ((int)$meta['count'] . ' questions') : 'No tagged questions — will show all'; ?></div>
+                <?php elseif ($meta['count'] > 0): ?>
+                    <div class="skill-count"><?php echo (int)$meta['count']; ?> questions available</div>
+                <?php endif; ?>
             </a>
         <?php endforeach; ?>
     </div>
@@ -106,11 +207,21 @@ include '../includes/user_header.php';
         <div><div class="section-title">Reading Comprehension</div><div class="section-subtitle">Practice understanding academic passages</div></div>
     </div>
     <div class="quick-start"><a href="learn.php?section=reading&start=1&mode=practice" class="quick-btn primary"><i class="fas fa-play"></i> Random Practice</a></div>
+    <?php if ($reading_fallback): ?>
+        <div class="skill-fallback-note"><i class="fas fa-info-circle"></i> Skill tags are not set for all questions yet — each skill will practice all <?php echo $reading_section_count; ?> active reading questions.</div>
+    <?php endif; ?>
     <div class="skill-grid">
-        <?php foreach ($reading_skills as $key => $skill): ?>
-            <a href="learn.php?section=reading&skill=<?php echo $key; ?>&start=1&mode=practice" class="skill-card">
-                <div class="skill-name"><?php echo $skill['label']; ?></div>
-                <div class="skill-desc"><?php echo $skill['description']; ?></div>
+        <?php foreach ($reading_skills as $key => $skill): 
+            $meta = $reading_skill_meta[$key] ?? ['count' => 0, 'tagged' => false];
+        ?>
+            <a href="learn.php?section=reading&skill=<?php echo urlencode($key); ?>&start=1&mode=practice" class="skill-card">
+                <div class="skill-name"><?php echo htmlspecialchars($skill['label']); ?></div>
+                <div class="skill-desc"><?php echo htmlspecialchars($skill['description']); ?></div>
+                <?php if ($meta['tagged']): ?>
+                    <div class="skill-count <?php echo $meta['count'] > 0 ? '' : 'is-empty'; ?>"><?php echo $meta['count'] > 0 ? ((int)$meta['count'] . ' questions') : 'No tagged questions — will show all'; ?></div>
+                <?php elseif ($meta['count'] > 0): ?>
+                    <div class="skill-count"><?php echo (int)$meta['count']; ?> questions available</div>
+                <?php endif; ?>
             </a>
         <?php endforeach; ?>
     </div>

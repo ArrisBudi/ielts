@@ -85,6 +85,94 @@ if (($stats['total_tests'] ?? 0) > 0) {
     }
 }
 
+// Weak areas / analytical review (guarded: table and optional question_tag column)
+$weak_area_rows = [];
+$weak_total_errors = 0;
+$weak_area_available = false;
+try {
+    $tbl_check = $conn->query("SHOW TABLES LIKE 'user_weak_questions'");
+    if ($tbl_check && $tbl_check->num_rows > 0) {
+        $weak_area_available = true;
+        $section_tables = [
+            'listening' => 'ielts_listening_questions',
+            'reading' => 'ielts_reading_questions',
+        ];
+        foreach ($section_tables as $section => $qtable) {
+            try {
+                $has_tag = false;
+                $qtable_safe = $conn->real_escape_string($qtable);
+                $qt_check = $conn->query("SHOW TABLES LIKE '$qtable_safe'");
+                if ($qt_check && $qt_check->num_rows > 0) {
+                    $col_check = $conn->query("SHOW COLUMNS FROM $qtable LIKE 'question_tag'");
+                    if ($col_check && $col_check->num_rows > 0) {
+                        $has_tag = true;
+                    }
+                }
+                if ($has_tag) {
+                    $wq = $conn->prepare("
+                        SELECT COALESCE(NULLIF(TRIM(q.question_tag), ''), 'general') AS tag,
+                               COUNT(*) AS weak_count,
+                               COALESCE(SUM(w.times_wrong), 0) AS errors
+                        FROM user_weak_questions w
+                        LEFT JOIN $qtable q ON q.id = w.question_id
+                        WHERE w.user_id = ? AND w.section = ? AND w.mastery_level < 3
+                        GROUP BY tag
+                        ORDER BY errors DESC, weak_count DESC
+                    ");
+                } else {
+                    $wq = $conn->prepare("
+                        SELECT 'general' AS tag,
+                               COUNT(*) AS weak_count,
+                               COALESCE(SUM(w.times_wrong), 0) AS errors
+                        FROM user_weak_questions w
+                        WHERE w.user_id = ? AND w.section = ? AND w.mastery_level < 3
+                    ");
+                }
+                if ($wq) {
+                    $wq->bind_param("is", $user_id, $section);
+                    $wq->execute();
+                    $res = $wq->get_result();
+                    while ($r = $res->fetch_assoc()) {
+                        $weak_area_rows[] = [
+                            'section' => $section,
+                            'tag' => $r['tag'] ?? 'general',
+                            'weak_count' => (int)($r['weak_count'] ?? 0),
+                            'errors' => (int)($r['errors'] ?? 0),
+                        ];
+                    }
+                    $wq->close();
+                }
+            } catch (Throwable $e) {}
+        }
+        usort($weak_area_rows, function ($a, $b) {
+            if ($a['errors'] === $b['errors']) {
+                return $b['weak_count'] <=> $a['weak_count'];
+            }
+            return $b['errors'] <=> $a['errors'];
+        });
+        foreach ($weak_area_rows as $r) {
+            $weak_total_errors += $r['errors'];
+        }
+    }
+} catch (Throwable $e) {
+    $weak_area_available = false;
+}
+$weak_top = $weak_area_rows[0] ?? null;
+$weak_focus_label = '';
+$weak_focus_href = 'practice.php#weak-areas';
+if ($weak_top) {
+    $sec_label = ucfirst($weak_top['section']);
+    $tag_label = ($weak_top['tag'] !== 'general' && $weak_top['tag'] !== '')
+        ? ucwords(str_replace('_', ' ', $weak_top['tag']))
+        : '';
+    $weak_focus_label = $tag_label !== '' ? ($sec_label . ' — ' . $tag_label) : $sec_label;
+    $weak_focus_href = 'learn.php?section=' . urlencode($weak_top['section']);
+    if ($tag_label !== '') {
+        $weak_focus_href .= '&skill=' . urlencode($weak_top['tag']);
+    }
+    $weak_focus_href .= '&start=1&mode=weak';
+}
+
 // Header
 $page_title = 'Dashboard';
 $active_page = 'dashboard';
@@ -124,6 +212,19 @@ $page_css = '
     .quick-action-btn i.fa-chevron-right { font-size: 0.8rem; color: var(--gray-400); transition: color 0.2s; }
     .quick-action-btn:hover i.fa-chevron-right { color: var(--ielts-primary); }
     
+    .weak-areas-card { background: white; border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 1.5rem; margin-top: 1.5rem; }
+    .weak-areas-head { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 1rem; }
+    .weak-rec { background: var(--ielts-primary-subtle); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 0.85rem 1rem; font-size: 0.88rem; color: var(--gray-800); margin-bottom: 1rem; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; }
+    .weak-rec strong { color: var(--ielts-primary); }
+    .weak-row { margin-bottom: 0.85rem; }
+    .weak-row:last-child { margin-bottom: 0; }
+    .weak-row-top { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; margin-bottom: 0.35rem; font-size: 0.85rem; }
+    .weak-row-label { font-weight: 600; color: var(--gray-800); }
+    .weak-row-meta { font-size: 0.78rem; color: var(--gray-500); white-space: nowrap; }
+    .weak-bar-track { height: 8px; background: var(--gray-100); border-radius: 999px; overflow: hidden; }
+    .weak-bar-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #F59E0B, #EF4444); }
+    .weak-bar-fill.is-reading { background: linear-gradient(90deg, #3B82F6, #6366F1); }
+    .weak-empty { font-size: 0.88rem; color: var(--gray-500); margin: 0; }
     @media (max-width: 992px) { .dash-grid { grid-template-columns: 1fr; } .stat-cards-grid { grid-template-columns: 1fr; } }
 ';
 include '../includes/user_header.php';
@@ -218,6 +319,46 @@ include '../includes/user_header.php';
                 <a href="#" onclick="openStartModal('listening')" class="btn-ielts-primary" style="padding: 0.75rem 1.5rem; font-size: 0.95rem;">Take a Free Mock Test</a>
             </div>
         <?php endif; ?>
+
+        <div class="weak-areas-card" id="weak-areas">
+            <div class="weak-areas-head">
+                <h3 class="section-title mb-0">Weak Areas / Analytical Review</h3>
+                <a href="history.php" style="font-size: 0.85rem; font-weight: 700; color: var(--ielts-primary); text-decoration: none;">Review Analytics <i class="fas fa-arrow-right ms-1" style="font-size:0.75rem;"></i></a>
+            </div>
+            <?php if (!$weak_area_available): ?>
+                <p class="weak-empty">Weak-area tracking is not available yet. Keep practicing to build your analytics.</p>
+            <?php elseif (empty($weak_area_rows)): ?>
+                <p class="weak-empty">No weak areas recorded yet. Take a mock test or practice session and we'll highlight the skills to focus on.</p>
+                <div class="mt-3">
+                    <a href="practice.php" class="quick-btn primary" style="display:inline-flex; align-items:center; gap:0.4rem; padding:0.5rem 1rem; border-radius:8px; text-decoration:none; font-weight:600;">Start Practicing</a>
+                </div>
+            <?php else: ?>
+                <div class="weak-rec">
+                    <span><i class="fas fa-bullseye me-2" style="color:var(--ielts-primary);"></i>Focus on: <strong><?php echo htmlspecialchars($weak_focus_label); ?></strong></span>
+                    <a href="<?php echo htmlspecialchars($weak_focus_href); ?>" class="quick-btn primary" style="display:inline-flex; align-items:center; gap:0.4rem; padding:0.45rem 0.9rem; border-radius:8px; text-decoration:none; font-weight:600;">Practice Now</a>
+                </div>
+                <?php foreach (array_slice($weak_area_rows, 0, 5) as $wa):
+                    $sec_label = ucfirst($wa['section']);
+                    $tag_label = ($wa['tag'] !== 'general' && $wa['tag'] !== '')
+                        ? ucwords(str_replace('_', ' ', $wa['tag']))
+                        : 'General';
+                    $pct = $weak_total_errors > 0 ? (int)round(($wa['errors'] / $weak_total_errors) * 100) : 0;
+                ?>
+                    <div class="weak-row">
+                        <div class="weak-row-top">
+                            <span class="weak-row-label"><?php echo htmlspecialchars($sec_label . ' · ' . $tag_label); ?></span>
+                            <span class="weak-row-meta"><?php echo (int)$wa['errors']; ?> errors · <?php echo (int)$wa['weak_count']; ?> questions · <?php echo $pct; ?>%</span>
+                        </div>
+                        <div class="weak-bar-track">
+                            <div class="weak-bar-fill <?php echo $wa['section'] === 'reading' ? 'is-reading' : ''; ?>" style="width: <?php echo max(4, min(100, $pct)); ?>%;"></div>
+                        </div>
+                    </div>
+                <?php endforeach; ?>
+                <div class="mt-3">
+                    <a href="practice.php" style="font-size: 0.85rem; font-weight: 700; color: var(--ielts-primary); text-decoration: none;">Go to Practice Center <i class="fas fa-arrow-right ms-1" style="font-size:0.75rem;"></i></a>
+                </div>
+            <?php endif; ?>
+        </div>
     </div>
     
     <!-- Right Column: Quick Links & Widgets -->
@@ -226,6 +367,10 @@ include '../includes/user_header.php';
             <h3 class="section-title">Quick Actions</h3>
             <a href="packages.php" class="quick-action-btn">
                 <span><i class="fas fa-box-open me-2" style="color:var(--ielts-primary);"></i> My Practice Packages</span>
+                <i class="fas fa-chevron-right"></i>
+            </a>
+            <a href="#weak-areas" class="quick-action-btn">
+                <span><i class="fas fa-bullseye me-2" style="color:#F59E0B;"></i> Review Analytics</span>
                 <i class="fas fa-chevron-right"></i>
             </a>
             <a href="history.php" class="quick-action-btn">
