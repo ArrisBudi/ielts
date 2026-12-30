@@ -29,8 +29,12 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             $isi_teks = trim($_POST['isi_teks']);
             $topik = trim($_POST['topik']);
 
-            $stmt = $conn->prepare("INSERT INTO teks_bacaan (judul, isi_teks, topik) VALUES (?, ?, ?)");
-            $stmt->bind_param("sss", $judul, $isi_teks, $topik);
+            $max_row = $conn->query("SELECT COALESCE(MAX(passage_number), 0) AS max_num FROM ielts_passages")->fetch_assoc();
+            $passage_number = ((int)($max_row['max_num'] ?? 0) % 3) + 1;
+            $word_count = str_word_count($isi_teks);
+
+            $stmt = $conn->prepare("INSERT INTO ielts_passages (passage_number, title, content, topic_category, word_count, difficulty, test_type, status) VALUES (?, ?, ?, ?, ?, 'medium', 'academic', 'active')");
+            $stmt->bind_param("isssi", $passage_number, $judul, $isi_teks, $topik, $word_count);
 
             if ($stmt->execute()) {
                 $passage_id = $conn->insert_id;
@@ -39,58 +43,67 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                 $error = "Failed to add passage: " . $conn->error;
             }
         } elseif ($_POST['action'] == 'add_question') {
-            $id_teks = $_POST['id_teks'];
+            $id_teks = (int)$_POST['id_teks'];
             $pertanyaan = trim($_POST['pertanyaan']);
             $opsi_a = trim($_POST['opsi_a']);
             $opsi_b = trim($_POST['opsi_b']);
             $opsi_c = trim($_POST['opsi_c']);
             $opsi_d = trim($_POST['opsi_d']);
             $jawaban_benar = $_POST['jawaban_benar'];
+            $posted_type = trim($_POST['question_type'] ?? '');
 
-            // Simple insert with auto increment (with auto-fix schema)
-            try {
-                $question_type = !empty($_POST['question_type']) ? $_POST['question_type'] : null;
-                $stmt = $conn->prepare("INSERT INTO soal_reading (id_teks, pertanyaan, opsi_a, opsi_b, opsi_c, opsi_d, jawaban_benar, question_type) VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
-                $stmt->bind_param("isssssss", $id_teks, $pertanyaan, $opsi_a, $opsi_b, $opsi_c, $opsi_d, $jawaban_benar, $question_type);
+            // question_type is an ENUM of IELTS question types; the UI dropdown posts
+            // micro-skill keys, so keep those in question_tag.
+            $question_type = 'multiple_choice';
+            $question_tag = $posted_type !== '' ? $posted_type : null;
 
-                if ($stmt->execute()) {
-                    $success = "Question added successfully with ID: " . $conn->insert_id;
-                } else {
-                    throw new Exception($conn->error, $conn->errno);
-                }
-            } catch (Exception $e) {
-                // Check for "Field doesn't have a default value" error (1364 for id_soal)
-                if ($e->getCode() == 1364 && strpos($e->getMessage(), "id_soal") !== false) {
-                    // Auto-fix: Add AUTO_INCREMENT to id_soal
-                    $conn->query("ALTER TABLE soal_reading MODIFY COLUMN id_soal INT AUTO_INCREMENT PRIMARY KEY");
+            // Auto-generate question number per passage (max + 1)
+            $max_stmt = $conn->prepare("SELECT COALESCE(MAX(question_number), 0) AS max_num FROM ielts_reading_questions WHERE passage_id = ?");
+            $max_stmt->bind_param("i", $id_teks);
+            $max_stmt->execute();
+            $max_result = $max_stmt->get_result()->fetch_assoc();
+            $max_stmt->close();
+            $question_number = ($max_result['max_num'] ?? 0) + 1;
 
-                    // Retry insert
-                    $stmt = $conn->prepare("INSERT INTO soal_reading (id_teks, pertanyaan, opsi_a, opsi_b, opsi_c, opsi_d, jawaban_benar, question_type) VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
-                    $stmt->bind_param("isssssss", $id_teks, $pertanyaan, $opsi_a, $opsi_b, $opsi_c, $opsi_d, $jawaban_benar, $question_type);
+            // Inherit difficulty from the passage when available
+            $passage_stmt = $conn->prepare("SELECT difficulty FROM ielts_passages WHERE id = ?");
+            $passage_stmt->bind_param("i", $id_teks);
+            $passage_stmt->execute();
+            $passage_row = $passage_stmt->get_result()->fetch_assoc();
+            $passage_stmt->close();
+            $difficulty = $passage_row['difficulty'] ?? 'medium';
 
-                    if ($stmt->execute()) {
-                        $success = "Question added successfully (Schema fixed automatically)! ID: " . $conn->insert_id;
-                    } else {
-                        $error = "Failed to add question after schema fix: " . $conn->error;
-                    }
-                } else {
-                    $error = "Failed to add question: " . $e->getMessage();
-                }
+            $stmt = $conn->prepare("INSERT INTO ielts_reading_questions (passage_id, question_type, question_number, question_text, option_a, option_b, option_c, option_d, correct_answer, difficulty, question_tag, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active')");
+            $stmt->bind_param("isissssssss", $id_teks, $question_type, $question_number, $pertanyaan, $opsi_a, $opsi_b, $opsi_c, $opsi_d, $jawaban_benar, $difficulty, $question_tag);
+
+            if ($stmt->execute()) {
+                $success = "Question added successfully with ID: " . $conn->insert_id;
+            } else {
+                $error = "Failed to add question: " . $conn->error;
             }
 
         } elseif ($_POST['action'] == 'edit_question') {
-            $id_soal = $_POST['id_soal'];
-            $id_teks = $_POST['id_teks'];
+            $id_soal = (int)$_POST['id_soal'];
+            $id_teks = (int)$_POST['id_teks'];
             $pertanyaan = trim($_POST['pertanyaan']);
             $opsi_a = trim($_POST['opsi_a']);
             $opsi_b = trim($_POST['opsi_b']);
             $opsi_c = trim($_POST['opsi_c']);
             $opsi_d = trim($_POST['opsi_d']);
             $jawaban_benar = $_POST['jawaban_benar'];
-            $question_type = !empty($_POST['question_type']) ? $_POST['question_type'] : null;
+            $posted_type = trim($_POST['question_type'] ?? '');
+            $question_tag = $posted_type !== '' ? $posted_type : null;
 
-            $stmt = $conn->prepare("UPDATE soal_reading SET id_teks=?, pertanyaan=?, opsi_a=?, opsi_b=?, opsi_c=?, opsi_d=?, jawaban_benar=?, question_type=? WHERE id_soal=?");
-            $stmt->bind_param("isssssssi", $id_teks, $pertanyaan, $opsi_a, $opsi_b, $opsi_c, $opsi_d, $jawaban_benar, $question_type, $id_soal);
+            // Inherit difficulty from the passage when available
+            $passage_stmt = $conn->prepare("SELECT difficulty FROM ielts_passages WHERE id = ?");
+            $passage_stmt->bind_param("i", $id_teks);
+            $passage_stmt->execute();
+            $passage_row = $passage_stmt->get_result()->fetch_assoc();
+            $passage_stmt->close();
+            $difficulty = $passage_row['difficulty'] ?? 'medium';
+
+            $stmt = $conn->prepare("UPDATE ielts_reading_questions SET passage_id=?, question_type='multiple_choice', question_text=?, option_a=?, option_b=?, option_c=?, option_d=?, correct_answer=?, difficulty=?, question_tag=COALESCE(?, question_tag), status='active' WHERE id=?");
+            $stmt->bind_param("issssssssi", $id_teks, $pertanyaan, $opsi_a, $opsi_b, $opsi_c, $opsi_d, $jawaban_benar, $difficulty, $question_tag, $id_soal);
 
             if ($stmt->execute()) {
                 $success = "Question updated successfully!";
@@ -108,13 +121,19 @@ if (isset($_GET['delete_passage'])) {
     } else {
     $id = (int) $_GET['delete_passage'];
     // Delete related questions first
-    $conn->query("DELETE FROM soal_reading WHERE id_teks = $id");
+    $del_questions = $conn->prepare("DELETE FROM ielts_reading_questions WHERE passage_id = ?");
+    $del_questions->bind_param("i", $id);
+    $del_questions->execute();
+    $del_questions->close();
     // Delete passage
-    if ($conn->query("DELETE FROM teks_bacaan WHERE id_teks = $id")) {
+    $del_passage = $conn->prepare("DELETE FROM ielts_passages WHERE id = ?");
+    $del_passage->bind_param("i", $id);
+    if ($del_passage->execute()) {
         $success = "Passage and related questions deleted successfully!";
     } else {
         $error = "Failed to delete passage: " . $conn->error;
     }
+    $del_passage->close();
     }
 }
 
@@ -123,22 +142,25 @@ if (isset($_GET['delete_question'])) {
         $error = "Invalid security token. Please try again.";
     } else {
     $id = (int) $_GET['delete_question'];
-    if ($conn->query("DELETE FROM soal_reading WHERE id_soal = $id")) {
+    $del_question = $conn->prepare("DELETE FROM ielts_reading_questions WHERE id = ?");
+    $del_question->bind_param("i", $id);
+    if ($del_question->execute()) {
         $success = "Question deleted successfully!";
     } else {
         $error = "Failed to delete question: " . $conn->error;
     }
+    $del_question->close();
     }
 }
 
 // Get data for display
-$passages = $conn->query("SELECT * FROM teks_bacaan ORDER BY id_teks");
+$passages = $conn->query("SELECT * FROM ielts_passages ORDER BY passage_number, id");
 
 // Get specific question for editing
 $edit_question = null;
 if (isset($_GET['edit_question'])) {
     $edit_id = (int) $_GET['edit_question'];
-    $edit_stmt = $conn->prepare("SELECT * FROM soal_reading WHERE id_soal = ?");
+    $edit_stmt = $conn->prepare("SELECT * FROM ielts_reading_questions WHERE id = ?");
     $edit_stmt->bind_param("i", $edit_id);
     $edit_stmt->execute();
     $edit_question = $edit_stmt->get_result()->fetch_assoc();
@@ -149,22 +171,22 @@ $q_per_page = 10;
 $q_page = isset($_GET['qpage']) ? max(1, (int)$_GET['qpage']) : 1;
 $q_offset = ($q_page - 1) * $q_per_page;
 
-$stats = $conn->query("SELECT (SELECT COUNT(*) FROM teks_bacaan) as total_passages, (SELECT COUNT(*) FROM soal_reading) as total_questions")->fetch_assoc();
+$stats = $conn->query("SELECT (SELECT COUNT(*) FROM ielts_passages) as total_passages, (SELECT COUNT(*) FROM ielts_reading_questions) as total_questions")->fetch_assoc();
 $q_total = $stats['total_questions'];
 $q_total_pages = ceil($q_total / $q_per_page);
 if ($q_page > $q_total_pages && $q_total_pages > 0) $q_page = $q_total_pages;
 
 // Get questions with pagination
 $questions_query = "
-    SELECT sr.*, 
-           COALESCE(tb.judul, 'AI Generated Content') as passage_title,
+    SELECT q.*, 
+           COALESCE(p.title, 'AI Generated Content') as passage_title,
            CASE 
-               WHEN tb.id_teks IS NULL THEN 'AI Generated'
+               WHEN p.id IS NULL THEN 'AI Generated'
                ELSE 'Traditional'
            END as content_source
-    FROM soal_reading sr 
-    LEFT JOIN teks_bacaan tb ON sr.id_teks = tb.id_teks 
-    ORDER BY sr.id_soal DESC
+    FROM ielts_reading_questions q 
+    LEFT JOIN ielts_passages p ON q.passage_id = p.id 
+    ORDER BY q.id DESC
     LIMIT $q_per_page OFFSET $q_offset
 ";
 $questions = $conn->query($questions_query);
@@ -386,38 +408,38 @@ $questions = $conn->query($questions_query);
                         <form method="POST">
                                     <?php echo csrf_field(); ?>
                             <input type="hidden" name="action" value="edit_question">
-                            <input type="hidden" name="id_soal" value="<?php echo $edit_question['id_soal']; ?>">
+                            <input type="hidden" name="id_soal" value="<?php echo $edit_question['id']; ?>">
                             
                             <div class="row g-4">
                                 <div class="col-md-8">
                                     <div class="mb-3">
                                         <label class="form-label fw-medium text-secondary">Question Text</label>
-                                        <textarea name="pertanyaan" class="form-control" rows="3" required><?php echo htmlspecialchars($edit_question['pertanyaan']); ?></textarea>
+                                        <textarea name="pertanyaan" class="form-control" rows="3" required><?php echo htmlspecialchars($edit_question['question_text']); ?></textarea>
                                     </div>
                                     
                                     <div class="row g-3">
                                         <div class="col-md-6">
                                             <div class="option-group">
                                                 <label class="form-label small fw-bold text-muted mb-1">Option A</label>
-                                                <input type="text" name="opsi_a" class="form-control" value="<?php echo htmlspecialchars($edit_question['opsi_a']); ?>" required>
+                                                <input type="text" name="opsi_a" class="form-control" value="<?php echo htmlspecialchars($edit_question['option_a']); ?>" required>
                                             </div>
                                         </div>
                                         <div class="col-md-6">
                                             <div class="option-group">
                                                 <label class="form-label small fw-bold text-muted mb-1">Option B</label>
-                                                <input type="text" name="opsi_b" class="form-control" value="<?php echo htmlspecialchars($edit_question['opsi_b']); ?>" required>
+                                                <input type="text" name="opsi_b" class="form-control" value="<?php echo htmlspecialchars($edit_question['option_b']); ?>" required>
                                             </div>
                                         </div>
                                         <div class="col-md-6">
                                             <div class="option-group">
                                                 <label class="form-label small fw-bold text-muted mb-1">Option C</label>
-                                                <input type="text" name="opsi_c" class="form-control" value="<?php echo htmlspecialchars($edit_question['opsi_c']); ?>" required>
+                                                <input type="text" name="opsi_c" class="form-control" value="<?php echo htmlspecialchars($edit_question['option_c']); ?>" required>
                                             </div>
                                         </div>
                                         <div class="col-md-6">
                                             <div class="option-group">
                                                 <label class="form-label small fw-bold text-muted mb-1">Option D</label>
-                                                <input type="text" name="opsi_d" class="form-control" value="<?php echo htmlspecialchars($edit_question['opsi_d']); ?>" required>
+                                                <input type="text" name="opsi_d" class="form-control" value="<?php echo htmlspecialchars($edit_question['option_d']); ?>" required>
                                             </div>
                                         </div>
                                     </div>
@@ -429,14 +451,13 @@ $questions = $conn->query($questions_query);
                                             <label class="form-label fw-medium text-secondary">Passage</label>
                                             <select name="id_teks" class="form-select" required>
                                                 <option value="">Select Passage</option>
-                                                <option value="0" <?php echo $edit_question['id_teks'] == 0 ? 'selected' : ''; ?>>AI Generated Content</option>
                                                 <?php
                                                 if ($passages) {
                                                     $passages->data_seek(0);
                                                     while ($passage = $passages->fetch_assoc()):
                                                         ?>
-                                                        <option value="<?php echo $passage['id_teks']; ?>" <?php echo $edit_question['id_teks'] == $passage['id_teks'] ? 'selected' : ''; ?>>
-                                                            <?php echo htmlspecialchars($passage['judul']); ?>
+                                                        <option value="<?php echo $passage['id']; ?>" <?php echo $edit_question['passage_id'] == $passage['id'] ? 'selected' : ''; ?>>
+                                                            <?php echo htmlspecialchars($passage['title']); ?>
                                                         </option>
                                                     <?php endwhile;
                                                 } ?>
@@ -449,7 +470,7 @@ $questions = $conn->query($questions_query);
                                                 <?php 
                                                 $skills = getSkillOptions('reading');
                                                 foreach ($skills as $key => $label): ?>
-                                                    <option value="<?php echo $key; ?>" <?php echo $edit_question['question_type'] == $key ? 'selected' : ''; ?>>
+                                                    <option value="<?php echo $key; ?>" <?php echo $edit_question['question_tag'] == $key ? 'selected' : ''; ?>>
                                                         <?php echo htmlspecialchars($label); ?>
                                                     </option>
                                                 <?php endforeach; ?>
@@ -458,10 +479,10 @@ $questions = $conn->query($questions_query);
                                         <div class="mb-4">
                                             <label class="form-label fw-medium text-secondary">Correct Answer</label>
                                             <select name="jawaban_benar" class="form-select border-success" required>
-                                                <option value="A" <?php echo $edit_question['jawaban_benar'] == 'A' ? 'selected' : ''; ?>>A</option>
-                                                <option value="B" <?php echo $edit_question['jawaban_benar'] == 'B' ? 'selected' : ''; ?>>B</option>
-                                                <option value="C" <?php echo $edit_question['jawaban_benar'] == 'C' ? 'selected' : ''; ?>>C</option>
-                                                <option value="D" <?php echo $edit_question['jawaban_benar'] == 'D' ? 'selected' : ''; ?>>D</option>
+                                                <option value="A" <?php echo $edit_question['correct_answer'] == 'A' ? 'selected' : ''; ?>>A</option>
+                                                <option value="B" <?php echo $edit_question['correct_answer'] == 'B' ? 'selected' : ''; ?>>B</option>
+                                                <option value="C" <?php echo $edit_question['correct_answer'] == 'C' ? 'selected' : ''; ?>>C</option>
+                                                <option value="D" <?php echo $edit_question['correct_answer'] == 'D' ? 'selected' : ''; ?>>D</option>
                                             </select>
                                         </div>
                                         <div class="d-grid gap-2">
@@ -520,14 +541,13 @@ $questions = $conn->query($questions_query);
                                             <label class="form-label small fw-bold text-muted">Passage</label>
                                             <select name="id_teks" class="form-select" required>
                                                 <option value="">Select Passage...</option>
-                                                <option value="0">AI Generated Content</option>
                                                 <?php
                                                 if ($passages) {
                                                     $passages->data_seek(0);
                                                     while ($passage = $passages->fetch_assoc()):
                                                         ?>
-                                                        <option value="<?php echo $passage['id_teks']; ?>">
-                                                            <?php echo htmlspecialchars($passage['judul']); ?>
+                                                        <option value="<?php echo $passage['id']; ?>">
+                                                            <?php echo htmlspecialchars($passage['title']); ?>
                                                         </option>
                                                     <?php endwhile;
                                                 } ?>
@@ -602,14 +622,14 @@ $questions = $conn->query($questions_query);
                                         while ($passage = $passages->fetch_assoc()):
                                             ?>
                                             <tr>
-                                                <td><span class="text-muted small">#<?php echo $passage['id_teks']; ?></span></td>
-                                                <td class="fw-medium"><?php echo htmlspecialchars($passage['judul']); ?></td>
-                                                <td><span class="badge-topic"><?php echo htmlspecialchars($passage['topik']); ?></span></td>
+                                                <td><span class="text-muted small">#<?php echo $passage['id']; ?></span></td>
+                                                <td class="fw-medium"><?php echo htmlspecialchars($passage['title']); ?></td>
+                                                <td><span class="badge-topic"><?php echo htmlspecialchars($passage['topic_category'] ?? ''); ?></span></td>
                                                 <td>
-                                                    <small class="text-muted"><?php echo substr(strip_tags($passage['isi_teks']), 0, 80); ?>...</small>
+                                                    <small class="text-muted"><?php echo substr(strip_tags($passage['content']), 0, 80); ?>...</small>
                                                 </td>
                                                 <td class="text-end">
-                                                    <a href="?delete_passage=<?php echo $passage['id_teks']; ?>&amp;csrf_token=<?php echo urlencode(csrf_token()); ?>" class="btn-icon delete" onclick="return confirm('Delete this passage and all related questions?')" title="Delete">
+                                                    <a href="?delete_passage=<?php echo $passage['id']; ?>&amp;csrf_token=<?php echo urlencode(csrf_token()); ?>" class="btn-icon delete" onclick="return confirm('Delete this passage and all related questions?')" title="Delete">
                                                         <i class="fas fa-trash"></i>
                                                     </a>
                                                 </td>
@@ -647,29 +667,29 @@ $questions = $conn->query($questions_query);
                                     <?php if ($questions && $questions->num_rows > 0):
                                         while ($question = $questions->fetch_assoc()): ?>
                                             <tr>
-                                                <td><span class="text-muted small">#<?php echo $question['id_soal']; ?></span></td>
+                                                <td><span class="text-muted small">#<?php echo $question['id']; ?></span></td>
                                                 <td>
                                                     <div class="small fw-bold text-dark"><?php echo htmlspecialchars($question['passage_title']); ?></div>
                                                     <div class="text-muted" style="font-size: 0.75rem;"><?php echo $question['content_source']; ?></div>
                                                 </td>
                                                 <td>
-                                                    <div class="mb-1" style="max-width: 300px;"><?php echo htmlspecialchars($question['pertanyaan']); ?></div>
+                                                    <div class="mb-1" style="max-width: 300px;"><?php echo htmlspecialchars($question['question_text']); ?></div>
                                                 </td>
                                                 <td>
-                                                    <?php if (!empty($question['question_type'])): ?>
-                                                        <span class="badge-skill"><?php echo getSkillLabel('reading', $question['question_type']); ?></span>
+                                                    <?php if (!empty($question['question_tag'])): ?>
+                                                        <span class="badge-skill"><?php echo getSkillLabel('reading', $question['question_tag']); ?></span>
                                                     <?php else: ?>
                                                         <span class="badge bg-light text-secondary border">Untagged</span>
                                                     <?php endif; ?>
                                                 </td>
                                                 <td>
-                                                    <span class="fw-bold text-success"><?php echo $question['jawaban_benar']; ?></span>
+                                                    <span class="fw-bold text-success"><?php echo $question['correct_answer']; ?></span>
                                                 </td>
                                                 <td class="text-end">
-                                                    <a href="?edit_question=<?php echo $question['id_soal']; ?>" class="btn-icon" title="Edit">
+                                                    <a href="?edit_question=<?php echo $question['id']; ?>" class="btn-icon" title="Edit">
                                                         <i class="fas fa-pencil-alt"></i>
                                                     </a>
-                                                    <a href="?delete_question=<?php echo $question['id_soal']; ?>&amp;csrf_token=<?php echo urlencode(csrf_token()); ?>" class="btn-icon delete" onclick="return confirm('Delete this question?')" title="Delete">
+                                                    <a href="?delete_question=<?php echo $question['id']; ?>&amp;csrf_token=<?php echo urlencode(csrf_token()); ?>" class="btn-icon delete" onclick="return confirm('Delete this question?')" title="Delete">
                                                         <i class="fas fa-trash"></i>
                                                     </a>
                                                 </td>

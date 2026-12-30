@@ -64,6 +64,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $website_title = getWebsiteTitle();
+$err_all = $error !== '' && stripos($error, 'All fields') !== false;
+$err_username = $err_all || ($error !== '' && stripos($error, 'Username') !== false);
+$err_email = $err_all || ($error !== '' && stripos($error, 'email') !== false);
+$err_password = $err_all || ($error !== '' && (stripos($error, 'Password') !== false || stripos($error, 'Passwords') !== false));
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -168,10 +172,16 @@ $website_title = getWebsiteTitle();
             margin-bottom: 1.5rem;
         }
         .form-label-custom {
+            display: block;
             font-weight: 600;
             font-size: 0.82rem;
             color: var(--gray-700);
             margin-bottom: 0.3rem;
+        }
+        .form-hint {
+            font-size: 0.76rem;
+            color: var(--gray-500);
+            margin-top: 0.35rem;
         }
         .input-icon-wrap { position: relative; }
         .input-icon-wrap i:first-child {
@@ -289,8 +299,8 @@ $website_title = getWebsiteTitle();
                 <p class="subtitle">Start preparing for IELTS Academic — it's free</p>
 
                 <?php if ($error): ?>
-                    <div class="ielts-alert error" style="margin-bottom: 1rem;">
-                        <i class="fas fa-circle-exclamation"></i>
+                    <div class="ielts-alert error" id="registerError" role="alert" style="margin-bottom: 1rem;">
+                        <i class="fas fa-circle-exclamation" aria-hidden="true"></i>
                         <?php echo htmlspecialchars($error); ?>
                     </div>
                 <?php endif; ?>
@@ -298,66 +308,67 @@ $website_title = getWebsiteTitle();
                 <form method="POST" action="register.php" id="registerForm">
                     <?php echo csrf_field(); ?>
                     <div class="mb-3">
-                        <label class="form-label-custom">Full Name</label>
+                        <label class="form-label-custom" for="fullName">Full Name</label>
                         <div class="input-icon-wrap">
-                            <i class="fas fa-user"></i>
-                            <input type="text" name="full_name" class="ielts-input" placeholder="Your full name"
-                                   value="<?php echo htmlspecialchars($_POST['full_name'] ?? ''); ?>" required>
+                            <i class="fas fa-user" aria-hidden="true"></i>
+                            <input type="text" name="full_name" id="fullName" class="ielts-input" placeholder="Your full name"
+                                   value="<?php echo htmlspecialchars($_POST['full_name'] ?? ''); ?>" autocomplete="name" required<?php echo $err_all ? ' aria-invalid="true" aria-describedby="registerError"' : ''; ?>>
                         </div>
                     </div>
 
                     <div class="form-row">
                         <div class="mb-3">
-                            <label class="form-label-custom">Username</label>
+                            <label class="form-label-custom" for="username">Username</label>
                             <div class="input-icon-wrap">
-                                <i class="fas fa-at"></i>
-                                <input type="text" name="username" class="ielts-input" placeholder="Choose a username"
-                                       value="<?php echo htmlspecialchars($_POST['username'] ?? ''); ?>" required minlength="3">
+                                <i class="fas fa-at" aria-hidden="true"></i>
+                                <input type="text" name="username" id="username" class="ielts-input" placeholder="Choose a username"
+                                       value="<?php echo htmlspecialchars($_POST['username'] ?? ''); ?>" autocomplete="username" required minlength="3"<?php echo $err_username ? ' aria-invalid="true" aria-describedby="registerError"' : ''; ?>>
                             </div>
                         </div>
                         <div class="mb-3">
-                            <label class="form-label-custom">Email</label>
+                            <label class="form-label-custom" for="email">Email</label>
                             <div class="input-icon-wrap">
-                                <i class="fas fa-envelope"></i>
-                                <input type="email" name="email" class="ielts-input" placeholder="you@example.com"
-                                       value="<?php echo htmlspecialchars($_POST['email'] ?? ''); ?>" required>
+                                <i class="fas fa-envelope" aria-hidden="true"></i>
+                                <input type="email" name="email" id="email" class="ielts-input" placeholder="you@example.com"
+                                       value="<?php echo htmlspecialchars($_POST['email'] ?? ''); ?>" autocomplete="email" required<?php echo $err_email ? ' aria-invalid="true" aria-describedby="registerError"' : ''; ?>>
                             </div>
                         </div>
                     </div>
 
                     <div class="form-row">
                         <div class="mb-3">
-                            <label class="form-label-custom">Password</label>
+                            <label class="form-label-custom" for="passwordField">Password</label>
                             <div class="input-icon-wrap">
-                                <i class="fas fa-lock"></i>
+                                <i class="fas fa-lock" aria-hidden="true"></i>
                                 <input type="password" name="password" class="ielts-input" id="passwordField"
-                                       placeholder="Min 6 characters" required minlength="6" oninput="checkStrength(this.value)">
-                                <button type="button" class="password-toggle" onclick="togglePassword('passwordField','pwIcon1')">
-                                    <i class="fas fa-eye" id="pwIcon1"></i>
+                                       placeholder="Min 6 characters" autocomplete="new-password" required minlength="6" oninput="checkStrength(this.value)" aria-describedby="passwordHelp<?php echo $err_password ? ' registerError' : ''; ?>"<?php echo $err_password ? ' aria-invalid="true"' : ''; ?>>
+                                <button type="button" class="password-toggle" id="passwordToggle1" onclick="togglePassword('passwordField','pwIcon1')" aria-label="Show password" aria-pressed="false" aria-controls="passwordField">
+                                    <i class="fas fa-eye" id="pwIcon1" aria-hidden="true"></i>
                                 </button>
                             </div>
-                            <div class="password-strength">
+                            <div class="form-hint" id="passwordHelp">Use at least 6 characters.</div>
+                            <div class="password-strength" role="progressbar" aria-label="Password strength" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
                                 <div class="password-strength-bar" id="strengthBar"></div>
                             </div>
                         </div>
                         <div class="mb-3">
-                            <label class="form-label-custom">Confirm Password</label>
+                            <label class="form-label-custom" for="confirmField">Confirm Password</label>
                             <div class="input-icon-wrap">
-                                <i class="fas fa-lock"></i>
+                                <i class="fas fa-lock" aria-hidden="true"></i>
                                 <input type="password" name="confirm_password" class="ielts-input" id="confirmField"
-                                       placeholder="Repeat password" required minlength="6">
-                                <button type="button" class="password-toggle" onclick="togglePassword('confirmField','pwIcon2')">
-                                    <i class="fas fa-eye" id="pwIcon2"></i>
+                                       placeholder="Repeat password" autocomplete="new-password" required minlength="6"<?php echo $err_password ? ' aria-invalid="true" aria-describedby="registerError"' : ''; ?>>
+                                <button type="button" class="password-toggle" id="passwordToggle2" onclick="togglePassword('confirmField','pwIcon2')" aria-label="Show password" aria-pressed="false" aria-controls="confirmField">
+                                    <i class="fas fa-eye" id="pwIcon2" aria-hidden="true"></i>
                                 </button>
                             </div>
                         </div>
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label-custom">Target Band Score <span style="color:var(--gray-400);font-weight:400;">(optional)</span></label>
+                        <label class="form-label-custom" for="targetBand">Target Band Score <span style="color:var(--gray-500);font-weight:400;">(optional)</span></label>
                         <div class="input-icon-wrap">
-                            <i class="fas fa-bullseye"></i>
-                            <select name="target_band" class="select-custom">
+                            <i class="fas fa-bullseye" aria-hidden="true"></i>
+                            <select name="target_band" id="targetBand" class="select-custom">
                                 <option value="">Select your target...</option>
                                 <option value="5.0">Band 5.0</option>
                                 <option value="5.5">Band 5.5</option>
@@ -396,12 +407,13 @@ $website_title = getWebsiteTitle();
         function togglePassword(fieldId, iconId) {
             const field = document.getElementById(fieldId);
             const icon = document.getElementById(iconId);
-            if (field.type === 'password') {
-                field.type = 'text';
-                icon.className = 'fas fa-eye-slash';
-            } else {
-                field.type = 'password';
-                icon.className = 'fas fa-eye';
+            const btn = icon.closest('button');
+            const show = field.type === 'password';
+            field.type = show ? 'text' : 'password';
+            icon.className = show ? 'fas fa-eye-slash' : 'fas fa-eye';
+            if (btn) {
+                btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+                btn.setAttribute('aria-pressed', show ? 'true' : 'false');
             }
         }
 
@@ -418,6 +430,9 @@ $website_title = getWebsiteTitle();
             const colors = ['#DC2626', '#EF4444', '#F59E0B', '#22C55E', '#16A34A'];
             bar.style.width = percent + '%';
             bar.style.background = colors[strength - 1] || '#DC2626';
+            if (bar.parentElement) {
+                bar.parentElement.setAttribute('aria-valuenow', String(Math.round(percent)));
+            }
         }
     </script>
 </body>

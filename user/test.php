@@ -565,78 +565,123 @@ foreach ($part_structure as $p => $info) {
         /* Writing textarea */
         .writing-textarea {
             width: 100%;
-            min-height: 350px;
-            padding: 1.25rem;
+            min-height: clamp(220px, 42vh, 350px);
+            padding: 1.1rem 1.2rem;
             font-size: 1rem;
-            border: 1px solid #cbd5e1;
-            border-radius: 8px;
+            border: 1.5px solid var(--gray-300);
+            border-radius: var(--radius-md);
             line-height: 1.7;
-            font-family: 'Inter', sans-serif;
+            font-family: var(--font-primary);
+            color: var(--gray-800);
+            background: #fff;
             resize: vertical;
             outline: none;
-            transition: border-color 0.2s;
+            transition: border-color 0.2s, box-shadow 0.2s;
         }
-        .writing-textarea:focus { border-color: var(--iot-teal); }
+        .writing-textarea:focus {
+            border-color: var(--ielts-primary-strong);
+            box-shadow: 0 0 0 3px rgba(var(--ielts-primary-rgb), 0.14);
+        }
+        .writing-textarea:focus-visible {
+            outline: 2px solid var(--ielts-primary-strong);
+            outline-offset: 1px;
+        }
+        .writing-textarea::placeholder { color: var(--gray-400); }
 
         /* Word count */
         .word-count {
             text-align: right;
-            color: #64748b;
+            color: var(--gray-500);
             font-size: 0.82rem;
+            font-weight: 600;
             margin-top: 0.5rem;
+            font-variant-numeric: tabular-nums;
         }
+
+        .writing-hint {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: #F0F9FF;
+            border: 1px solid #BAE6FD;
+            border-radius: var(--radius-md);
+            padding: 0.7rem 0.9rem;
+            margin: 1rem 0 0.75rem;
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: #075985;
+        }
+        .writing-hint i { color: #0284C7; }
 
         /* Speaking Cue Card */
         .speaking-cue-card {
-            background: linear-gradient(135deg, #fef3c7 0%, #fffbeb 100%);
-            border: 2px solid #f59e0b;
-            border-radius: 16px;
-            padding: 2rem;
-            margin-bottom: 1.5rem;
+            background: linear-gradient(135deg, var(--section-speaking-bg) 0%, #FFFBEB 100%);
+            border: 1.5px solid rgba(245, 158, 11, 0.45);
+            border-radius: var(--radius-lg);
+            padding: 1.85rem 1.5rem 1.5rem;
+            margin-bottom: 1.25rem;
             position: relative;
+            box-shadow: var(--shadow-xs);
         }
         .speaking-cue-card::before {
             content: 'CUE CARD';
             position: absolute;
-            top: -12px;
+            top: -11px;
             left: 20px;
-            background: #f59e0b;
-            color: white;
+            background: var(--section-speaking);
+            color: #fff;
             padding: 0.2rem 0.75rem;
-            border-radius: 6px;
-            font-size: 0.7rem;
+            border-radius: var(--radius-pill);
+            font-size: 0.68rem;
             font-weight: 700;
-            letter-spacing: 1px;
+            letter-spacing: 0.08em;
         }
         .speaking-cue-card h4 {
             color: #92400e;
             font-weight: 700;
             font-size: 1.15rem;
-            margin-bottom: 1rem;
+            margin-bottom: 0.75rem;
+            overflow-wrap: anywhere;
         }
-        .speaking-cue-card .cue-points {
+        .speaking-cue-card .iot-q-text { color: #78350f; }
+        .speaking-cue-card .cue-points,
+        .speaking-followup .cue-points {
             list-style: none;
             padding: 0;
             margin: 0;
         }
-        .speaking-cue-card .cue-points li {
+        .speaking-cue-card .cue-points li,
+        .speaking-followup .cue-points li {
             padding: 0.4rem 0;
             color: #78350f;
             font-size: 0.95rem;
             display: flex;
             align-items: flex-start;
             gap: 0.5rem;
+            line-height: 1.5;
         }
-        .speaking-cue-card .cue-points li::before {
-            content: '•';
-            color: #f59e0b;
-            font-weight: 700;
-            font-size: 1.2rem;
-            line-height: 1;
+        .speaking-cue-card .cue-points li::before,
+        .speaking-followup .cue-points li::before {
+            content: '';
+            flex-shrink: 0;
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--section-speaking);
+            margin-top: 0.55em;
+        }
+        .speaking-followup .cue-points li { color: #14532D; }
+        .speaking-followup .cue-points li::before { background: var(--section-reading); }
+        .cue-lead {
+            color: #92400e;
+            font-weight: 600;
+            font-size: 0.9rem;
+            margin-bottom: 0.5rem;
         }
         .speaking-timer-info {
             display: flex;
-            gap: 1rem;
+            flex-wrap: wrap;
+            gap: 0.6rem;
             margin-bottom: 1rem;
         }
         .speaking-timer-badge {
@@ -644,56 +689,321 @@ foreach ($part_structure as $p => $info) {
             align-items: center;
             gap: 0.4rem;
             padding: 0.4rem 0.8rem;
-            border-radius: 20px;
+            border-radius: var(--radius-pill);
             font-size: 0.8rem;
             font-weight: 600;
         }
         .speaking-timer-badge.prep {
-            background: #dbeafe;
-            color: #1e40af;
+            background: #DBEAFE;
+            color: #1E40AF;
         }
         .speaking-timer-badge.speak {
-            background: #dcfce7;
+            background: #DCFCE7;
             color: #166534;
         }
         .speaking-followup {
-            background: #f0fdf4;
-            border: 1px solid #bbf7d0;
-            border-radius: 12px;
-            padding: 1.25rem;
+            background: #F0FDF4;
+            border: 1px solid #BBF7D0;
+            border-radius: var(--radius-md);
+            padding: 1.15rem 1.25rem;
             margin-top: 1rem;
         }
         .speaking-followup h5 {
             color: #166534;
             font-weight: 700;
             font-size: 0.9rem;
-            margin-bottom: 0.75rem;
+            margin-bottom: 0.6rem;
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        /* Answer text input */
+        .answer-input {
+            width: 100%;
+            padding: 0.8rem 1rem;
+            border: 1.5px solid var(--gray-300);
+            border-radius: var(--radius-md);
+            font-size: 1rem;
+            font-family: var(--font-primary);
+            color: var(--gray-800);
+            background: #fff;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        .answer-input:focus {
+            outline: none;
+            border-color: var(--ielts-primary-strong);
+            box-shadow: 0 0 0 3px rgba(var(--ielts-primary-rgb), 0.14);
+        }
+        .answer-input:focus-visible {
+            outline: 2px solid var(--ielts-primary-strong);
+            outline-offset: 1px;
+        }
+
+        /* Speaking recorder card */
+        .rec-card {
+            margin-top: 1.25rem;
+            padding: 1rem 1.1rem;
+            border: 1.5px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            background: var(--gray-50);
+            transition: border-color 0.2s, background 0.2s, box-shadow 0.2s;
+        }
+        .rec-card[data-state="recording"] {
+            border-color: #FCA5A5;
+            background: #FEF2F2;
+            box-shadow: 0 0 0 4px rgba(220, 38, 38, 0.08);
+        }
+        .rec-card[data-state="recorded"] {
+            border-color: #86EFAC;
+            background: #F0FDF4;
+        }
+        .rec-card[data-state="uploading"] {
+            border-color: #FCD34D;
+            background: #FFFBEB;
+        }
+        .rec-card[data-state="error"] {
+            border-color: #FCA5A5;
+            background: #FEF2F2;
+        }
+        .rec-card-head {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+        .rec-card-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: var(--radius-md);
+            background: var(--ielts-primary-subtle);
+            color: var(--ielts-primary-strong);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+            flex-shrink: 0;
+            transition: background 0.2s, color 0.2s;
+        }
+        .rec-card[data-state="recording"] .rec-card-icon {
+            background: #FEE2E2;
+            color: #B91C1C;
+        }
+        .rec-card[data-state="recorded"] .rec-card-icon {
+            background: #DCFCE7;
+            color: #15803D;
+        }
+        .rec-card[data-state="uploading"] .rec-card-icon {
+            background: #FEF3C7;
+            color: #B45309;
+        }
+        .rec-card[data-state="error"] .rec-card-icon {
+            background: #FEE2E2;
+            color: #B91C1C;
+        }
+        .rec-card-meta { min-width: 0; flex: 1; }
+        .rec-card-title {
+            font-family: var(--font-display);
+            font-weight: 700;
+            font-size: 0.95rem;
+            color: var(--gray-900);
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            flex-wrap: wrap;
+        }
+        .rec-optional {
+            font-family: var(--font-primary);
+            font-size: 0.66rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: var(--gray-500);
+            background: var(--gray-100);
+            padding: 0.1rem 0.45rem;
+            border-radius: var(--radius-pill);
+        }
+        .rec-card-status {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            margin-top: 0.2rem;
+            font-size: 0.82rem;
+            color: var(--gray-600);
+            line-height: 1.4;
+        }
+        .rec-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--gray-400);
+            flex-shrink: 0;
+            transition: background 0.2s;
+        }
+        .rec-card[data-state="recording"] .rec-dot {
+            background: #DC2626;
+            animation: recPulse 1.2s ease-in-out infinite;
+        }
+        .rec-card[data-state="recorded"] .rec-dot { background: #16A34A; }
+        .rec-card[data-state="uploading"] .rec-dot {
+            background: var(--section-speaking);
+            animation: recPulse 1.2s ease-in-out infinite;
+        }
+        .rec-card[data-state="error"] .rec-dot { background: #DC2626; }
+        @keyframes recPulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.35); }
+            50% { box-shadow: 0 0 0 6px rgba(220, 38, 38, 0); }
+        }
+        .rec-card-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.6rem;
+            margin-top: 0.85rem;
+        }
+        .rec-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.45rem;
+            border-radius: var(--radius-pill);
+            padding: 0.55rem 1.15rem;
+            font-weight: 600;
+            font-size: 0.85rem;
+            cursor: pointer;
+            border: 1px solid transparent;
+            transition: all 0.2s var(--ease-out);
+        }
+        .rec-btn-record {
+            background: var(--ielts-primary-strong);
+            color: #fff;
+            box-shadow: 0 2px 8px rgba(var(--ielts-primary-rgb), 0.28);
+        }
+        .rec-btn-record:hover {
+            background: var(--ielts-primary-strong-hover);
+            transform: translateY(-1px);
+        }
+        .rec-btn-stop { background: #DC2626; color: #fff; }
+        .rec-btn-stop:hover { background: #B91C1C; transform: translateY(-1px); }
+        .rec-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; box-shadow: none; }
+        .rec-audio {
+            width: 100%;
+            margin-top: 0.85rem;
+            border-radius: var(--radius-md);
+            display: block;
+        }
+        .rec-upload {
+            font-size: 0.82rem;
+            margin-top: 0.45rem;
+            color: var(--gray-600);
+            line-height: 1.4;
+        }
+        .rec-upload:empty { display: none; }
+        .rec-upload.is-success { color: #15803D; font-weight: 600; }
+        .rec-upload.is-error { color: #B91C1C; font-weight: 600; }
+
+        /* Header helpers */
+        .th-section-name {
+            font-family: var(--font-display);
+            font-weight: 700;
+            font-size: 0.9rem;
+            color: var(--gray-800);
+            white-space: nowrap;
+        }
+        .th-progress {
+            display: flex;
+            align-items: center;
+            gap: 0.3rem;
+            margin-left: 0.35rem;
+        }
+        .th-progress span {
+            display: block;
+            width: 16px;
+            height: 4px;
+            border-radius: 2px;
+            background: var(--gray-200);
+            transition: all 0.3s;
+        }
+        .th-progress span.is-done { background: var(--ielts-primary-strong); }
+        .th-progress span.is-current { width: 24px; background: var(--ielts-primary-strong); }
+        .btn-header-icon {
+            width: 36px;
+            height: 36px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background: #fff;
+            border: 1px solid var(--gray-200);
+            color: var(--gray-600);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .btn-header-icon:hover {
+            border-color: var(--ielts-primary-strong);
+            color: var(--ielts-primary-strong);
+            background: var(--ielts-primary-subtle);
         }
 
         /* Navigation buttons in question area */
         .q-nav-btns {
             display: flex;
+            flex-wrap: wrap;
             gap: 0.75rem;
             margin-top: 2rem;
         }
         .q-nav-btn {
-            padding: 0.55rem 1.5rem;
-            border-radius: 6px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0.6rem 1.5rem;
+            border-radius: var(--radius-md);
             font-weight: 600;
             font-size: 0.88rem;
             cursor: pointer;
             transition: all 0.2s;
-            border: 1px solid var(--gray-200);
+            border: 1.5px solid var(--gray-200);
             background: #fff;
             color: var(--gray-700);
         }
-        .q-nav-btn:hover { border-color: var(--iot-teal); color: var(--iot-teal); }
-        .q-nav-btn.primary {
-            background: var(--iot-teal);
-            color: #fff;
-            border-color: var(--iot-teal);
+        .q-nav-btn:hover {
+            border-color: var(--ielts-primary-strong);
+            color: var(--ielts-primary-strong);
+            background: var(--ielts-primary-subtle);
         }
-        .q-nav-btn.primary:hover { background: var(--iot-teal-hover); }
+        .q-nav-btn.primary {
+            background: var(--ielts-primary-strong);
+            color: #fff;
+            border-color: var(--ielts-primary-strong);
+        }
+        .q-nav-btn.primary:hover {
+            background: var(--ielts-primary-strong-hover);
+            color: #fff;
+        }
+
+        @media (max-width: 768px) {
+            .iot-test-header { padding: 0 0.6rem; gap: 0.35rem; }
+            .iot-test-header .th-left { gap: 0.4rem; }
+            .th-section-name, .th-progress { display: none; }
+            .iot-test-header .th-center {
+                position: static;
+                transform: none;
+                display: flex;
+                align-items: center;
+                gap: 0.35rem;
+                margin-left: auto;
+            }
+            .iot-test-header .th-center .timer-remaining { display: none; }
+            .iot-timer-badge { padding: 0.3rem 0.65rem; font-size: 0.8rem; }
+            .iot-test-header .th-right { gap: 0.3rem; }
+            .iot-test-header .th-right .btn-text-size { padding: 0.3rem 0.45rem; }
+            .btn-header-icon { width: 34px; height: 34px; }
+            .iot-btn-review, .iot-btn-turnin { padding: 0.38rem 0.65rem; font-size: 0.76rem; }
+            .iot-questions-panel { padding: 1rem 0.9rem 1.5rem; }
+            .speaking-cue-card { padding: 1.5rem 1rem 1rem; }
+            .speaking-cue-card::before { left: 16px; }
+            .rec-card { padding: 0.9rem; }
+            .rec-btn { flex: 1; }
+            .q-nav-btn { flex: 1; }
+        }
     </style>
 </head>
 <body>
@@ -701,13 +1011,10 @@ foreach ($part_structure as $p => $info) {
     <!-- IOT Test Header -->
     <header class="iot-test-header">
         <div class="th-left">
-            <div class="iot-test-logo"><i class="fas fa-graduation-cap" style="font-size:0.7rem;"></i></div>
-            <div class="iot-test-tools">
-                <button title="Settings"><i class="fas fa-cog"></i></button>
-                <button title="IELTS" style="font-weight:700; font-size:0.8rem; color:var(--gray-600);">IELTS</button>
-            </div>
+            <div class="iot-test-logo" aria-hidden="true"><i class="fas fa-graduation-cap" style="font-size:0.7rem;"></i></div>
+            <span class="th-section-name"><?php echo htmlspecialchars($section_titles[$section]); ?></span>
             <!-- Section progress line -->
-            <div style="display:flex; align-items:center; gap:0.5rem; margin-left:0.5rem;">
+            <div class="th-progress" aria-hidden="true">
                 <?php
                 $all_sections = ['listening', 'reading', 'writing', 'speaking'];
                 foreach ($all_sections as $si => $sec_name):
@@ -719,30 +1026,28 @@ foreach ($part_structure as $p => $info) {
                         $is_done = ($sec_order < $cur_order);
                     }
                 ?>
-                    <div style="width:<?php echo $is_current ? '24px' : '16px'; ?>; height:4px; border-radius:2px; background:<?php
-                        echo $is_done ? 'var(--iot-teal)' : ($is_current ? 'var(--iot-teal)' : 'var(--gray-200)');
-                    ?>; transition: all 0.3s;"></div>
+                    <span class="<?php echo $is_done ? 'is-done' : ($is_current ? 'is-current' : ''); ?>"></span>
                 <?php endforeach; ?>
             </div>
         </div>
         <div class="th-center">
             <div class="iot-timer-badge">
-                <i class="far fa-clock"></i>
-                <span id="mainTimer" aria-live="polite"><?php echo sprintf('%02d:%02d', floor($remaining_time / 60), $remaining_time % 60); ?></span>
-                <span style="font-size:0.75rem; opacity:0.7;">remaining</span>
+                <i class="far fa-clock" aria-hidden="true"></i>
+                <span id="mainTimer" role="timer" aria-live="off"><?php echo sprintf('%02d:%02d', floor($remaining_time / 60), $remaining_time % 60); ?></span>
+                <span class="timer-remaining" style="font-size:0.75rem; opacity:0.7;">remaining</span>
             </div>
-            <span id="saveStatus" aria-live="polite" style="margin-left:0.75rem; font-size:0.8rem; font-weight:600;"></span>
+            <span id="saveStatus" aria-live="polite" style="margin-left:0.5rem; font-size:0.8rem; font-weight:600;"></span>
         </div>
         <div class="th-right">
-            <button class="btn-text-size" title="Text Size">A<span style="font-size:0.65rem;">A</span></button>
-            <button class="btn-text-size" title="Menu" onclick="toggleMenu()"><i class="fas fa-bars"></i></button>
+            <button type="button" class="btn-text-size" id="textSizeBtn" title="Text size" aria-label="Change text size">A<span style="font-size:0.65rem;" aria-hidden="true">A</span></button>
+            <button type="button" class="btn-header-icon" title="Pause and return to dashboard" aria-label="Pause and return to dashboard" onclick="toggleMenu()"><i class="fas fa-bars" aria-hidden="true"></i></button>
             <?php if (isset($session_row) && ($session_row['status'] ?? '') !== 'active'): ?>
             <a href="review.php?session=<?php echo urlencode($_SESSION['test_session']); ?>&section=<?php echo $section; ?>" class="iot-btn-review">
-                <i class="fas fa-eye"></i> Review
+                <i class="fas fa-eye" aria-hidden="true"></i> Review
             </a>
             <?php endif; ?>
-            <button class="iot-btn-turnin" onclick="confirmTurnIn()">
-                Turn in <i class="fas fa-arrow-right" style="font-size:0.7rem;"></i>
+            <button type="button" class="iot-btn-turnin" onclick="confirmTurnIn()">
+                Turn in <i class="fas fa-arrow-right" style="font-size:0.7rem;" aria-hidden="true"></i>
             </button>
         </div>
     </header>
@@ -844,7 +1149,7 @@ foreach ($part_structure as $p => $info) {
                                 <div class="iot-q-text" style="margin-bottom:1rem;">
                                     <?php echo nl2br(htmlspecialchars($question['prompt_text'] ?? '')); ?>
                                 </div>
-                                <p style="color:#92400e; font-weight:600; font-size:0.9rem; margin-bottom:0.5rem;">You should say:</p>
+                                <p class="cue-lead">You should say:</p>
                                 <ul class="cue-points">
                                     <?php foreach ($cue_points as $pt): ?>
                                         <li><?php echo htmlspecialchars($pt); ?></li>
@@ -871,18 +1176,27 @@ foreach ($part_structure as $p => $info) {
                         <textarea name="answer" id="textAnswer" class="writing-textarea" placeholder="Type your response notes here (for self-review)..." oninput="autoSaveText()"><?php echo htmlspecialchars($user_answer); ?></textarea>
                         <div class="word-count" id="wordCount">Words: 0</div>
 
-                        <div id="speakingRecorder" style="margin-top:1rem; padding:1rem; border:1px solid #e2e8f0; border-radius:12px; background:#f8fafc;">
-                            <div style="display:flex; align-items:center; gap:0.75rem; flex-wrap:wrap;">
-                                <button type="button" id="recordBtn" class="iot-btn-turnin" style="padding:0.5rem 1.15rem;">
-                                    <i class="fas fa-microphone"></i> Record Answer
-                                </button>
-                                <button type="button" id="stopRecordBtn" class="iot-btn-turnin" style="padding:0.5rem 1.15rem; display:none; background:#dc2626; border-color:#dc2626;">
-                                    <i class="fas fa-stop"></i> Stop Recording
-                                </button>
-                                <span id="recordStatus" style="font-size:0.85rem; color:#475569;">Record your spoken answer (optional).</span>
+                        <div id="speakingRecorder" class="rec-card" data-state="idle">
+                            <div class="rec-card-head">
+                                <div class="rec-card-icon" aria-hidden="true"><i class="fas fa-microphone-lines"></i></div>
+                                <div class="rec-card-meta">
+                                    <div class="rec-card-title">Spoken Answer <span class="rec-optional">Optional</span></div>
+                                    <div class="rec-card-status">
+                                        <span class="rec-dot" aria-hidden="true"></span>
+                                        <span id="recordStatus" role="status" aria-live="polite">Record your spoken answer (optional).</span>
+                                    </div>
+                                </div>
                             </div>
-                            <audio id="recordedAudio" controls style="display:none; width:100%; margin-top:0.75rem;"></audio>
-                            <div id="uploadStatus" style="font-size:0.82rem; color:#475569; margin-top:0.35rem;"></div>
+                            <div class="rec-card-actions">
+                                <button type="button" id="recordBtn" class="rec-btn rec-btn-record">
+                                    <i class="fas fa-microphone" aria-hidden="true"></i> Record Answer
+                                </button>
+                                <button type="button" id="stopRecordBtn" class="rec-btn rec-btn-stop" style="display:none;">
+                                    <i class="fas fa-stop" aria-hidden="true"></i> Stop Recording
+                                </button>
+                            </div>
+                            <audio id="recordedAudio" controls class="rec-audio" style="display:none;"></audio>
+                            <div id="uploadStatus" class="rec-upload" role="status" aria-live="polite"></div>
                         </div>
 
                     <?php elseif ($section == 'writing'): ?>
@@ -893,8 +1207,8 @@ foreach ($part_structure as $p => $info) {
                         <?php
                         $min_words = $question['min_words'] ?? 150;
                         ?>
-                        <div style="background:#f0f9ff; border:1px solid #bae6fd; border-radius:8px; padding:0.75rem 1rem; margin:1rem 0 0.5rem; font-size:0.85rem; color:#0369a1;">
-                            <i class="fas fa-info-circle me-1"></i> Minimum <?php echo $min_words; ?> words required
+                        <div class="writing-hint">
+                            <i class="fas fa-info-circle" aria-hidden="true"></i> Minimum <?php echo $min_words; ?> words required
                         </div>
                         <textarea name="answer" id="textAnswer" class="writing-textarea" placeholder="Type your answer here..." oninput="autoSaveText()"><?php echo htmlspecialchars($user_answer); ?></textarea>
                         <div class="word-count" id="wordCount">Words: 0</div>
@@ -921,7 +1235,7 @@ foreach ($part_structure as $p => $info) {
                         </div>
                         <?php else: ?>
                         <div style="margin-top:1rem;">
-                            <input type="text" name="answer" id="textAnswer" value="<?php echo htmlspecialchars($user_answer, ENT_QUOTES, 'UTF-8'); ?>" placeholder="Type your answer..." autocomplete="off" oninput="autoSaveText()" style="width:100%; padding:0.75rem 1rem; border:1px solid #cbd5e1; border-radius:8px; font-size:1rem;">
+                            <input type="text" name="answer" id="textAnswer" class="answer-input" value="<?php echo htmlspecialchars($user_answer, ENT_QUOTES, 'UTF-8'); ?>" placeholder="Type your answer..." autocomplete="off" oninput="autoSaveText()">
                         </div>
                         <?php endif; ?>
                     <?php endif; ?>
@@ -1082,12 +1396,21 @@ foreach ($part_structure as $p => $info) {
             const statusEl = document.getElementById('recordStatus');
             const audioEl = document.getElementById('recordedAudio');
             const uploadEl = document.getElementById('uploadStatus');
+            const cardEl = document.getElementById('speakingRecorder');
             if (!recordBtn || !stopBtn) return;
+
+            function setRecorderState(state, message) {
+                if (cardEl) cardEl.dataset.state = state;
+                if (typeof message === 'string' && statusEl) statusEl.textContent = message;
+            }
+            function setUploadStatus(message, cls) {
+                uploadEl.className = 'rec-upload' + (cls ? ' ' + cls : '');
+                uploadEl.textContent = message || '';
+            }
 
             if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') {
                 recordBtn.disabled = true;
-                recordBtn.style.opacity = '0.5';
-                statusEl.textContent = 'Recording is not supported in this browser. Please type your notes instead.';
+                setRecorderState('error', 'Recording is not supported in this browser. Please type your notes instead.');
                 return;
             }
 
@@ -1096,11 +1419,12 @@ foreach ($part_structure as $p => $info) {
 
             function uploadSpeakingRecording(blob) {
                 if (speakingPromptId <= 0) {
-                    uploadEl.textContent = 'Unable to upload: missing prompt id.';
+                    setRecorderState('error');
+                    setUploadStatus('Unable to upload: missing prompt id.', 'is-error');
                     return;
                 }
-                uploadEl.style.color = '#475569';
-                uploadEl.textContent = 'Uploading recording...';
+                setRecorderState('uploading');
+                setUploadStatus('Uploading recording...', '');
                 const type = blob.type || 'audio/webm';
                 const ext = type.includes('ogg') ? 'ogg' : 'webm';
                 const fd = new FormData();
@@ -1112,16 +1436,16 @@ foreach ($part_structure as $p => $info) {
                     .then(r => r.json())
                     .then(d => {
                         if (d && d.success) {
-                            uploadEl.style.color = '#16a34a';
-                            uploadEl.textContent = 'Recording uploaded.';
+                            setRecorderState('recorded');
+                            setUploadStatus('Recording uploaded.', 'is-success');
                         } else {
-                            uploadEl.style.color = '#dc2626';
-                            uploadEl.textContent = 'Upload failed: ' + ((d && d.error) || 'unknown error');
+                            setRecorderState('error');
+                            setUploadStatus('Upload failed: ' + ((d && d.error) || 'unknown error'), 'is-error');
                         }
                     })
                     .catch(() => {
-                        uploadEl.style.color = '#dc2626';
-                        uploadEl.textContent = 'Upload failed. Please try again.';
+                        setRecorderState('error');
+                        setUploadStatus('Upload failed. Please try again.', 'is-error');
                     });
             }
 
@@ -1140,24 +1464,24 @@ foreach ($part_structure as $p => $info) {
                         const blob = new Blob(recordedChunks, { type: mediaRecorder.mimeType || 'audio/webm' });
                         audioEl.src = URL.createObjectURL(blob);
                         audioEl.style.display = 'block';
-                        statusEl.textContent = 'Recording ready.';
                         recordBtn.style.display = '';
                         stopBtn.style.display = 'none';
+                        setRecorderState('recorded', 'Recording ready.');
                         uploadSpeakingRecording(blob);
                     };
                     mediaRecorder.start();
                     recordBtn.style.display = 'none';
                     stopBtn.style.display = '';
-                    uploadEl.textContent = '';
-                    statusEl.textContent = 'Recording... speak now.';
+                    setUploadStatus('', '');
+                    setRecorderState('recording', 'Recording... speak now.');
                 } catch (err) {
-                    statusEl.textContent = 'Microphone unavailable: ' + (err && err.message ? err.message : 'permission denied');
+                    setRecorderState('error', 'Microphone unavailable: ' + (err && err.message ? err.message : 'permission denied'));
                 }
             });
 
             stopBtn.addEventListener('click', () => {
                 if (mediaRecorder && mediaRecorder.state !== 'inactive') {
-                    statusEl.textContent = 'Processing recording...';
+                    setRecorderState('uploading', 'Processing recording...');
                     mediaRecorder.stop();
                 }
             });
@@ -1227,12 +1551,14 @@ foreach ($part_structure as $p => $info) {
         // TEXT SIZE TOGGLE
         // ==================================================
         let textSizeLevel = 0;
-        document.querySelector('.btn-text-size')?.addEventListener('click', function() {
+        const textSizeBtn = document.getElementById('textSizeBtn') || document.querySelector('.btn-text-size');
+        textSizeBtn?.addEventListener('click', function() {
             textSizeLevel = (textSizeLevel + 1) % 3;
             const sizes = ['0.95rem', '1.1rem', '1.25rem'];
             document.querySelectorAll('.iot-q-text, .iot-q-option label, .passage-text, .writing-textarea').forEach(el => {
                 el.style.fontSize = sizes[textSizeLevel];
             });
+            textSizeBtn.setAttribute('aria-label', 'Change text size, current ' + sizes[textSizeLevel]);
         });
 
         // ==================================================

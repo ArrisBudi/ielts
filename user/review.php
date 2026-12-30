@@ -7,6 +7,9 @@
 session_start();
 require_once '../includes/config.php';
 require_once '../includes/settings.php';
+if (file_exists(__DIR__ . '/../includes/security.php')) {
+    require_once __DIR__ . '/../includes/security.php';
+}
 require_once '../includes/test_helper.php';
 
 if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'student') {
@@ -124,6 +127,38 @@ foreach (['listening', 'reading', 'writing', 'speaking'] as $sec) {
     $cnt = count(getReviewData($_SESSION['user_id'], $test_session, $sec));
     if ($cnt > 0) $available_sections[$sec] = $cnt;
 }
+
+// AI assessment state for writing/speaking review
+$ai_criteria = [];
+$ai_band = null;
+$ai_feedback = '';
+if ($is_free_text) {
+    if ($section === 'writing') {
+        $ai_criteria = [
+            ['key' => 'task_achievement', 'label' => 'Task Achievement'],
+            ['key' => 'coherence_cohesion', 'label' => 'Coherence & Cohesion'],
+            ['key' => 'lexical_resource', 'label' => 'Lexical Resource'],
+            ['key' => 'grammatical_range', 'label' => 'Grammatical Range'],
+        ];
+    } else {
+        $ai_criteria = [
+            ['key' => 'fluency_coherence', 'label' => 'Fluency & Coherence'],
+            ['key' => 'lexical_resource', 'label' => 'Lexical Resource'],
+            ['key' => 'grammatical_range', 'label' => 'Grammatical Range'],
+            ['key' => 'pronunciation', 'label' => 'Pronunciation'],
+        ];
+    }
+    foreach ($ai_criteria as &$crit) {
+        $val = $current[$crit['key']] ?? null;
+        $crit['value'] = (is_numeric($val) && (float)$val > 0) ? (float)$val : null;
+    }
+    unset($crit);
+    if (isset($current['ai_band_score']) && is_numeric($current['ai_band_score']) && (float)$current['ai_band_score'] > 0) {
+        $ai_band = (float)$current['ai_band_score'];
+    }
+    $ai_feedback = trim((string)($current['ai_feedback'] ?? ''));
+}
+$review_csrf_token = function_exists('csrf_token') ? csrf_token() : '';
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -245,6 +280,37 @@ foreach (['listening', 'reading', 'writing', 'speaking'] as $sec) {
             background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 1.5rem;
             margin-bottom: 1rem; line-height: 1.8; white-space: pre-wrap;
         }
+
+        .ai-score-box {
+            background: #f5f3ff; border: 1px solid #ddd6fe; border-radius: 12px; padding: 1.25rem;
+            margin-top: 1rem;
+        }
+        .ai-score-header { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.75rem; }
+        .ai-score-title { color: #5b21b6; font-weight: 700; display: flex; align-items: center; gap: 0.5rem; }
+        .ai-band-badge {
+            background: #ede9fe; color: #5b21b6; font-weight: 700; font-size: 0.85rem;
+            padding: 0.25rem 0.75rem; border-radius: 20px; border: 1px solid #c4b5fd; white-space: nowrap;
+        }
+        .ai-criteria-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 0.5rem; margin-bottom: 0.75rem;
+        }
+        .ai-criterion {
+            background: white; border: 1px solid #e9d5ff; border-radius: 10px; padding: 0.6rem 0.75rem;
+            display: flex; justify-content: space-between; align-items: center; gap: 0.5rem;
+        }
+        .ai-criterion-label { font-size: 0.75rem; color: #6b7280; font-weight: 600; }
+        .ai-criterion-value { font-size: 0.95rem; color: #4c1d95; font-weight: 700; }
+        .ai-feedback-box {
+            background: white; border: 1px solid #e9d5ff; border-radius: 10px; padding: 0.85rem 1rem;
+            color: #374151; line-height: 1.7; white-space: pre-wrap; margin-bottom: 0.75rem; font-size: 0.92rem;
+        }
+        .ai-feedback-box.is-error { color: #991b1b; background: #fef2f2; border-color: #fca5a5; }
+        .ai-feedback-placeholder { color: #94a3b8; font-style: italic; }
+        .ai-score-btn {
+            width: 100%; justify-content: center; margin-top: 0.25rem;
+        }
+        .ai-score-btn:disabled { opacity: 0.65; cursor: not-allowed; }
 
         .model-answer-box {
             background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 12px; padding: 1.5rem;
@@ -464,6 +530,36 @@ foreach (['listening', 'reading', 'writing', 'speaking'] as $sec) {
                         </div>
                     <?php endif; ?>
 
+                    <!-- AI Assessment (Writing / Speaking) -->
+                    <div class="ai-score-box" id="aiScoreBox">
+                        <div class="ai-score-header">
+                            <div class="ai-score-title">
+                                <i class="fas fa-robot"></i> AI Assessment
+                            </div>
+                            <span class="ai-band-badge" id="aiBandBadge">
+                                <?php echo $ai_band !== null ? 'Band ' . htmlspecialchars(number_format($ai_band, 1), ENT_QUOTES, 'UTF-8') : 'Belum dinilai'; ?>
+                            </span>
+                        </div>
+                        <div class="ai-criteria-grid" id="aiCriteriaGrid">
+                            <?php foreach ($ai_criteria as $crit): ?>
+                                <div class="ai-criterion" data-key="<?php echo htmlspecialchars($crit['key'], ENT_QUOTES, 'UTF-8'); ?>">
+                                    <span class="ai-criterion-label"><?php echo htmlspecialchars($crit['label'], ENT_QUOTES, 'UTF-8'); ?></span>
+                                    <span class="ai-criterion-value"><?php echo $crit['value'] !== null ? htmlspecialchars(number_format($crit['value'], 1), ENT_QUOTES, 'UTF-8') : '—'; ?></span>
+                                </div>
+                            <?php endforeach; ?>
+                        </div>
+                        <div class="ai-feedback-box" id="aiFeedbackBox">
+                            <?php if ($ai_feedback !== ''): ?>
+                                <?php echo nl2br(htmlspecialchars($ai_feedback, ENT_QUOTES, 'UTF-8')); ?>
+                            <?php else: ?>
+                                <span class="ai-feedback-placeholder">Klik "Nilai dengan AI" untuk mendapatkan skor dan umpan balik.</span>
+                            <?php endif; ?>
+                        </div>
+                        <button type="button" class="btn-nav primary ai-score-btn" id="aiScoreBtn" onclick="scoreWithAI()">
+                            <i class="fas fa-wand-magic-sparkles"></i> <?php echo ($ai_band !== null || $ai_feedback !== '') ? 'Nilai Ulang dengan AI' : 'Nilai dengan AI'; ?>
+                        </button>
+                    </div>
+
                     <?php if (!empty($current['model_answer'])): ?>
                         <div class="model-answer-box">
                             <h6><i class="fas fa-star me-1"></i> Model Answer</h6>
@@ -572,6 +668,82 @@ foreach (['listening', 'reading', 'writing', 'speaking'] as $sec) {
             if (player) player.playbackRate = speed;
             document.querySelectorAll('.speed-btn').forEach(b => b.classList.remove('active'));
             btn.classList.add('active');
+        }
+
+        const AI_SCORE_CONFIG = {
+            section: <?php echo json_encode($section); ?>,
+            testSession: <?php echo json_encode($test_session); ?>,
+            promptId: <?php echo (int)($current['id'] ?? 0); ?>,
+            csrfToken: <?php echo json_encode($review_csrf_token); ?>,
+            criteria: <?php echo json_encode($ai_criteria, JSON_UNESCAPED_UNICODE); ?>
+        };
+
+        function scoreWithAI() {
+            const btn = document.getElementById('aiScoreBtn');
+            const feedbackBox = document.getElementById('aiFeedbackBox');
+            const bandBadge = document.getElementById('aiBandBadge');
+            if (!btn || !feedbackBox) return;
+
+            if (!AI_SCORE_CONFIG.promptId) {
+                feedbackBox.textContent = 'Prompt tidak valid.';
+                feedbackBox.classList.add('is-error');
+                return;
+            }
+
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Menilai...';
+            feedbackBox.classList.remove('is-error');
+            feedbackBox.innerHTML = '<span class="ai-feedback-placeholder"><i class="fas fa-spinner fa-spin"></i> AI sedang menilai respons Anda...</span>';
+
+            fetch('ajax_ai_score.php', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-Token': AI_SCORE_CONFIG.csrfToken || ''
+                },
+                body: JSON.stringify({
+                    section: AI_SCORE_CONFIG.section,
+                    test_session: AI_SCORE_CONFIG.testSession,
+                    prompt_id: AI_SCORE_CONFIG.promptId,
+                    csrf_token: AI_SCORE_CONFIG.csrfToken || ''
+                })
+            })
+            .then(r => r.json())
+            .then(data => {
+                if (data && data.success) {
+                    const scores = data.scores || {};
+                    const grid = document.getElementById('aiCriteriaGrid');
+                    if (grid) {
+                        grid.querySelectorAll('.ai-criterion').forEach(el => {
+                            const key = el.getAttribute('data-key');
+                            const valEl = el.querySelector('.ai-criterion-value');
+                            if (valEl && key && Object.prototype.hasOwnProperty.call(scores, key)) {
+                                const num = Number(scores[key]);
+                                valEl.textContent = isNaN(num) ? '—' : num.toFixed(1);
+                            }
+                        });
+                    }
+                    if (bandBadge) {
+                        const bandNum = Number(data.band);
+                        bandBadge.textContent = isNaN(bandNum) ? 'Belum dinilai' : ('Band ' + bandNum.toFixed(1));
+                    }
+                    const feedback = (data.feedback || '').trim();
+                    feedbackBox.textContent = feedback || 'Penilaian selesai tanpa umpan balik tertulis.';
+                    btn.disabled = false;
+                    btn.innerHTML = '<i class="fas fa-wand-magic-sparkles"></i> Nilai Ulang dengan AI';
+                } else {
+                    feedbackBox.textContent = (data && data.error) ? data.error : 'Gagal menilai dengan AI.';
+                    feedbackBox.classList.add('is-error');
+                    btn.disabled = false;
+                    btn.innerHTML = '<i class="fas fa-wand-magic-sparkles"></i> Nilai dengan AI';
+                }
+            })
+            .catch(() => {
+                feedbackBox.textContent = 'Terjadi kesalahan jaringan. Coba lagi.';
+                feedbackBox.classList.add('is-error');
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fas fa-wand-magic-sparkles"></i> Nilai dengan AI';
+            });
         }
 
         function generateExplanation() {

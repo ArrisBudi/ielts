@@ -711,6 +711,136 @@ if (!function_exists('getSpeakingResponseAudioPath')) {
     }
 }
 
+if (!function_exists('getIeltsFreeTextResponseRow')) {
+    /**
+     * Fetch the latest writing/speaking response row for a user/session/prompt.
+     * Optionally select by response id (still verified against user + session).
+     */
+    function getIeltsFreeTextResponseRow($user_id, $test_session, $section, $prompt_id = 0, $response_id = 0)
+    {
+        global $conn;
+        $user_id = (int)$user_id;
+        $prompt_id = (int)$prompt_id;
+        $response_id = (int)$response_id;
+        $table_map = [
+            'writing' => 'ielts_writing_responses',
+            'speaking' => 'ielts_speaking_responses',
+        ];
+        if (!isset($table_map[$section]) || $user_id <= 0 || empty($test_session)) {
+            return null;
+        }
+        $table = $table_map[$section];
+        try {
+            if (!ieltsTableExists($table)) {
+                return null;
+            }
+            if ($response_id > 0) {
+                $stmt = $conn->prepare("SELECT * FROM $table WHERE id = ? AND user_id = ? AND test_session = ? LIMIT 1");
+                if (!$stmt) return null;
+                $stmt->bind_param("iis", $response_id, $user_id, $test_session);
+            } elseif ($prompt_id > 0) {
+                $stmt = $conn->prepare("SELECT * FROM $table WHERE user_id = ? AND test_session = ? AND prompt_id = ? ORDER BY id DESC LIMIT 1");
+                if (!$stmt) return null;
+                $stmt->bind_param("isi", $user_id, $test_session, $prompt_id);
+            } else {
+                return null;
+            }
+            $stmt->execute();
+            $row = $stmt->get_result()->fetch_assoc();
+            $stmt->close();
+            return $row ?: null;
+        } catch (Throwable $e) {
+            error_log('getIeltsFreeTextResponseRow failed: ' . $e->getMessage());
+            return null;
+        }
+    }
+}
+
+if (!function_exists('saveIeltsAIResponseScore')) {
+    /**
+     * Persist AI criterion scores, band score and feedback onto a response row.
+     * Only updates the row when it belongs to the given user and test session.
+     * Returns true on success, false otherwise (never throws).
+     */
+    function saveIeltsAIResponseScore($section, $response_id, $user_id, $test_session, $scores)
+    {
+        global $conn;
+        $response_id = (int)$response_id;
+        $user_id = (int)$user_id;
+        if ($response_id <= 0 || $user_id <= 0 || empty($test_session) || !is_array($scores)) {
+            return false;
+        }
+
+        $configs = [
+            'writing' => [
+                'table' => 'ielts_writing_responses',
+                'columns' => ['task_achievement', 'coherence_cohesion', 'lexical_resource', 'grammatical_range'],
+            ],
+            'speaking' => [
+                'table' => 'ielts_speaking_responses',
+                'columns' => ['fluency_coherence', 'lexical_resource', 'grammatical_range', 'pronunciation'],
+            ],
+        ];
+        if (!isset($configs[$section])) {
+            return false;
+        }
+        $cfg = $configs[$section];
+        $band = isset($scores['band_score']) && is_numeric($scores['band_score']) ? (float)$scores['band_score'] : null;
+        if ($band === null) {
+            return false;
+        }
+        $criteria = [];
+        foreach ($cfg['columns'] as $col) {
+            $val = $scores[$col] ?? null;
+            if (!is_numeric($val)) {
+                return false;
+            }
+            $criteria[] = max(0.0, min(9.0, (float)$val));
+        }
+        $feedback = isset($scores['feedback']) && is_string($scores['feedback'])
+            ? $scores['feedback']
+            : (isset($scores['ai_feedback']) && is_string($scores['ai_feedback']) ? $scores['ai_feedback'] : '');
+
+        try {
+            if (!ieltsTableExists($cfg['table'])) {
+                return false;
+            }
+            $table = $cfg['table'];
+            $colList = $cfg['columns'];
+            $sql = "UPDATE $table SET "
+                . $colList[0] . " = ?, "
+                . $colList[1] . " = ?, "
+                . $colList[2] . " = ?, "
+                . $colList[3] . " = ?, "
+                . "band_score = ?, ai_feedback = ? "
+                . "WHERE id = ? AND user_id = ? AND test_session = ?";
+            $stmt = $conn->prepare($sql);
+            if (!$stmt) {
+                return false;
+            }
+            $types = "dddddsiis";
+            $params = [
+                $criteria[0],
+                $criteria[1],
+                $criteria[2],
+                $criteria[3],
+                max(0.0, min(9.0, $band)),
+                $feedback,
+                $response_id,
+                $user_id,
+                $test_session,
+            ];
+            $stmt->bind_param($types, ...$params);
+            $ok = $stmt->execute();
+            $stmt->close();
+            return (bool)$ok;
+        } catch (Throwable $e) {
+            error_log('saveIeltsAIResponseScore failed: ' . $e->getMessage());
+            return false;
+        }
+    }
+}
+
 if (!function_exists('saveUserAnswer')) {
     /**
      * Centralized function to save or update user's answer
@@ -1525,6 +1655,41 @@ if (!function_exists('getReviewData')) {
         if (!$table) return [];
 
         if (in_array($section, ['writing', 'speaking'])) {
+            $resp_table = $section === 'writing' ? 'ielts_writing_responses' : 'ielts_speaking_responses';
+            $criteria_select = $section === 'writing'
+                ? "r.task_achievement, r.coherence_cohesion, r.lexical_resource, r.grammatical_range,"
+                : "r.fluency_coherence, r.lexical_resource, r.grammatical_range, r.pronunciation,";
+            if (ieltsTableExists($resp_table)) {
+                try {
+                    $stmt = $conn->prepare("
+                        SELECT tq.question_order, s.*,
+                               COALESCE(NULLIF(ju.jawaban, ''), r.response_text, '') as user_answer,
+                               '' as correct_answer,
+                               r.id as response_id,
+                               r.response_text as response_text,
+                               r.band_score as ai_band_score,
+                               $criteria_select
+                               r.ai_feedback
+                        FROM test_questions tq
+                        JOIN $table s ON tq.question_id = s.id
+                        LEFT JOIN jawaban_user ju ON ju.id_soal = tq.question_id
+                            AND ju.test_session = tq.test_session AND ju.section = tq.section
+                        LEFT JOIN $resp_table r ON r.id = (
+                            SELECT MAX(r2.id) FROM $resp_table r2
+                            WHERE r2.user_id = ? AND r2.test_session = ? AND r2.prompt_id = s.id
+                        )
+                        WHERE tq.test_session = ? AND tq.section = ? AND tq.user_id = ?
+                        ORDER BY tq.question_order ASC
+                    ");
+                    if ($stmt) {
+                        $stmt->bind_param("isssi", $user_id, $test_session, $test_session, $section, $user_id);
+                        $stmt->execute();
+                        return $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+                    }
+                } catch (Throwable $e) {
+                    error_log('getReviewData write/speak join failed: ' . $e->getMessage());
+                }
+            }
             $stmt = $conn->prepare("
                 SELECT tq.question_order, s.*,
                        COALESCE(ju.jawaban, '') as user_answer,
@@ -1711,6 +1876,86 @@ if (!function_exists('calculateIeltsSectionCorrect')) {
     }
 }
 
+if (!function_exists('getIeltsSectionAIBand')) {
+    /**
+     * Derive a section band from stored AI-scored writing/speaking response rows.
+     * Uses the average of stored band_score values; if none exist, falls back to
+     * the average of per-criterion means. Returns 0.0 when nothing is scored.
+     */
+    function getIeltsSectionAIBand($user_id, $test_session, $section)
+    {
+        global $conn;
+        $user_id = (int)$user_id;
+        if ($user_id <= 0 || empty($test_session)) {
+            return 0.0;
+        }
+        $configs = [
+            'writing' => [
+                'table' => 'ielts_writing_responses',
+                'criteria' => ['task_achievement', 'coherence_cohesion', 'lexical_resource', 'grammatical_range'],
+            ],
+            'speaking' => [
+                'table' => 'ielts_speaking_responses',
+                'criteria' => ['fluency_coherence', 'lexical_resource', 'grammatical_range', 'pronunciation'],
+            ],
+        ];
+        if (!isset($configs[$section])) {
+            return 0.0;
+        }
+        $cfg = $configs[$section];
+        try {
+            if (!ieltsTableExists($cfg['table'])) {
+                return 0.0;
+            }
+            $table = $cfg['table'];
+            $cols = implode(', ', $cfg['criteria']);
+            $stmt = $conn->prepare("SELECT band_score, $cols FROM $table WHERE user_id = ? AND test_session = ?");
+            if (!$stmt) {
+                return 0.0;
+            }
+            $stmt->bind_param("is", $user_id, $test_session);
+            $stmt->execute();
+            $res = $stmt->get_result();
+
+            $band_values = [];
+            $criterion_values = array_fill_keys($cfg['criteria'], []);
+            while ($row = $res->fetch_assoc()) {
+                if (isset($row['band_score']) && is_numeric($row['band_score']) && (float)$row['band_score'] > 0) {
+                    $band_values[] = (float)$row['band_score'];
+                }
+                foreach ($cfg['criteria'] as $col) {
+                    if (isset($row[$col]) && is_numeric($row[$col]) && (float)$row[$col] > 0) {
+                        $criterion_values[$col][] = (float)$row[$col];
+                    }
+                }
+            }
+            $stmt->close();
+
+            if (!empty($band_values)) {
+                $avg = array_sum($band_values) / count($band_values);
+                $band = roundToHalfBand(max(0.0, min(9.0, $avg)));
+                return $band > 0 ? $band : 0.0;
+            }
+
+            $means = [];
+            foreach ($criterion_values as $values) {
+                if (!empty($values)) {
+                    $means[] = array_sum($values) / count($values);
+                }
+            }
+            if (empty($means)) {
+                return 0.0;
+            }
+            $avg = array_sum($means) / count($means);
+            $band = roundToHalfBand(max(0.0, min(9.0, $avg)));
+            return $band > 0 ? $band : 0.0;
+        } catch (Throwable $e) {
+            error_log('getIeltsSectionAIBand failed: ' . $e->getMessage());
+            return 0.0;
+        }
+    }
+}
+
 if (!function_exists('finalizeIeltsTestResult')) {
     /**
      * Compute and persist the IELTS result for a completed test session.
@@ -1739,13 +1984,19 @@ if (!function_exists('finalizeIeltsTestResult')) {
 
         $l_band = $l['total'] > 0 ? calculateListeningBand($scaleTo40($l['correct'], $l['total'])) : 0.0;
         $r_band = $r['total'] > 0 ? calculateReadingBand($scaleTo40($r['correct'], $r['total'])) : 0.0;
-        $w_band = 0.0;
-        $s_band = 0.0;
+        $w_band = getIeltsSectionAIBand($user_id, $test_session, 'writing');
+        $s_band = getIeltsSectionAIBand($user_id, $test_session, 'speaking');
 
-        $bands = [];
-        if ($l['total'] > 0) $bands[] = $l_band;
-        if ($r['total'] > 0) $bands[] = $r_band;
-        $overall = $bands ? roundToHalfBand(array_sum($bands) / count($bands)) : 0.0;
+        if ($w_band > 0 && $s_band > 0) {
+            $overall = roundToHalfBand(($l_band + $r_band + $w_band + $s_band) / 4);
+        } else {
+            $bands = [];
+            if ($l['total'] > 0) $bands[] = $l_band;
+            if ($r['total'] > 0) $bands[] = $r_band;
+            if ($w_band > 0) $bands[] = $w_band;
+            if ($s_band > 0) $bands[] = $s_band;
+            $overall = $bands ? roundToHalfBand(array_sum($bands) / count($bands)) : 0.0;
+        }
 
         $session_row = getTestSessionRow($test_session, $user_id);
         $duration = 0;

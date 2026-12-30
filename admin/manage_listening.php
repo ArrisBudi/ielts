@@ -26,7 +26,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     } elseif (isset($_POST['action'])) {
         if ($_POST['action'] == 'add_audio') {
             $judul = trim($_POST['judul']);
-            $tipe_part = $_POST['tipe_part'];
+            $tipe_part = (int)$_POST['tipe_part'];
             $transcript = trim($_POST['transcript']);
             $file_path = '';
 
@@ -35,7 +35,9 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             if (!empty($soundcloud_url)) {
                 // Strip query parameters for cleaner URLs (e.g. ?si=...&utm_source=...)
                 $parsed_url = parse_url($soundcloud_url);
-                $file_path = $parsed_url['scheme'] . '://' . $parsed_url['host'] . $parsed_url['path'];
+                $file_path = (!empty($parsed_url['scheme']) && !empty($parsed_url['host']))
+                    ? $parsed_url['scheme'] . '://' . $parsed_url['host'] . ($parsed_url['path'] ?? '')
+                    : $soundcloud_url;
             } elseif (isset($_FILES['audio_file']) && $_FILES['audio_file']['error'] == 0) {
                 $upload_dir = '../uploads/audio/';
                 $file_extension = strtolower(pathinfo($_FILES['audio_file']['name'], PATHINFO_EXTENSION));
@@ -54,8 +56,9 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             }
 
             if (empty($error)) {
-                $stmt = $conn->prepare("INSERT INTO audio_listening (judul, tipe_part, file_path, transcript) VALUES (?, ?, ?, ?)");
-                $stmt->bind_param("ssss", $judul, $tipe_part, $file_path, $transcript);
+                $tipe_part = (int)$tipe_part;
+                $stmt = $conn->prepare("INSERT INTO ielts_audio (part_number, title, audio_url, transcript, status) VALUES (?, ?, ?, ?, 'active')");
+                $stmt->bind_param("isss", $tipe_part, $judul, $file_path, $transcript);
 
                 if ($stmt->execute()) {
                     $audio_id = $conn->insert_id;
@@ -67,28 +70,32 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         } elseif ($_POST['action'] == 'edit_audio') {
             $id_audio = (int)($_POST['id_audio'] ?? 0);
             $judul = trim($_POST['judul']);
-            $tipe_part = $_POST['tipe_part'];
+            $tipe_part = (int)$_POST['tipe_part'];
             $transcript = trim($_POST['transcript']);
 
+            // Fetch existing audio_url so we can preserve or delete old file
+            $old_stmt = $conn->prepare("SELECT audio_url FROM ielts_audio WHERE id = ?");
+            $old_stmt->bind_param("i", $id_audio);
+            $old_stmt->execute();
+            $old_file = $old_stmt->get_result()->fetch_assoc();
+            $old_stmt->close();
+            $audio_url = $old_file['audio_url'] ?? '';
+
             // Handle file upload or SoundCloud update for edit
-            $file_path_update = '';
             $soundcloud_url = trim($_POST['soundcloud_url'] ?? '');
-            
+
             if (!empty($soundcloud_url)) {
                 // Strip query parameters for cleaner URLs
                 $parsed_url = parse_url($soundcloud_url);
-                $clean_url = $parsed_url['scheme'] . '://' . $parsed_url['host'] . $parsed_url['path'];
-                
-                $file_path = $conn->real_escape_string($clean_url);
-                $file_path_update = ", file_path = '$file_path'";
-                
+                $clean_url = (!empty($parsed_url['scheme']) && !empty($parsed_url['host']))
+                    ? $parsed_url['scheme'] . '://' . $parsed_url['host'] . ($parsed_url['path'] ?? '')
+                    : $soundcloud_url;
+
                 // Optional: Delete old physical file if switching to SoundCloud
-                $old_file_query = $conn->query("SELECT file_path FROM audio_listening WHERE id_audio = $id_audio");
-                if ($old_file_query && $old_file = $old_file_query->fetch_assoc()) {
-                    if (!empty($old_file['file_path']) && !str_contains($old_file['file_path'], 'soundcloud.com') && file_exists('../uploads/audio/' . $old_file['file_path'])) {
-                        unlink('../uploads/audio/' . $old_file['file_path']);
-                    }
+                if (!empty($audio_url) && !str_contains($audio_url, 'soundcloud.com') && file_exists('../uploads/audio/' . $audio_url)) {
+                    unlink('../uploads/audio/' . $audio_url);
                 }
+                $audio_url = $clean_url;
             } elseif (isset($_FILES['audio_file']) && $_FILES['audio_file']['error'] == 0) {
                 $upload_dir = '../uploads/audio/';
                 $file_extension = strtolower(pathinfo($_FILES['audio_file']['name'], PATHINFO_EXTENSION));
@@ -99,13 +106,10 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 
                     if (move_uploaded_file($_FILES['audio_file']['tmp_name'], $upload_dir . $file_name)) {
                         // Delete old file if exists
-                        $old_file_query = $conn->query("SELECT file_path FROM audio_listening WHERE id_audio = $id_audio");
-                        if ($old_file_query && $old_file = $old_file_query->fetch_assoc()) {
-                            if (!empty($old_file['file_path']) && !str_contains($old_file['file_path'], 'soundcloud.com') && file_exists($upload_dir . $old_file['file_path'])) {
-                                unlink($upload_dir . $old_file['file_path']);
-                            }
+                        if (!empty($audio_url) && !str_contains($audio_url, 'soundcloud.com') && file_exists($upload_dir . $audio_url)) {
+                            unlink($upload_dir . $audio_url);
                         }
-                        $file_path_update = ", file_path = '$file_name'";
+                        $audio_url = $file_name;
                     } else {
                         $error = "Failed to upload new audio file.";
                     }
@@ -115,9 +119,8 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             }
 
             if (empty($error)) {
-                $sql = "UPDATE audio_listening SET judul = ?, tipe_part = ?, transcript = ? $file_path_update WHERE id_audio = ?";
-                $stmt = $conn->prepare($sql);
-                $stmt->bind_param("sssi", $judul, $tipe_part, $transcript, $id_audio);
+                $stmt = $conn->prepare("UPDATE ielts_audio SET title = ?, part_number = ?, transcript = ?, audio_url = ?, status = 'active' WHERE id = ?");
+                $stmt->bind_param("sissi", $judul, $tipe_part, $transcript, $audio_url, $id_audio);
 
                 if ($stmt->execute()) {
                     $success = "Audio updated successfully!";
@@ -126,32 +129,46 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                 }
             }
         } elseif ($_POST['action'] == 'add_question') {
-            $id_audio = $_POST['id_audio'];
+            $id_audio = (int)$_POST['id_audio'];
             $pertanyaan = trim($_POST['pertanyaan']);
             $opsi_a = trim($_POST['opsi_a']);
             $opsi_b = trim($_POST['opsi_b']);
             $opsi_c = trim($_POST['opsi_c']);
             $opsi_d = trim($_POST['opsi_d']);
             $jawaban_benar = $_POST['jawaban_benar'];
-            $question_type = !empty($_POST['question_type']) ? $_POST['question_type'] : null;
+            $posted_type = trim($_POST['question_type'] ?? '');
 
-            // Auto-generate question number (get next available number)
-            $max_query = $conn->query("SELECT MAX(id_soal) as max_num FROM soal_listening");
-            $max_result = $max_query->fetch_assoc();
-            $id_soal = ($max_result['max_num'] ?? 0) + 1;
+            // question_type is an ENUM of IELTS question types; the UI dropdown posts
+            // micro-skill keys, so keep those in question_tag and default the type.
+            $allowed_types = ['multiple_choice', 'matching', 'plan_map_diagram', 'form_completion', 'note_completion', 'table_completion', 'flow_chart_completion', 'summary_completion', 'sentence_completion', 'short_answer'];
+            if (in_array($posted_type, $allowed_types, true)) {
+                $question_type = $posted_type;
+                $question_tag = null;
+            } else {
+                $question_type = 'multiple_choice';
+                $question_tag = $posted_type !== '' ? $posted_type : null;
+            }
 
-            $stmt = $conn->prepare("INSERT INTO soal_listening (id_audio, pertanyaan, opsi_a, opsi_b, opsi_c, opsi_d, jawaban_benar, id_soal, question_type) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)");
-            $stmt->bind_param("issssssis", $id_audio, $pertanyaan, $opsi_a, $opsi_b, $opsi_c, $opsi_d, $jawaban_benar, $id_soal, $question_type);
+            // Auto-generate question number per audio (max + 1)
+            $max_stmt = $conn->prepare("SELECT COALESCE(MAX(question_number), 0) as max_num FROM ielts_listening_questions WHERE audio_id = ?");
+            $max_stmt->bind_param("i", $id_audio);
+            $max_stmt->execute();
+            $max_result = $max_stmt->get_result()->fetch_assoc();
+            $max_stmt->close();
+            $question_number = ($max_result['max_num'] ?? 0) + 1;
+
+            $stmt = $conn->prepare("INSERT INTO ielts_listening_questions (audio_id, question_type, question_number, question_text, option_a, option_b, option_c, option_d, correct_answer, question_tag, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active')");
+            $stmt->bind_param("isisssssss", $id_audio, $question_type, $question_number, $pertanyaan, $opsi_a, $opsi_b, $opsi_c, $opsi_d, $jawaban_benar, $question_tag);
 
             if ($stmt->execute()) {
-                $success = "Question added successfully with number: " . $id_soal;
+                $success = "Question added successfully with number: " . $question_number;
             } else {
                 $error = "Failed to add question: " . $conn->error;
             }
         } elseif ($_POST['action'] == 'add_audio_with_question') {
             // Add audio first
             $judul = trim($_POST['judul']);
-            $tipe_part = $_POST['tipe_part'];
+            $tipe_part = (int)$_POST['tipe_part'];
             $transcript = trim($_POST['transcript']);
             $file_path = '';
 
@@ -160,7 +177,11 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             if (!empty($soundcloud_url)) {
                 // Strip query parameters for cleaner URLs
                 $parsed_url = parse_url($soundcloud_url);
-                $file_path = $parsed_url['scheme'] . '://' . $parsed_url['host'] . $parsed_url['path'];
+                if (!empty($parsed_url['scheme']) && !empty($parsed_url['host'])) {
+                    $file_path = $parsed_url['scheme'] . '://' . $parsed_url['host'] . ($parsed_url['path'] ?? '');
+                } else {
+                    $file_path = $soundcloud_url;
+                }
             } elseif (isset($_FILES['audio_file']) && $_FILES['audio_file']['error'] == 0) {
                 $upload_dir = '../uploads/audio/';
                 $file_extension = strtolower(pathinfo($_FILES['audio_file']['name'], PATHINFO_EXTENSION));
@@ -180,8 +201,8 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 
             if (empty($error)) {
                 // Insert audio
-                $stmt = $conn->prepare("INSERT INTO audio_listening (judul, tipe_part, file_path, transcript) VALUES (?, ?, ?, ?)");
-                $stmt->bind_param("ssss", $judul, $tipe_part, $file_path, $transcript);
+                $stmt = $conn->prepare("INSERT INTO ielts_audio (part_number, title, audio_url, transcript, status) VALUES (?, ?, ?, ?, 'active')");
+                $stmt->bind_param("isss", $tipe_part, $judul, $file_path, $transcript);
 
                 if ($stmt->execute()) {
                     $audio_id = $conn->insert_id;
@@ -193,18 +214,30 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                     $opsi_c = trim($_POST['opsi_c']);
                     $opsi_d = trim($_POST['opsi_d']);
                     $jawaban_benar = $_POST['jawaban_benar'];
-                    $question_type = !empty($_POST['question_type']) ? $_POST['question_type'] : null;
+                    $posted_type = trim($_POST['question_type'] ?? '');
 
-                    // Auto-generate question number
-                    $max_query = $conn->query("SELECT MAX(id_soal) as max_num FROM soal_listening");
-                    $max_result = $max_query->fetch_assoc();
-                    $id_soal = ($max_result['max_num'] ?? 0) + 1;
+                    $allowed_types = ['multiple_choice', 'matching', 'plan_map_diagram', 'form_completion', 'note_completion', 'table_completion', 'flow_chart_completion', 'summary_completion', 'sentence_completion', 'short_answer'];
+                    if (in_array($posted_type, $allowed_types, true)) {
+                        $question_type = $posted_type;
+                        $question_tag = null;
+                    } else {
+                        $question_type = 'multiple_choice';
+                        $question_tag = $posted_type !== '' ? $posted_type : null;
+                    }
 
-                    $stmt = $conn->prepare("INSERT INTO soal_listening (id_audio, pertanyaan, opsi_a, opsi_b, opsi_c, opsi_d, jawaban_benar, id_soal, question_type) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)");
-                    $stmt->bind_param("issssssis", $audio_id, $pertanyaan, $opsi_a, $opsi_b, $opsi_c, $opsi_d, $jawaban_benar, $id_soal, $question_type);
+                    // Auto-generate question number per audio (max + 1)
+                    $max_stmt = $conn->prepare("SELECT COALESCE(MAX(question_number), 0) as max_num FROM ielts_listening_questions WHERE audio_id = ?");
+                    $max_stmt->bind_param("i", $audio_id);
+                    $max_stmt->execute();
+                    $max_result = $max_stmt->get_result()->fetch_assoc();
+                    $max_stmt->close();
+                    $question_number = ($max_result['max_num'] ?? 0) + 1;
+
+                    $stmt = $conn->prepare("INSERT INTO ielts_listening_questions (audio_id, question_type, question_number, question_text, option_a, option_b, option_c, option_d, correct_answer, question_tag, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active')");
+                    $stmt->bind_param("isisssssss", $audio_id, $question_type, $question_number, $pertanyaan, $opsi_a, $opsi_b, $opsi_c, $opsi_d, $jawaban_benar, $question_tag);
 
                     if ($stmt->execute()) {
-                        $success = "Audio and question added successfully! Audio ID: " . $audio_id . ", Question Number: " . $id_soal;
+                        $success = "Audio and question added successfully! Audio ID: " . $audio_id . ", Question Number: " . $question_number;
                     } else {
                         $error = "Audio added but failed to add question: " . $conn->error;
                     }
@@ -213,19 +246,29 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                 }
             }
         } elseif ($_POST['action'] == 'edit_question') {
-            $id_soal = $_POST['id_soal'];
-            $id_audio = $_POST['id_audio'];
+            $id_soal = (int)$_POST['id_soal'];
+            $id_audio = (int)$_POST['id_audio'];
             $pertanyaan = trim($_POST['pertanyaan']);
             $opsi_a = trim($_POST['opsi_a']);
             $opsi_b = trim($_POST['opsi_b']);
             $opsi_c = trim($_POST['opsi_c']);
             $opsi_d = trim($_POST['opsi_d']);
             $jawaban_benar = $_POST['jawaban_benar'];
-            $question_type = !empty($_POST['question_type']) ? $_POST['question_type'] : null;
+            $posted_type = trim($_POST['question_type'] ?? '');
+
+            $allowed_types = ['multiple_choice', 'matching', 'plan_map_diagram', 'form_completion', 'note_completion', 'table_completion', 'flow_chart_completion', 'summary_completion', 'sentence_completion', 'short_answer'];
+            if (in_array($posted_type, $allowed_types, true)) {
+                $question_type = $posted_type;
+                $question_tag = null;
+            } else {
+                // The edit form does not always post a question_type; preserve existing.
+                $question_type = null;
+                $question_tag = $posted_type !== '' ? $posted_type : null;
+            }
 
             // Keep the existing question number when editing
-            $stmt = $conn->prepare("UPDATE soal_listening SET id_audio = ?, pertanyaan = ?, opsi_a = ?, opsi_b = ?, opsi_c = ?, opsi_d = ?, jawaban_benar = ?, question_type = ? WHERE id_soal = ?");
-            $stmt->bind_param("isssssssi", $id_audio, $pertanyaan, $opsi_a, $opsi_b, $opsi_c, $opsi_d, $jawaban_benar, $question_type, $id_soal);
+            $stmt = $conn->prepare("UPDATE ielts_listening_questions SET audio_id = ?, question_type = COALESCE(?, question_type), question_text = ?, option_a = ?, option_b = ?, option_c = ?, option_d = ?, correct_answer = ?, question_tag = COALESCE(?, question_tag), status = 'active' WHERE id = ?");
+            $stmt->bind_param("issssssssi", $id_audio, $question_type, $pertanyaan, $opsi_a, $opsi_b, $opsi_c, $opsi_d, $jawaban_benar, $question_tag, $id_soal);
 
             if ($stmt->execute()) {
                 $success = "Question updated successfully!";
@@ -244,22 +287,30 @@ if (isset($_GET['delete_audio'])) {
     $id = (int) $_GET['delete_audio'];
 
     // Get file path before deleting
-    $file_query = $conn->query("SELECT file_path FROM audio_listening WHERE id_audio = $id");
-    if ($file_query && $file_data = $file_query->fetch_assoc()) {
-        if (!empty($file_data['file_path']) && !str_contains($file_data['file_path'], 'soundcloud.com') && file_exists('../uploads/audio/' . $file_data['file_path'])) {
-            unlink('../uploads/audio/' . $file_data['file_path']);
-        }
+    $file_query = $conn->prepare("SELECT audio_url FROM ielts_audio WHERE id = ?");
+    $file_query->bind_param("i", $id);
+    $file_query->execute();
+    $file_data = $file_query->get_result()->fetch_assoc();
+    $file_query->close();
+    if (!empty($file_data['audio_url']) && !str_contains($file_data['audio_url'], 'soundcloud.com') && file_exists('../uploads/audio/' . $file_data['audio_url'])) {
+        unlink('../uploads/audio/' . $file_data['audio_url']);
     }
 
     // Delete related questions first
-    $conn->query("DELETE FROM soal_listening WHERE id_audio = $id");
+    $del_questions = $conn->prepare("DELETE FROM ielts_listening_questions WHERE audio_id = ?");
+    $del_questions->bind_param("i", $id);
+    $del_questions->execute();
+    $del_questions->close();
 
     // Delete audio
-    if ($conn->query("DELETE FROM audio_listening WHERE id_audio = $id")) {
+    $del_audio = $conn->prepare("DELETE FROM ielts_audio WHERE id = ?");
+    $del_audio->bind_param("i", $id);
+    if ($del_audio->execute()) {
         $success = "Audio and related questions deleted successfully!";
     } else {
         $error = "Failed to delete audio: " . $conn->error;
     }
+    $del_audio->close();
     }
 }
 
@@ -269,11 +320,14 @@ if (isset($_GET['delete_question'])) {
     } else {
     $id = (int) $_GET['delete_question'];
 
-    if ($conn->query("DELETE FROM soal_listening WHERE id_soal = $id")) {
+    $del_question = $conn->prepare("DELETE FROM ielts_listening_questions WHERE id = ?");
+    $del_question->bind_param("i", $id);
+    if ($del_question->execute()) {
         $success = "Question deleted successfully!";
     } else {
         $error = "Failed to delete question: " . $conn->error;
     }
+    $del_question->close();
     }
 }
 
@@ -283,7 +337,7 @@ $edit_question = null;
 
 if (isset($_GET['edit_audio'])) {
     $edit_id = (int) $_GET['edit_audio'];
-    $edit_stmt = $conn->prepare("SELECT * FROM audio_listening WHERE id_audio = ?");
+    $edit_stmt = $conn->prepare("SELECT * FROM ielts_audio WHERE id = ?");
     $edit_stmt->bind_param("i", $edit_id);
     $edit_stmt->execute();
     $edit_audio = $edit_stmt->get_result()->fetch_assoc();
@@ -291,7 +345,7 @@ if (isset($_GET['edit_audio'])) {
 
 if (isset($_GET['edit_question'])) {
     $edit_id = (int) $_GET['edit_question'];
-    $edit_stmt = $conn->prepare("SELECT * FROM soal_listening WHERE id_soal = ?");
+    $edit_stmt = $conn->prepare("SELECT * FROM ielts_listening_questions WHERE id = ?");
     $edit_stmt->bind_param("i", $edit_id);
     $edit_stmt->execute();
     $edit_question = $edit_stmt->get_result()->fetch_assoc();
@@ -301,19 +355,19 @@ if (isset($_GET['edit_question'])) {
 $part_filter = isset($_GET['section']) ? $_GET['section'] : '';
 $where_clause = '';
 if ($part_filter && in_array($part_filter, ['1', '2', '3', '4'])) {
-    $where_clause = " WHERE al.tipe_part = '" . $conn->real_escape_string($part_filter) . "'";
+    $where_clause = " WHERE al.part_number = " . (int)$part_filter;
 }
 
 // Get data for display
-$audio_list = $conn->query("SELECT * FROM audio_listening ORDER BY tipe_part, id_audio");
+$audio_list = $conn->query("SELECT * FROM ielts_audio ORDER BY part_number, id");
 $questions = $conn->query("
-    SELECT sl.*, al.judul as audio_title, al.tipe_part 
-    FROM soal_listening sl 
-    JOIN audio_listening al ON sl.id_audio = al.id_audio 
+    SELECT q.*, al.title as audio_title, al.part_number 
+    FROM ielts_listening_questions q 
+    JOIN ielts_audio al ON q.audio_id = al.id 
     " . $where_clause . "
-    ORDER BY al.tipe_part, sl.id_soal
+    ORDER BY al.part_number, q.id
 ");
-$total_questions_query = $conn->query("SELECT COUNT(*) as total FROM soal_listening");
+$total_questions_query = $conn->query("SELECT COUNT(*) as total FROM ielts_listening_questions");
 $total_questions = $total_questions_query->fetch_assoc()['total'];
 ?>
 <!DOCTYPE html>
@@ -521,32 +575,32 @@ $total_questions = $total_questions_query->fetch_assoc()['total'];
                         <form method="POST" enctype="multipart/form-data">
                             <?php echo csrf_field(); ?>
                             <input type="hidden" name="action" value="edit_audio">
-                            <input type="hidden" name="id_audio" value="<?php echo $edit_audio['id_audio']; ?>">
+                            <input type="hidden" name="id_audio" value="<?php echo $edit_audio['id']; ?>">
                             
                             <div class="row g-3">
                                 <div class="col-md-6">
                                     <label class="form-label fw-medium text-secondary">Audio Title</label>
-                                    <input type="text" name="judul" class="form-control" value="<?php echo htmlspecialchars($edit_audio['judul']); ?>" required>
+                                    <input type="text" name="judul" class="form-control" value="<?php echo htmlspecialchars($edit_audio['title']); ?>" required>
                                 </div>
                                 <div class="col-md-6">
                                     <label class="form-label fw-medium text-secondary">Section</label>
                                     <select name="tipe_part" class="form-select" required>
-                                        <option value="1" <?php echo $edit_audio['tipe_part'] == '1' ? 'selected' : ''; ?>>Section 1 — Social/Survival Conversation</option>
-                                        <option value="2" <?php echo $edit_audio['tipe_part'] == '2' ? 'selected' : ''; ?>>Section 2 — Social Monologue</option>
-                                        <option value="3" <?php echo $edit_audio['tipe_part'] == '3' ? 'selected' : ''; ?>>Section 3 — Academic Discussion</option>
-                                        <option value="4" <?php echo $edit_audio['tipe_part'] == '4' ? 'selected' : ''; ?>>Section 4 — Academic Monologue</option>
+                                        <option value="1" <?php echo $edit_audio['part_number'] == '1' ? 'selected' : ''; ?>>Section 1 — Social/Survival Conversation</option>
+                                        <option value="2" <?php echo $edit_audio['part_number'] == '2' ? 'selected' : ''; ?>>Section 2 — Social Monologue</option>
+                                        <option value="3" <?php echo $edit_audio['part_number'] == '3' ? 'selected' : ''; ?>>Section 3 — Academic Discussion</option>
+                                        <option value="4" <?php echo $edit_audio['part_number'] == '4' ? 'selected' : ''; ?>>Section 4 — Academic Monologue</option>
                                     </select>
                                 </div>
                                 <div class="col-md-6">
                                     <label class="form-label fw-medium text-secondary">SoundCloud URL (Optional)</label>
-                                    <input type="url" name="soundcloud_url" class="form-control" placeholder="https://soundcloud.com/..." value="<?php echo str_contains($edit_audio['file_path'], 'soundcloud.com') ? htmlspecialchars($edit_audio['file_path']) : ''; ?>">
+                                    <input type="url" name="soundcloud_url" class="form-control" placeholder="https://soundcloud.com/..." value="<?php echo str_contains((string)$edit_audio['audio_url'], 'soundcloud.com') ? htmlspecialchars($edit_audio['audio_url']) : ''; ?>">
                                     <div class="form-text mt-1">Paste a full SoundCloud track URL here. This overrides any uploaded file.</div>
                                 </div>
                                 <div class="col-md-6">
                                     <label class="form-label fw-medium text-secondary">Audio File (.mp3)</label>
                                     <input type="file" name="audio_file" class="form-control" accept=".mp3,.wav,.ogg">
-                                    <?php if (!empty($edit_audio['file_path'])): ?>
-                                        <div class="mt-2 text-muted small"><i class="fas fa-file-audio me-1"></i> Current file: <?php echo htmlspecialchars($edit_audio['file_path']); ?></div>
+                                    <?php if (!empty($edit_audio['audio_url'])): ?>
+                                        <div class="mt-2 text-muted small"><i class="fas fa-file-audio me-1"></i> Current file: <?php echo htmlspecialchars($edit_audio['audio_url']); ?></div>
                                     <?php endif; ?>
                                 </div>
                                 <div class="col-12">
@@ -568,7 +622,7 @@ $total_questions = $total_questions_query->fetch_assoc()['total'];
                         <form method="POST">
                             <?php echo csrf_field(); ?>
                             <input type="hidden" name="action" value="edit_question">
-                            <input type="hidden" name="id_soal" value="<?php echo $edit_question['id_soal']; ?>">
+                            <input type="hidden" name="id_soal" value="<?php echo $edit_question['id']; ?>">
                             
                             <div class="row g-3">
                                 <div class="col-md-6">
@@ -578,51 +632,51 @@ $total_questions = $total_questions_query->fetch_assoc()['total'];
                                         $audio_list->data_seek(0);
                                         while ($audio = $audio_list->fetch_assoc()):
                                             ?>
-                                            <option value="<?php echo $audio['id_audio']; ?>" <?php echo $edit_question['id_audio'] == $audio['id_audio'] ? 'selected' : ''; ?>>
-                                                Section <?php echo $audio['tipe_part']; ?> — <?php echo htmlspecialchars($audio['judul']); ?>
+                                            <option value="<?php echo $audio['id']; ?>" <?php echo $edit_question['audio_id'] == $audio['id'] ? 'selected' : ''; ?>>
+                                                Section <?php echo $audio['part_number']; ?> — <?php echo htmlspecialchars($audio['title']); ?>
                                             </option>
                                         <?php endwhile; ?>
                                     </select>
                                 </div>
                                 <div class="col-md-6">
                                     <label class="form-label fw-medium text-secondary">Question ID</label>
-                                    <input type="text" class="form-control bg-light" value="#<?php echo $edit_question['id_soal']; ?>" readonly>
+                                    <input type="text" class="form-control bg-light" value="#<?php echo $edit_question['id']; ?>" readonly>
                                 </div>
                                 <div class="col-12">
                                     <label class="form-label fw-medium text-secondary">Question Text</label>
-                                    <textarea name="pertanyaan" class="form-control" rows="2" required><?php echo htmlspecialchars($edit_question['pertanyaan']); ?></textarea>
+                                    <textarea name="pertanyaan" class="form-control" rows="2" required><?php echo htmlspecialchars($edit_question['question_text']); ?></textarea>
                                 </div>
                                 <div class="col-md-6">
                                     <div class="input-group">
                                         <span class="input-group-text bg-light fw-bold text-secondary">A</span>
-                                        <input type="text" name="opsi_a" class="form-control" value="<?php echo htmlspecialchars($edit_question['opsi_a']); ?>" required>
+                                        <input type="text" name="opsi_a" class="form-control" value="<?php echo htmlspecialchars($edit_question['option_a']); ?>" required>
                                     </div>
                                 </div>
                                 <div class="col-md-6">
                                     <div class="input-group">
                                         <span class="input-group-text bg-light fw-bold text-secondary">B</span>
-                                        <input type="text" name="opsi_b" class="form-control" value="<?php echo htmlspecialchars($edit_question['opsi_b']); ?>" required>
+                                        <input type="text" name="opsi_b" class="form-control" value="<?php echo htmlspecialchars($edit_question['option_b']); ?>" required>
                                     </div>
                                 </div>
                                 <div class="col-md-6">
                                     <div class="input-group">
                                         <span class="input-group-text bg-light fw-bold text-secondary">C</span>
-                                        <input type="text" name="opsi_c" class="form-control" value="<?php echo htmlspecialchars($edit_question['opsi_c']); ?>" required>
+                                        <input type="text" name="opsi_c" class="form-control" value="<?php echo htmlspecialchars($edit_question['option_c']); ?>" required>
                                     </div>
                                 </div>
                                 <div class="col-md-6">
                                     <div class="input-group">
                                         <span class="input-group-text bg-light fw-bold text-secondary">D</span>
-                                        <input type="text" name="opsi_d" class="form-control" value="<?php echo htmlspecialchars($edit_question['opsi_d']); ?>" required>
+                                        <input type="text" name="opsi_d" class="form-control" value="<?php echo htmlspecialchars($edit_question['option_d']); ?>" required>
                                     </div>
                                 </div>
                                 <div class="col-md-6">
                                     <label class="form-label fw-medium text-secondary mt-2">Correct Answer</label>
                                     <select name="jawaban_benar" class="form-select" required>
-                                        <option value="A" <?php echo $edit_question['jawaban_benar'] == 'A' ? 'selected' : ''; ?>>A</option>
-                                        <option value="B" <?php echo $edit_question['jawaban_benar'] == 'B' ? 'selected' : ''; ?>>B</option>
-                                        <option value="C" <?php echo $edit_question['jawaban_benar'] == 'C' ? 'selected' : ''; ?>>C</option>
-                                        <option value="D" <?php echo $edit_question['jawaban_benar'] == 'D' ? 'selected' : ''; ?>>D</option>
+                                        <option value="A" <?php echo $edit_question['correct_answer'] == 'A' ? 'selected' : ''; ?>>A</option>
+                                        <option value="B" <?php echo $edit_question['correct_answer'] == 'B' ? 'selected' : ''; ?>>B</option>
+                                        <option value="C" <?php echo $edit_question['correct_answer'] == 'C' ? 'selected' : ''; ?>>C</option>
+                                        <option value="D" <?php echo $edit_question['correct_answer'] == 'D' ? 'selected' : ''; ?>>D</option>
                                     </select>
                                 </div>
                                 <div class="col-12 mt-4">
@@ -637,14 +691,14 @@ $total_questions = $total_questions_query->fetch_assoc()['total'];
                 <!-- Manage Specific Audio View -->
                 <?php if (isset($_GET['manage_audio'])): 
                     $manage_audio_id = (int) $_GET['manage_audio'];
-                    $audio_stmt = $conn->prepare("SELECT * FROM audio_listening WHERE id_audio = ?");
+                    $audio_stmt = $conn->prepare("SELECT * FROM ielts_audio WHERE id = ?");
                     $audio_stmt->bind_param("i", $manage_audio_id);
                     $audio_stmt->execute();
                     $manage_audio = $audio_stmt->get_result()->fetch_assoc();
 
                     if (!$manage_audio): echo '<div class="alert alert-danger">Audio not found!</div>';
                     else:
-                        $questions_stmt = $conn->prepare("SELECT * FROM soal_listening WHERE id_audio = ? ORDER BY id_soal");
+                        $questions_stmt = $conn->prepare("SELECT * FROM ielts_listening_questions WHERE audio_id = ? ORDER BY question_number, id");
                         $questions_stmt->bind_param("i", $manage_audio_id);
                         $questions_stmt->execute();
                         $audio_questions = $questions_stmt->get_result();
@@ -652,12 +706,12 @@ $total_questions = $total_questions_query->fetch_assoc()['total'];
                     <div class="content-card">
                         <div class="d-flex justify-content-between align-items-center mb-4 pb-3 border-bottom">
                             <div>
-                                <h4 class="mb-1 fw-bold text-dark"><?php echo htmlspecialchars($manage_audio['judul']); ?></h4>
+                                <h4 class="mb-1 fw-bold text-dark"><?php echo htmlspecialchars($manage_audio['title']); ?></h4>
                                 <div class="d-flex gap-2 align-items-center">
-                                    <span class="badge-part badge-part-<?php echo strtolower($manage_audio['tipe_part']); ?>">
-                                        <i class="fas fa-layer-group me-1"></i> Section <?php echo $manage_audio['tipe_part']; ?>
+                                    <span class="badge-part badge-part-<?php echo strtolower($manage_audio['part_number']); ?>">
+                                        <i class="fas fa-layer-group me-1"></i> Section <?php echo $manage_audio['part_number']; ?>
                                     </span>
-                                    <span class="text-muted small"><i class="fas fa-clock me-1"></i> ID: <?php echo $manage_audio['id_audio']; ?></span>
+                                    <span class="text-muted small"><i class="fas fa-clock me-1"></i> ID: <?php echo $manage_audio['id']; ?></span>
                                 </div>
                             </div>
                             <a href="manage_listening.php" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
@@ -674,14 +728,14 @@ $total_questions = $total_questions_query->fetch_assoc()['total'];
                                     </div>
                                     <p class="text-secondary small mb-4" style="line-height: 1.6; white-space: pre-wrap;"><?php echo htmlspecialchars($manage_audio['transcript']); ?></p>
                                     
-                                    <?php if (!empty($manage_audio['file_path'])): ?>
+                                    <?php if (!empty($manage_audio['audio_url'])): ?>
                                         <div class="bg-white p-3 rounded border">
                                             <div class="mb-2 small fw-bold text-muted">Audio Preview</div>
-                                            <?php if (str_contains($manage_audio['file_path'], 'soundcloud.com')): ?>
-                                                <iframe width="100%" height="166" scrolling="no" frameborder="no" allow="autoplay; encrypted-media" src="https://w.soundcloud.com/player/?url=<?php echo urlencode($manage_audio['file_path']); ?>&color=%232563eb&auto_play=false&hide_related=true&show_comments=false&show_user=false&show_reposts=false&show_teaser=false&sharing=false&like=false&show_playcount=false&visual=false"></iframe>
+                                            <?php if (str_contains((string)$manage_audio['audio_url'], 'soundcloud.com')): ?>
+                                                <iframe width="100%" height="166" scrolling="no" frameborder="no" allow="autoplay; encrypted-media" src="https://w.soundcloud.com/player/?url=<?php echo urlencode($manage_audio['audio_url']); ?>&color=%232563eb&auto_play=false&hide_related=true&show_comments=false&show_user=false&show_reposts=false&show_teaser=false&sharing=false&like=false&show_playcount=false&visual=false"></iframe>
                                             <?php else: ?>
                                                 <audio controls class="w-100">
-                                                    <source src="../uploads/audio/<?php echo htmlspecialchars($manage_audio['file_path']); ?>" type="audio/mpeg">
+                                                    <source src="../uploads/audio/<?php echo htmlspecialchars($manage_audio['audio_url']); ?>" type="audio/mpeg">
                                                 </audio>
                                             <?php endif; ?>
                                         </div>
@@ -854,36 +908,36 @@ $total_questions = $total_questions_query->fetch_assoc()['total'];
                                     if ($audio_list->num_rows > 0):
                                         while ($row = $audio_list->fetch_assoc()):
                                             // Handle filtering
-                                            if ($part_filter && $row['tipe_part'] != $part_filter) continue;
+                                            if ($part_filter && $row['part_number'] != $part_filter) continue;
                                     ?>
                                     <tr>
-                                        <td><span class="text-muted small">#<?php echo $row['id_audio']; ?></span></td>
+                                        <td><span class="text-muted small">#<?php echo $row['id']; ?></span></td>
                                         <td>
-                                            <div class="fw-bold text-dark mb-1"><?php echo htmlspecialchars($row['judul']); ?></div>
+                                            <div class="fw-bold text-dark mb-1"><?php echo htmlspecialchars($row['title']); ?></div>
                                             <div class="text-muted small text-truncate" style="max-width: 300px;"><?php echo htmlspecialchars($row['transcript']); ?></div>
                                         </td>
                                         <td>
-                                            <span class="badge-part badge-part-<?php echo strtolower($row['tipe_part']); ?>">
-                                                Section <?php echo $row['tipe_part']; ?>
+                                            <span class="badge-part badge-part-<?php echo strtolower($row['part_number']); ?>">
+                                                Section <?php echo $row['part_number']; ?>
                                             </span>
                                         </td>
                                         <td>
-                                            <?php if (str_contains($row['file_path'], 'soundcloud.com')): ?>
+                                            <?php if (str_contains((string)$row['audio_url'], 'soundcloud.com')): ?>
                                                 <span class="badge bg-primary text-white"><i class="fab fa-soundcloud me-1"></i> SoundCloud</span>
-                                            <?php elseif (!empty($row['file_path'])): ?>
-                                                <i class="fas fa-volume-up text-secondary" title="<?php echo htmlspecialchars($row['file_path']); ?>"></i>
+                                            <?php elseif (!empty($row['audio_url'])): ?>
+                                                <i class="fas fa-volume-up text-secondary" title="<?php echo htmlspecialchars($row['audio_url']); ?>"></i>
                                             <?php else: ?>
                                                 <span class="text-muted">-</span>
                                             <?php endif; ?>
                                         </td>
                                         <td class="text-end">
-                                            <a href="?manage_audio=<?php echo $row['id_audio']; ?>" class="btn-icon" title="Manage Questions">
+                                            <a href="?manage_audio=<?php echo $row['id']; ?>" class="btn-icon" title="Manage Questions">
                                                 <i class="fas fa-list-ul"></i>
                                             </a>
-                                            <a href="?edit_audio=<?php echo $row['id_audio']; ?>" class="btn-icon" title="Edit">
+                                            <a href="?edit_audio=<?php echo $row['id']; ?>" class="btn-icon" title="Edit">
                                                 <i class="fas fa-pencil-alt"></i>
                                             </a>
-                                            <a href="?delete_audio=<?php echo $row['id_audio']; ?>&amp;csrf_token=<?php echo urlencode(csrf_token()); ?>" class="btn-icon delete" onclick="return confirm('Are you sure? This will delete the audio and ALL its questions.')" title="Delete">
+                                            <a href="?delete_audio=<?php echo $row['id']; ?>&amp;csrf_token=<?php echo urlencode(csrf_token()); ?>" class="btn-icon delete" onclick="return confirm('Are you sure? This will delete the audio and ALL its questions.')" title="Delete">
                                                 <i class="fas fa-trash"></i>
                                             </a>
                                         </td>

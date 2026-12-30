@@ -51,6 +51,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
     }
 }
+$missing_fields = $form_error === 'Harap lengkapi semua field yang diperlukan.';
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -78,6 +79,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             border: 1px solid var(--tg-border);
             border-radius: 20px;
             padding: 2rem;
+            box-shadow: var(--tg-shadow-sm);
         }
         .contact-form-card h3 {
             font-size: 1.15rem;
@@ -104,7 +106,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             margin-bottom: 1.5rem;
         }
         .form-group {
-            margin-bottom: 1.25rem;
+            margin-bottom: 1.15rem;
         }
         .form-group label {
             display: block;
@@ -116,6 +118,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         .form-group label .required {
             color: #dc2626;
             margin-left: 0.15rem;
+        }
+        .contact-form-card .tg-form-control[aria-invalid="true"] {
+            border-color: #dc2626;
+        }
+        .contact-form-card .tg-form-control[aria-invalid="true"]:focus {
+            box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12);
+        }
+        .tg-body :where(a, button, input, select, textarea, [tabindex]):focus-visible {
+            outline: 3px solid rgba(30, 64, 175, 0.5);
+            outline-offset: 2px;
+        }
+        .contact-form-card .btn-tg-primary {
+            min-height: 46px;
+            font-weight: 700;
         }
         .form-group textarea.tg-form-control {
             min-height: 140px;
@@ -136,6 +152,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             border: 1px solid var(--tg-border);
             border-radius: 20px;
             padding: 2rem;
+            box-shadow: var(--tg-shadow-sm);
         }
         .contact-info-card h3 {
             font-size: 1.15rem;
@@ -261,7 +278,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         /* Responsive */
         @media (max-width: 768px) {
-            .contact-grid { grid-template-columns: 1fr; }
+            .contact-grid { grid-template-columns: 1fr; gap: 1rem; }
+        }
+        @media (max-width: 480px) {
+            .contact-form-card, .contact-info-card { padding: 1.25rem; border-radius: 16px; }
+            .contact-social { flex-wrap: wrap; }
+            .info-item { padding: 0.85rem 1rem; }
+            .info-item:hover, .quick-link-item:hover { transform: none; }
         }
     </style>
 </head>
@@ -278,8 +301,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <?php endif; ?>
                 <?php echo htmlspecialchars($website_title); ?>
             </a>
-            <button class="tg-menu-toggle" onclick="document.getElementById('tgNavLinks').classList.toggle('mobile-open')">
-                <i class="fas fa-bars"></i>
+            <button type="button" class="tg-menu-toggle" id="tgMenuToggle" aria-label="Toggle navigation menu" aria-controls="tgNavLinks" aria-expanded="false">
+                <i class="fas fa-bars" aria-hidden="true"></i>
             </button>
             <ul class="tg-nav-links" id="tgNavLinks">
                 <li><a href="index.php">Home</a></li>
@@ -322,35 +345,35 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <p class="subtitle">Isi form di bawah dan kami akan membalas secepatnya</p>
 
                 <?php if ($form_submitted): ?>
-                    <div class="tg-alert success" style="margin-bottom:1rem;">
-                        <i class="fas fa-check-circle"></i>
+                    <div class="tg-alert success" role="status" style="margin-bottom:1rem;">
+                        <i class="fas fa-check-circle" aria-hidden="true"></i>
                         Pesan Anda berhasil dikirim! Kami akan membalas dalam 1-2 hari kerja.
                     </div>
                 <?php endif; ?>
 
                 <?php if ($form_error): ?>
-                    <div class="tg-alert error" style="margin-bottom:1rem;">
-                        <i class="fas fa-exclamation-circle"></i>
+                    <div class="tg-alert error" id="contactFormError" role="alert" style="margin-bottom:1rem;">
+                        <i class="fas fa-exclamation-circle" aria-hidden="true"></i>
                         <?php echo htmlspecialchars($form_error); ?>
                     </div>
                 <?php endif; ?>
 
-                <form method="POST" action="contact.php">
+                <form method="POST" action="contact.php" id="contactForm">
                     <?php echo csrf_field(); ?>
                     <div class="form-group">
-                        <label>Nama Lengkap <span class="required">*</span></label>
-                        <input type="text" name="name" class="tg-form-control" placeholder="Masukkan nama lengkap Anda"
-                               value="<?php echo $is_logged_in && isset($_SESSION['full_name']) ? htmlspecialchars($_SESSION['full_name']) : ''; ?>" required>
+                        <label for="contactName">Nama Lengkap <span class="required" aria-hidden="true">*</span></label>
+                        <input type="text" name="name" id="contactName" class="tg-form-control" placeholder="Masukkan nama lengkap Anda"
+                               value="<?php echo $is_logged_in && isset($_SESSION['full_name']) ? htmlspecialchars($_SESSION['full_name']) : ''; ?>" autocomplete="name" required<?php echo $missing_fields ? ' aria-invalid="true" aria-describedby="contactFormError"' : ''; ?>>
                     </div>
 
                     <div class="form-group">
-                        <label>Email <span class="required">*</span></label>
-                        <input type="email" name="email" class="tg-form-control" placeholder="Masukkan alamat email Anda" required>
+                        <label for="contactEmail">Email <span class="required" aria-hidden="true">*</span></label>
+                        <input type="email" name="email" id="contactEmail" class="tg-form-control" placeholder="Masukkan alamat email Anda" autocomplete="email" required<?php echo $missing_fields ? ' aria-invalid="true" aria-describedby="contactFormError"' : ''; ?>>
                     </div>
 
                     <div class="form-group">
-                        <label>Subjek <span class="required">*</span></label>
-                        <select name="subject" class="tg-form-control" required>
+                        <label for="contactSubject">Subjek <span class="required" aria-hidden="true">*</span></label>
+                        <select name="subject" id="contactSubject" class="tg-form-control" required<?php echo $missing_fields ? ' aria-invalid="true" aria-describedby="contactFormError"' : ''; ?>>
                             <option value="" disabled selected>Pilih subjek</option>
                             <option value="general">Pertanyaan Umum</option>
                             <option value="technical">Masalah Teknis</option>
@@ -363,12 +386,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     </div>
 
                     <div class="form-group">
-                        <label>Pesan <span class="required">*</span></label>
-                        <textarea name="message" class="tg-form-control" placeholder="Jelaskan pertanyaan atau masalah Anda secara detail..." required></textarea>
+                        <label for="contactMessage">Pesan <span class="required" aria-hidden="true">*</span></label>
+                        <textarea name="message" id="contactMessage" class="tg-form-control" placeholder="Jelaskan pertanyaan atau masalah Anda secara detail..." required<?php echo $missing_fields ? ' aria-invalid="true" aria-describedby="contactFormError"' : ''; ?>></textarea>
                     </div>
 
                     <button type="submit" class="btn-tg-primary" style="width:100%;padding:0.75rem;">
-                        <i class="fas fa-paper-plane me-2"></i> Kirim Pesan
+                        <i class="fas fa-paper-plane me-2" aria-hidden="true"></i> Kirim Pesan
                     </button>
                 </form>
             </div>
@@ -517,6 +540,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         window.addEventListener('scroll', function() {
             document.getElementById('tgNavbar').classList.toggle('scrolled', window.scrollY > 30);
         });
+        (function initContactMobileNav() {
+            const toggle = document.getElementById('tgMenuToggle');
+            const links = document.getElementById('tgNavLinks');
+            if (!toggle || !links) return;
+            function setOpen(open) {
+                links.classList.toggle('mobile-open', open);
+                toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+                const icon = toggle.querySelector('i');
+                if (icon) icon.className = open ? 'fas fa-times' : 'fas fa-bars';
+            }
+            toggle.addEventListener('click', function() {
+                setOpen(!links.classList.contains('mobile-open'));
+            });
+            links.addEventListener('click', function(e) {
+                if (e.target.closest('a')) setOpen(false);
+            });
+            document.addEventListener('keydown', function(e) {
+                if (e.key === 'Escape' && links.classList.contains('mobile-open')) {
+                    setOpen(false);
+                    toggle.focus();
+                }
+            });
+        })();
         const obs = new IntersectionObserver((entries) => {
             entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); obs.unobserve(e.target); } });
         }, { threshold: 0.1, rootMargin: '0px 0px -30px 0px' });

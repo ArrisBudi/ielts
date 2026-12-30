@@ -457,4 +457,213 @@ function paraphraseQuestionsBatch($questions, $variations = 2, $difficulty = 'sa
 
     return $all_paraphrased;
 }
+
+/**
+ * Parse a JSON object from an AI response (strips code fences, extracts first {...}).
+ * Returns an associative array or null.
+ */
+function parseIeltsAIJsonObject($raw)
+{
+    if (!is_string($raw)) {
+        return null;
+    }
+    $s = trim($raw);
+    if ($s === '') {
+        return null;
+    }
+    // Strip markdown code fences
+    $s = preg_replace('/^```(?:json)?\s*/i', '', $s);
+    $s = preg_replace('/\s*```$/', '', $s);
+    $s = trim($s);
+
+    $start = strpos($s, '{');
+    $end = strrpos($s, '}');
+    if ($start === false || $end === false || $end <= $start) {
+        return null;
+    }
+    $json = substr($s, $start, $end - $start + 1);
+    $decoded = json_decode($json, true);
+    if (!is_array($decoded)) {
+        return null;
+    }
+    return $decoded;
+}
+
+/**
+ * Validate and clamp a band number to 0-9. Returns float or null when invalid.
+ */
+function normalizeIeltsAIBandValue($value)
+{
+    if (!is_numeric($value)) {
+        return null;
+    }
+    $num = (float)$value;
+    if (is_nan($num) || is_infinite($num)) {
+        return null;
+    }
+    if ($num < 0) {
+        $num = 0.0;
+    } elseif ($num > 9) {
+        $num = 9.0;
+    }
+    return round($num, 1);
+}
+
+/**
+ * Score an IELTS Writing response with the configured AI provider.
+ * Returns an array of criterion scores + feedback, or null on failure.
+ */
+function scoreIeltsWritingWithAI($prompt_text, $response_text, $task_number)
+{
+    try {
+        $prompt_text = trim((string)$prompt_text);
+        $response_text = trim((string)$response_text);
+        $task_number = (int)$task_number;
+
+        if ($response_text === '') {
+            return null;
+        }
+
+        $config = getActiveAIProvider();
+        if (!$config) {
+            return null;
+        }
+
+        $prompt = <<<PROMPT
+You are a certified IELTS Writing examiner. Assess the candidate's response using the official IELTS Writing band descriptors (band scores 0-9, in 0.5 increments).
+
+Task number: {$task_number}
+
+Task prompt:
+{$prompt_text}
+
+Candidate response:
+{$response_text}
+
+Evaluate these criteria:
+- task_achievement: Task Achievement / Task Response (TA/TR)
+- coherence_cohesion: Coherence and Cohesion (CC)
+- lexical_resource: Lexical Resource (LR)
+- grammatical_range: Grammatical Range and Accuracy (GRA)
+- band_score: overall Writing band (average of the four criteria, rounded to the nearest 0.5)
+- feedback: constructive, specific feedback for the candidate in at most 200 words.
+
+Return ONLY a valid JSON object with exactly these keys:
+{"task_achievement": 0, "coherence_cohesion": 0, "lexical_resource": 0, "grammatical_range": 0, "band_score": 0, "feedback": "..."}
+
+All numeric values must be between 0 and 9. Do not include markdown or any text outside the JSON object.
+PROMPT;
+
+        $raw = callAI($prompt, $config, 1200);
+        $data = parseIeltsAIJsonObject($raw);
+        if ($data === null) {
+            error_log('scoreIeltsWritingWithAI: failed to parse AI JSON');
+            return null;
+        }
+
+        $ta = normalizeIeltsAIBandValue($data['task_achievement'] ?? null);
+        $cc = normalizeIeltsAIBandValue($data['coherence_cohesion'] ?? null);
+        $lr = normalizeIeltsAIBandValue($data['lexical_resource'] ?? null);
+        $gra = normalizeIeltsAIBandValue($data['grammatical_range'] ?? null);
+        $band = normalizeIeltsAIBandValue($data['band_score'] ?? null);
+
+        if ($ta === null || $cc === null || $lr === null || $gra === null || $band === null) {
+            error_log('scoreIeltsWritingWithAI: invalid criterion values in AI response');
+            return null;
+        }
+
+        $feedback = isset($data['feedback']) && is_string($data['feedback']) ? trim($data['feedback']) : '';
+
+        return [
+            'task_achievement' => $ta,
+            'coherence_cohesion' => $cc,
+            'lexical_resource' => $lr,
+            'grammatical_range' => $gra,
+            'band_score' => $band,
+            'feedback' => $feedback,
+        ];
+    } catch (Throwable $e) {
+        error_log('scoreIeltsWritingWithAI failed: ' . $e->getMessage());
+        return null;
+    }
+}
+
+/**
+ * Score an IELTS Speaking response (text transcript) with the configured AI provider.
+ * Returns an array of criterion scores + feedback, or null on failure/empty transcript.
+ */
+function scoreIeltsSpeakingWithAI($prompt_text, $response_text, $part_number)
+{
+    try {
+        $prompt_text = trim((string)$prompt_text);
+        $response_text = trim((string)$response_text);
+        $part_number = (int)$part_number;
+
+        if ($response_text === '') {
+            return null;
+        }
+
+        $config = getActiveAIProvider();
+        if (!$config) {
+            return null;
+        }
+
+        $prompt = <<<PROMPT
+You are a certified IELTS Speaking examiner. Assess the candidate's response transcript using the official IELTS Speaking band descriptors (band scores 0-9, in 0.5 increments).
+
+Part number: {$part_number}
+
+Speaking prompt:
+{$prompt_text}
+
+Candidate response (transcript):
+{$response_text}
+
+Evaluate these criteria:
+- fluency_coherence: Fluency and Coherence (FC)
+- lexical_resource: Lexical Resource (LR)
+- grammatical_range: Grammatical Range and Accuracy (GRA)
+- pronunciation: Pronunciation (inferred from the transcript; state the limitation in feedback if only text is available)
+- band_score: overall Speaking band (average of the four criteria, rounded to the nearest 0.5)
+- feedback: constructive, specific feedback for the candidate in at most 200 words.
+
+Return ONLY a valid JSON object with exactly these keys:
+{"fluency_coherence": 0, "lexical_resource": 0, "grammatical_range": 0, "pronunciation": 0, "band_score": 0, "feedback": "..."}
+
+All numeric values must be between 0 and 9. Do not include markdown or any text outside the JSON object.
+PROMPT;
+
+        $raw = callAI($prompt, $config, 1200);
+        $data = parseIeltsAIJsonObject($raw);
+        if ($data === null) {
+            error_log('scoreIeltsSpeakingWithAI: failed to parse AI JSON');
+            return null;
+        }
+
+        $fc = normalizeIeltsAIBandValue($data['fluency_coherence'] ?? null);
+        $lr = normalizeIeltsAIBandValue($data['lexical_resource'] ?? null);
+        $gra = normalizeIeltsAIBandValue($data['grammatical_range'] ?? null);
+        $pron = normalizeIeltsAIBandValue($data['pronunciation'] ?? null);
+        $band = normalizeIeltsAIBandValue($data['band_score'] ?? null);
+
+        if ($fc === null || $lr === null || $gra === null || $pron === null || $band === null) {
+            error_log('scoreIeltsSpeakingWithAI: invalid criterion values in AI response');
+            return null;
+        }
+
+        $feedback = isset($data['feedback']) && is_string($data['feedback']) ? trim($data['feedback']) : '';
+
+        return [
+            'fluency_coherence' => $fc,
+            'lexical_resource' => $lr,
+            'grammatical_range' => $gra,
+            'pronunciation' => $pron,
+            'band_score' => $band,
+            'feedback' => $feedback,
+        ];
+    } catch (Throwable $e) {
+        error_log('scoreIeltsSpeakingWithAI failed: ' . $e->getMessage());
+        return null;
+    }
+}
 ?>

@@ -92,6 +92,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $website_title = getWebsiteTitle();
+$invalid_credentials = $error !== '' && (stripos($error, 'Invalid username') !== false || stripos($error, 'Please enter both') !== false);
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -234,6 +235,7 @@ $website_title = getWebsiteTitle();
         }
 
         .form-label-custom {
+            display: block;
             font-weight: 600;
             font-size: 0.85rem;
             color: var(--gray-700);
@@ -327,16 +329,16 @@ $website_title = getWebsiteTitle();
                 <p class="subtitle">Enter your credentials to access your account</p>
 
                 <?php if ($error): ?>
-                    <div class="ielts-alert error">
-                        <i class="fas fa-circle-exclamation"></i>
+                    <div class="ielts-alert error" id="loginError" role="alert">
+                        <i class="fas fa-circle-exclamation" aria-hidden="true"></i>
                         <?php echo htmlspecialchars($error); ?>
                     </div>
                     <div style="height: 1rem;"></div>
                 <?php endif; ?>
 
                 <?php if (isset($_GET['registered'])): ?>
-                    <div class="ielts-alert success">
-                        <i class="fas fa-check-circle"></i>
+                    <div class="ielts-alert success" role="status">
+                        <i class="fas fa-check-circle" aria-hidden="true"></i>
                         Account created successfully! Please sign in.
                     </div>
                     <div style="height: 1rem;"></div>
@@ -345,23 +347,23 @@ $website_title = getWebsiteTitle();
                 <form method="POST" action="login.php" id="loginForm">
                     <?php echo csrf_field(); ?>
                     <div class="mb-3">
-                        <label class="form-label-custom">Username or Email</label>
+                        <label class="form-label-custom" for="username">Username or Email</label>
                         <div class="input-icon-wrap">
-                            <i class="fas fa-user"></i>
-                            <input type="text" name="username" class="ielts-input"
+                            <i class="fas fa-user" aria-hidden="true"></i>
+                            <input type="text" name="username" id="username" class="ielts-input"
                                 placeholder="Enter your username or email"
-                                value="<?php echo htmlspecialchars($_POST['username'] ?? ''); ?>" required autofocus>
+                                value="<?php echo htmlspecialchars($_POST['username'] ?? ''); ?>" autocomplete="username" required autofocus<?php echo $invalid_credentials ? ' aria-invalid="true" aria-describedby="loginError"' : ''; ?>>
                         </div>
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label-custom">Password</label>
+                        <label class="form-label-custom" for="passwordField">Password</label>
                         <div class="input-icon-wrap">
-                            <i class="fas fa-lock"></i>
+                            <i class="fas fa-lock" aria-hidden="true"></i>
                             <input type="password" name="password" class="ielts-input" id="passwordField"
-                                placeholder="Enter your password" required>
-                            <button type="button" class="password-toggle" onclick="togglePassword()">
-                                <i class="fas fa-eye" id="passwordIcon"></i>
+                                placeholder="Enter your password" autocomplete="current-password" required<?php echo $invalid_credentials ? ' aria-invalid="true" aria-describedby="loginError"' : ''; ?>>
+                            <button type="button" class="password-toggle" id="passwordToggle" onclick="togglePassword()" aria-label="Show password" aria-pressed="false" aria-controls="passwordField">
+                                <i class="fas fa-eye" id="passwordIcon" aria-hidden="true"></i>
                             </button>
                         </div>
                     </div>
@@ -392,12 +394,13 @@ $website_title = getWebsiteTitle();
         function togglePassword() {
             const field = document.getElementById('passwordField');
             const icon = document.getElementById('passwordIcon');
-            if (field.type === 'password') {
-                field.type = 'text';
-                icon.className = 'fas fa-eye-slash';
-            } else {
-                field.type = 'password';
-                icon.className = 'fas fa-eye';
+            const btn = document.getElementById('passwordToggle');
+            const show = field.type === 'password';
+            field.type = show ? 'text' : 'password';
+            icon.className = show ? 'fas fa-eye-slash' : 'fas fa-eye';
+            if (btn) {
+                btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+                btn.setAttribute('aria-pressed', show ? 'true' : 'false');
             }
         }
     </script>

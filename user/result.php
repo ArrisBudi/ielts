@@ -93,33 +93,49 @@ $page_title = 'Test Results';
 $active_page = 'history';
 $hide_sidebar = true;
 $page_css = '
-    .container-result { max-width: 900px; margin: 0 auto; padding: 2rem 1.5rem; }
+    .container-result { max-width: 900px; margin: 0 auto; padding: 2rem 1.5rem 3rem; }
     .header { text-align: center; margin-bottom: 2rem; }
-    .result-card { background: #fff; border-radius: var(--radius-2xl); box-shadow: var(--shadow-lg); border: 1px solid var(--border-color); overflow: hidden; margin-bottom: 2rem; }
-    .score-top { background: linear-gradient(135deg, var(--iot-navy), var(--iot-teal)); color: white; padding: 3rem 2rem; text-align: center; position: relative; }
-    .score-top::before { content:""; position:absolute; top:0; left:0; right:0; bottom:0; background:radial-gradient(circle at top right, rgba(47,185,195,0.3) 0%, transparent 60%); opacity:0.5; }
-    .big-score-container { position: relative; z-index: 1; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; width: 180px; height: 180px; border-radius: 50%; border: 8px solid rgba(255,255,255,0.15); background: rgba(255,255,255,0.05); margin-bottom: 1.5rem; }
+    .header h1 { font-family: var(--font-display); color: var(--gray-900); }
+    .result-card { background: #fff; border-radius: var(--radius-2xl); box-shadow: var(--shadow-lg); border: 1px solid var(--border-color); overflow: hidden; margin-bottom: 1.5rem; }
+    .score-top { background: linear-gradient(135deg, var(--ielts-navy-dark) 0%, var(--ielts-navy) 45%, var(--ielts-primary-strong) 100%); color: #fff; padding: 3rem 2rem; text-align: center; position: relative; overflow: hidden; }
+    .score-top::before { content:""; position:absolute; inset:0; background:radial-gradient(circle at top right, rgba(47,185,195,0.28) 0%, transparent 60%); opacity:0.6; pointer-events:none; }
+    .big-score-container { position: relative; z-index: 1; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; width: 180px; height: 180px; border-radius: 50%; border: 8px solid rgba(255,255,255,0.16); background: rgba(255,255,255,0.06); margin-bottom: 1.5rem; }
     .big-score { font-size: 4.5rem; font-weight: 900; line-height: 1; font-family: var(--font-display); }
-    .result-badge { background: rgba(255,255,255,0.15); backdrop-filter: blur(8px); padding: 0.5rem 1.25rem; border-radius: 99px; font-size: 0.95rem; font-weight: 600; display: inline-flex; align-items: center; gap: 0.5rem; position: relative; z-index: 1; }
-    .score-bottom { padding: 2.5rem; display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.5rem; border-bottom: 1px solid var(--border-light); }
-    .section-score-box { text-align: center; padding: 1.25rem 1rem; background: var(--gray-50); border: 1px solid var(--border-color); border-radius: var(--radius-lg); transition: transform 0.2s; }
+    .result-badge { background: rgba(255,255,255,0.16); backdrop-filter: blur(8px); padding: 0.5rem 1.25rem; border-radius: var(--radius-pill); font-size: 0.92rem; font-weight: 600; display: inline-flex; align-items: center; gap: 0.5rem; position: relative; z-index: 1; }
+    .score-bottom { padding: 2rem; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; border-bottom: 1px solid var(--border-light); }
+    .section-score-box { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 1.25rem 0.75rem; background: var(--gray-50); border: 1px solid var(--border-color); border-radius: var(--radius-lg); transition: transform 0.2s, box-shadow 0.2s; min-width: 0; }
     .section-score-box:hover { transform: translateY(-3px); box-shadow: var(--shadow-sm); }
-    .section-score-box i { font-size: 1.5rem; margin-bottom: 0.75rem; }
+    .section-score-box i { width: 42px; height: 42px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 1.05rem; margin-bottom: 0.65rem; background: var(--bg-body); }
     .section-score-box.listening i { color: var(--section-listening); }
     .section-score-box.reading i { color: var(--section-reading); }
     .section-score-box.writing i { color: var(--section-writing); }
     .section-score-box.speaking i { color: var(--section-speaking); }
-    .section-title { font-size: 0.8rem; font-weight: 700; color: var(--gray-500); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.25rem; }
-    .section-band { font-size: 1.8rem; font-weight: 800; font-family: var(--font-display); color: var(--gray-900); }
-    .action-row { display: flex; gap: 1rem; padding: 1.5rem 2.5rem; background: #fff; }
-    .btn-custom { flex: 1; padding: 0.85rem; border-radius: var(--radius-md); font-weight: 600; text-align: center; text-decoration: none; transition: all 0.2s; display: flex; align-items: center; justify-content: center; gap: 0.5rem; }
+    .section-title { font-size: 0.78rem; font-weight: 700; color: var(--gray-500); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.25rem; }
+    .section-band { font-size: 1.8rem; font-weight: 800; font-family: var(--font-display); color: var(--gray-900); line-height: 1.1; }
+    .section-note { font-size: 0.68rem; font-weight: 600; color: var(--gray-500); margin-top: 0.3rem; }
+    .action-row { display: flex; gap: 0.75rem; padding: 1.5rem 2rem; background: #fff; flex-wrap: wrap; }
+    .btn-custom { flex: 1 1 180px; min-height: 48px; padding: 0.8rem 1rem; border-radius: var(--radius-md); font-weight: 600; font-size: 0.9rem; text-align: center; text-decoration: none; transition: all 0.2s; display: flex; align-items: center; justify-content: center; gap: 0.5rem; }
     .btn-dash { background: var(--gray-100); color: var(--gray-700); border: 1px solid var(--gray-200); }
     .btn-dash:hover { background: var(--gray-200); color: var(--gray-800); }
-    .btn-teal { background: var(--iot-teal); color: #fff; border: 1px solid var(--iot-teal); }
-    .btn-teal:hover { background: var(--iot-teal-hover,#27A2AC); color: #fff; }
-    .btn-navy { background: var(--iot-navy); color: #fff; border: 1px solid var(--iot-navy); }
-    .btn-navy:hover { background: var(--ielts-navy-light,#2D5F8A); color: #fff; }
-    @media (max-width: 768px) { .score-bottom { grid-template-columns: 1fr 1fr; gap: 1rem; } .action-row { flex-direction: column; padding: 1.5rem; } }
+    .btn-teal { background: var(--ielts-primary-strong); color: #fff; border: 1px solid var(--ielts-primary-strong); }
+    .btn-teal:hover { background: var(--ielts-primary-strong-hover); color: #fff; }
+    .btn-navy { background: var(--ielts-navy); color: #fff; border: 1px solid var(--ielts-navy); }
+    .btn-navy:hover { background: var(--ielts-navy-light); color: #fff; }
+    .empty-state { padding: 3rem 1.5rem; text-align: center; }
+    .empty-state-icon { width: 72px; height: 72px; border-radius: 50%; background: var(--gray-100); color: var(--gray-400); display: inline-flex; align-items: center; justify-content: center; font-size: 1.75rem; margin-bottom: 1rem; }
+    .empty-state h4 { color: var(--gray-900); margin-bottom: 0.5rem; }
+    .empty-state p { max-width: 420px; margin: 0 auto; }
+    .empty-state .action-row { padding: 0; background: transparent; max-width: 520px; margin: 1.5rem auto 0; }
+    @media (max-width: 768px) {
+        .container-result { padding: 1.25rem 1rem 2.5rem; }
+        .score-top { padding: 2rem 1.25rem; }
+        .big-score-container { width: 142px; height: 142px; }
+        .big-score { font-size: 3.25rem; }
+        .score-bottom { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 1.25rem; gap: 0.75rem; }
+        .action-row { flex-direction: column; padding: 1.25rem; }
+        .btn-custom { flex: 1 1 auto; width: 100%; }
+        .empty-state { padding: 2.25rem 1.25rem; }
+    }
 ';
 include '../includes/user_header.php';
 ?>
@@ -131,6 +147,10 @@ include '../includes/user_header.php';
     </div>
 
     <?php if ($has_result): ?>
+    <?php
+    $writing_has_score = (float) $writing_band > 0;
+    $speaking_has_score = (float) $speaking_band > 0;
+    ?>
     <div class="result-card">
         <div class="score-top">
             <h5 style="color:rgba(255,255,255,0.8);font-size:0.95rem;font-weight:600;margin-bottom:1.5rem;text-transform:uppercase;letter-spacing:1px;position:relative;z-index:1;">Overall Band Score</h5>
@@ -138,10 +158,10 @@ include '../includes/user_header.php';
             <div><div class="result-badge"><i class="fas fa-certificate"></i> <?php echo htmlspecialchars($level_desc); ?> (CEFR <?php echo htmlspecialchars($cefr); ?>)</div></div>
         </div>
         <div class="score-bottom">
-            <div class="section-score-box listening"><i class="fas fa-headphones"></i><div class="section-title">Listening</div><div class="section-band"><?php echo number_format($listening_band, 1); ?></div></div>
-            <div class="section-score-box reading"><i class="fas fa-book-open"></i><div class="section-title">Reading</div><div class="section-band"><?php echo number_format($reading_band, 1); ?></div></div>
-            <div class="section-score-box writing"><i class="fas fa-pen-nib"></i><div class="section-title">Writing</div><div class="section-band"><?php echo number_format($writing_band, 1); ?></div></div>
-            <div class="section-score-box speaking"><i class="fas fa-microphone"></i><div class="section-title">Speaking</div><div class="section-band"><?php echo number_format($speaking_band, 1); ?></div></div>
+            <div class="section-score-box listening"><i class="fas fa-headphones" aria-hidden="true"></i><div class="section-title">Listening</div><div class="section-band"><?php echo number_format($listening_band, 1); ?></div></div>
+            <div class="section-score-box reading"><i class="fas fa-book-open" aria-hidden="true"></i><div class="section-title">Reading</div><div class="section-band"><?php echo number_format($reading_band, 1); ?></div></div>
+            <div class="section-score-box writing"><i class="fas fa-pen-nib" aria-hidden="true"></i><div class="section-title">Writing</div><div class="section-band"><?php echo $writing_has_score ? number_format($writing_band, 1) : '&mdash;'; ?></div><div class="section-note"><?php echo $writing_has_score ? 'AI estimate' : 'Not scored yet'; ?></div></div>
+            <div class="section-score-box speaking"><i class="fas fa-microphone" aria-hidden="true"></i><div class="section-title">Speaking</div><div class="section-band"><?php echo $speaking_has_score ? number_format($speaking_band, 1) : '&mdash;'; ?></div><div class="section-note"><?php echo $speaking_has_score ? 'AI estimate' : 'Not scored yet'; ?></div></div>
         </div>
         <div class="action-row">
             <a href="index.php" class="btn-custom btn-dash"><i class="fas fa-arrow-left"></i> Back to Dashboard</a>
@@ -151,13 +171,13 @@ include '../includes/user_header.php';
     </div>
     <?php else: ?>
     <div class="result-card">
-        <div style="padding: 3rem 2rem; text-align: center;">
-            <i class="fas fa-hourglass-half mb-3" style="font-size: 2.5rem; color: var(--gray-300);"></i>
+        <div class="empty-state">
+            <div class="empty-state-icon" aria-hidden="true"><i class="fas fa-hourglass-half"></i></div>
             <h4 class="fw-bold mb-2">Hasil belum tersedia</h4>
-            <p class="text-muted mb-4">Sesi ini belum selesai atau hasil tes belum dapat ditampilkan.</p>
-            <div class="action-row" style="padding: 0; background: transparent;">
-                <a href="index.php" class="btn-custom btn-dash"><i class="fas fa-arrow-left"></i> Back to Dashboard</a>
-                <a href="#" onclick="openStartModal('listening')" class="btn-custom btn-teal"><i class="fas fa-redo-alt"></i> Take Another Test</a>
+            <p class="text-muted mb-0">Sesi ini belum selesai atau hasil tes belum dapat ditampilkan.</p>
+            <div class="action-row">
+                <a href="index.php" class="btn-custom btn-dash"><i class="fas fa-arrow-left" aria-hidden="true"></i> Back to Dashboard</a>
+                <a href="#" onclick="openStartModal('listening')" class="btn-custom btn-teal"><i class="fas fa-redo-alt" aria-hidden="true"></i> Take Another Test</a>
             </div>
         </div>
     </div>
