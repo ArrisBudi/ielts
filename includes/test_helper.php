@@ -1308,7 +1308,7 @@ if (!function_exists('calculateIeltsSectionCorrect')) {
         $stmt = $conn->prepare("
             SELECT COUNT(*) AS total,
                    COALESCE(SUM(CASE WHEN ju.jawaban IS NOT NULL
-                        AND UPPER(TRIM(ju.jawaban)) = UPPER(TRIM(q.correct_answer))
+                        AND UPPER(TRIM(ju.jawaban)) COLLATE utf8mb4_unicode_ci = UPPER(TRIM(q.correct_answer)) COLLATE utf8mb4_unicode_ci
                         THEN 1 ELSE 0 END), 0) AS correct
             FROM test_questions tq
             JOIN $table q ON tq.question_id = q.id
