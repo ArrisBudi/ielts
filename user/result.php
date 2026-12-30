@@ -32,8 +32,32 @@ function getExistingTestResults($test_session) {
     } catch (Exception $e) { return null; }
 }
 
+// If no session in URL/PHP session, fall back to the user's latest result
+if (!$test_session) {
+    try {
+        $latest_stmt = $conn->prepare("SELECT test_session FROM test_results WHERE id_user = ? ORDER BY completed_at DESC LIMIT 1");
+        $latest_stmt->bind_param("i", $_SESSION['user_id']);
+        $latest_stmt->execute();
+        $latest_row = $latest_stmt->get_result()->fetch_assoc();
+        $latest_stmt->close();
+        if (!empty($latest_row['test_session'])) {
+            $test_session = $latest_row['test_session'];
+        }
+    } catch (Exception $e) {}
+}
+
 if ($test_session) {
     $existing_results = getExistingTestResults($test_session);
+
+    // If no result yet, compute & save it when the session is completed
+    if (!$existing_results) {
+        $sess_row = getTestSessionRow($test_session, $_SESSION['user_id']);
+        if ($sess_row && ($sess_row['status'] ?? '') === 'completed') {
+            $trial_section = ($test_type === 'trial') ? ($_GET['section'] ?? null) : null;
+            $existing_results = finalizeIeltsTestResult($_SESSION['user_id'], $test_session, $sess_row['test_type'] ?? $test_type, $trial_section);
+        }
+    }
+
     if ($existing_results) {
         $listening_band = $existing_results['listening_band'] ?? calculateListeningBand($existing_results['listening_score'] ?? 0);
         $reading_band = $existing_results['reading_band'] ?? calculateReadingBand($existing_results['reading_score'] ?? 0);

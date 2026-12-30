@@ -1291,4 +1291,151 @@ if (!function_exists('getAllQuestionsForSection')) {
         return $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
     }
 }
+
+if (!function_exists('calculateIeltsSectionCorrect')) {
+    /**
+     * Count total questions and correct answers for a session section.
+     * Returns ['total' => int, 'correct' => int].
+     */
+    function calculateIeltsSectionCorrect($test_session, $section)
+    {
+        global $conn;
+        $map = ['listening' => 'ielts_listening_questions', 'reading' => 'ielts_reading_questions'];
+        if (!isset($map[$section])) {
+            return ['total' => 0, 'correct' => 0];
+        }
+        $table = $map[$section];
+        $stmt = $conn->prepare("
+            SELECT COUNT(*) AS total,
+                   COALESCE(SUM(CASE WHEN ju.jawaban IS NOT NULL
+                        AND UPPER(TRIM(ju.jawaban)) = UPPER(TRIM(q.correct_answer))
+                        THEN 1 ELSE 0 END), 0) AS correct
+            FROM test_questions tq
+            JOIN $table q ON tq.question_id = q.id
+            LEFT JOIN jawaban_user ju ON ju.id_soal = tq.question_id
+                AND ju.test_session = tq.test_session
+                AND ju.section = tq.section
+            WHERE tq.test_session = ? AND tq.section = ?
+        ");
+        $stmt->bind_param("ss", $test_session, $section);
+        $stmt->execute();
+        $row = $stmt->get_result()->fetch_assoc();
+        $stmt->close();
+        return [
+            'total' => (int)($row['total'] ?? 0),
+            'correct' => (int)($row['correct'] ?? 0),
+        ];
+    }
+}
+
+if (!function_exists('finalizeIeltsTestResult')) {
+    /**
+     * Compute and persist the IELTS result for a completed test session.
+     * Idempotent: returns the existing row if a result already exists.
+     */
+    function finalizeIeltsTestResult($user_id, $test_session, $test_type = 'exam', $trial_section = null)
+    {
+        global $conn;
+
+        $stmt = $conn->prepare("SELECT * FROM test_results WHERE test_session = ? LIMIT 1");
+        $stmt->bind_param("s", $test_session);
+        $stmt->execute();
+        $existing = $stmt->get_result()->fetch_assoc();
+        $stmt->close();
+        if ($existing) {
+            return $existing;
+        }
+
+        $l = calculateIeltsSectionCorrect($test_session, 'listening');
+        $r = calculateIeltsSectionCorrect($test_session, 'reading');
+
+        $scaleTo40 = function ($correct, $total) {
+            if ($total <= 0) return 0;
+            return (int)round($correct * 40 / $total);
+        };
+
+        $l_band = $l['total'] > 0 ? calculateListeningBand($scaleTo40($l['correct'], $l['total'])) : 0.0;
+        $r_band = $r['total'] > 0 ? calculateReadingBand($scaleTo40($r['correct'], $r['total'])) : 0.0;
+        $w_band = 0.0;
+        $s_band = 0.0;
+
+        $bands = [];
+        if ($l['total'] > 0) $bands[] = $l_band;
+        if ($r['total'] > 0) $bands[] = $r_band;
+        $overall = $bands ? roundToHalfBand(array_sum($bands) / count($bands)) : 0.0;
+
+        $session_row = getTestSessionRow($test_session, $user_id);
+        $duration = 0;
+        if ($session_row && !empty($session_row['test_started_at'])) {
+            $duration = max(0, time() - strtotime($session_row['test_started_at']));
+        }
+
+        // Only write columns that actually exist in this deployment
+        $cols = [];
+        $res = $conn->query("SHOW COLUMNS FROM test_results");
+        if ($res) {
+            while ($c = $res->fetch_assoc()) {
+                $cols[$c['Field']] = true;
+            }
+        }
+
+        $values = [];
+        $values['id_user'] = (int)$user_id;
+        $values['test_session'] = $test_session;
+        $values['test_type'] = $test_type;
+        if (isset($cols['trial_section']) && $trial_section) $values['trial_section'] = $trial_section;
+        if (isset($cols['listening_correct'])) $values['listening_correct'] = $l['correct'];
+        if (isset($cols['structure_correct'])) $values['structure_correct'] = 0;
+        if (isset($cols['reading_correct'])) $values['reading_correct'] = $r['correct'];
+        if (isset($cols['listening_score'])) $values['listening_score'] = $l_band;
+        if (isset($cols['structure_score'])) $values['structure_score'] = 0;
+        if (isset($cols['reading_score'])) $values['reading_score'] = $r_band;
+        if (isset($cols['total_score'])) $values['total_score'] = (int)round($overall * 10);
+        if (isset($cols['duration_seconds'])) $values['duration_seconds'] = $duration;
+        if (isset($cols['listening_band'])) $values['listening_band'] = $l_band;
+        if (isset($cols['reading_band'])) $values['reading_band'] = $r_band;
+        if (isset($cols['writing_band'])) $values['writing_band'] = $w_band;
+        if (isset($cols['speaking_band'])) $values['speaking_band'] = $s_band;
+        if (isset($cols['overall_band'])) $values['overall_band'] = $overall;
+        if (isset($cols['completed_at'])) $values['completed_at'] = date('Y-m-d H:i:s');
+
+        $fields = array_keys($values);
+        $placeholders = implode(',', array_fill(0, count($fields), '?'));
+        $types = '';
+        $params = [];
+        foreach ($values as $v) {
+            if (is_int($v)) {
+                $types .= 'i';
+                $params[] = $v;
+            } else {
+                $types .= 's';
+                $params[] = (string)$v;
+            }
+        }
+        $updates = [];
+        foreach ($fields as $f) {
+            if ($f === 'id_user' || $f === 'test_session') continue;
+            $updates[] = "$f = VALUES($f)";
+        }
+        $sql = "INSERT INTO test_results (" . implode(',', $fields) . ") VALUES ($placeholders)";
+        if ($updates) {
+            $sql .= " ON DUPLICATE KEY UPDATE " . implode(', ', $updates);
+        }
+
+        $stmt = $conn->prepare($sql);
+        if (!$stmt) {
+            return null;
+        }
+        $stmt->bind_param($types, ...$params);
+        $stmt->execute();
+        $stmt->close();
+
+        $stmt = $conn->prepare("SELECT * FROM test_results WHERE test_session = ? LIMIT 1");
+        $stmt->bind_param("s", $test_session);
+        $stmt->execute();
+        $row = $stmt->get_result()->fetch_assoc();
+        $stmt->close();
+        return $row;
+    }
+}
 ?>
