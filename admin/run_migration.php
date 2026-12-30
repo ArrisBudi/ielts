@@ -16,6 +16,7 @@ $allowedMigrations = [
     'create_reference_questions.sql',
     'create_assessment_engine_tables.sql',
     'create_bulk_manager_tables.sql',
+    'add_payment_voucher_code.sql',
 ];
 
 $requested = $_GET['file'] ?? null;

@@ -304,44 +304,71 @@ class TripayHelper
     }
 
     /**
+     * Ensure payments table has the columns this code relies on
+     * (self-healing for older deployments where the column was never added)
+     */
+    private static function ensurePaymentColumns($conn)
+    {
+        $columns = [
+            'voucher_code' => 'VARCHAR(50) DEFAULT NULL',
+            'paid_at' => 'DATETIME DEFAULT NULL',
+        ];
+        foreach ($columns as $column => $definition) {
+            try {
+                $res = $conn->query("SHOW COLUMNS FROM payments LIKE '$column'");
+                if ($res && $res->num_rows === 0) {
+                    $conn->query("ALTER TABLE payments ADD COLUMN `$column` $definition");
+                }
+            } catch (Throwable $e) {
+                // Ignore here; the INSERT below will surface the failure if still missing
+            }
+        }
+    }
+
+    /**
      * Save payment to database
      */
     public static function savePayment($conn, $data)
     {
-
+        self::ensurePaymentColumns($conn);
 
         $sql = "INSERT INTO payments (user_id, package_id, reference, tripay_reference, method, method_name, amount, fee, total_amount, status, pay_url, checkout_url, pay_code, qr_url, instructions, expired_time, voucher_code, paid_at) 
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
 
-        $stmt = $conn->prepare($sql);
-        if (!$stmt) return false;
+        try {
+            $stmt = $conn->prepare($sql);
+            if (!$stmt) return false;
 
-        $voucherCode = $data['voucher_code'] ?? null;
-        $paidAt = $data['paid_at'] ?? null;
+            $voucherCode = $data['voucher_code'] ?? null;
+            $paidAt = $data['paid_at'] ?? null;
 
-        $stmt->bind_param(
-            "isssssiiisssssssss",
-            $data['user_id'],
-            $data['package_id'],
-            $data['reference'],
-            $data['tripay_reference'],
-            $data['method'],
-            $data['method_name'],
-            $data['amount'],
-            $data['fee'],
-            $data['total_amount'],
-            $data['status'],
-            $data['pay_url'],
-            $data['checkout_url'],
-            $data['pay_code'],
-            $data['qr_url'],
-            $data['instructions'],
-            $data['expired_time'],
-            $voucherCode,
-            $paidAt
-        );
+            $stmt->bind_param(
+                "isssssiiisssssssss",
+                $data['user_id'],
+                $data['package_id'],
+                $data['reference'],
+                $data['tripay_reference'],
+                $data['method'],
+                $data['method_name'],
+                $data['amount'],
+                $data['fee'],
+                $data['total_amount'],
+                $data['status'],
+                $data['pay_url'],
+                $data['checkout_url'],
+                $data['pay_code'],
+                $data['qr_url'],
+                $data['instructions'],
+                $data['expired_time'],
+                $voucherCode,
+                $paidAt
+            );
 
-        return $stmt->execute();
+            return $stmt->execute();
+        } catch (Throwable $e) {
+            error_log('savePayment failed: ' . $e->getMessage());
+            return false;
+        }
     }
 
     /**

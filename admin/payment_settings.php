@@ -34,6 +34,7 @@ $conn->query("CREATE TABLE IF NOT EXISTS payments (
     qr_url TEXT DEFAULT NULL,
     instructions TEXT DEFAULT NULL,
     expired_time DATETIME DEFAULT NULL,
+    voucher_code VARCHAR(50) DEFAULT NULL,
     paid_at DATETIME DEFAULT NULL,
     callback_data TEXT DEFAULT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
