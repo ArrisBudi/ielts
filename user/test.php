@@ -756,12 +756,16 @@ foreach ($part_structure as $p => $info) {
             <?php 
             $audio_src = resolveAudioSource($audio);
             if ($audio_src !== ''):
+                if (stripos($audio_src, 'soundcloud.com') !== false):
+            ?>
+                <iframe id="audioPlayer" width="100%" height="166" scrolling="no" frameborder="no" allow="autoplay; encrypted-media" style="flex:1; border-radius:8px;" src="https://w.soundcloud.com/player/?url=<?php echo urlencode($audio_src); ?>&color=%232563eb&auto_play=false&hide_related=true&show_comments=false&show_user=false&show_reposts=false&show_teaser=false&sharing=false&like=false&show_playcount=false&visual=true"></iframe>
+            <?php else:
                 $audio_path = buildAudioPath($audio_src);
             ?>
                 <audio controls id="audioPlayer" style="flex:1; height:36px;">
                     <source src="<?php echo htmlspecialchars($audio_path); ?>" type="audio/mpeg">
                 </audio>
-            <?php endif; ?>
+            <?php endif; endif; ?>
         </div>
         <?php endif; ?>
 
@@ -1027,8 +1031,10 @@ foreach ($part_structure as $p => $info) {
         // ==================================================
         function listenFromHere() {
             const player = document.getElementById('audioPlayer');
-            if (player) {
+            if (player && typeof player.play === 'function') {
                 player.play();
+            } else if (player) {
+                player.scrollIntoView({ behavior: 'smooth', block: 'center' });
             }
         }
 
