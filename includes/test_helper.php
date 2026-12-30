@@ -1313,8 +1313,8 @@ if (!function_exists('calculateIeltsSectionCorrect')) {
             FROM test_questions tq
             JOIN $table q ON tq.question_id = q.id
             LEFT JOIN jawaban_user ju ON ju.id_soal = tq.question_id
-                AND ju.test_session = tq.test_session
-                AND ju.section = tq.section
+                AND ju.test_session COLLATE utf8mb4_unicode_ci = tq.test_session COLLATE utf8mb4_unicode_ci
+                AND ju.section COLLATE utf8mb4_unicode_ci = tq.section COLLATE utf8mb4_unicode_ci
             WHERE tq.test_session = ? AND tq.section = ?
         ");
         $stmt->bind_param("ss", $test_session, $section);

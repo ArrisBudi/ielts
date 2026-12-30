@@ -22,7 +22,7 @@ $sql = "SELECT ts.test_session, ts.user_id, ts.package_id, ts.test_type, ts.curr
                u.full_name, u.username
         FROM test_sessions ts
         JOIN users u ON u.id_user = ts.user_id
-        LEFT JOIN test_results tr ON tr.test_session = ts.test_session
+        LEFT JOIN test_results tr ON BINARY tr.test_session = BINARY ts.test_session
         WHERE ts.status = 'completed' AND tr.id IS NULL
         ORDER BY ts.updated_at DESC";
 $res = $conn->query($sql);
