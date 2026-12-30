@@ -285,11 +285,15 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         exit();
     }
 
-    $answer = $_POST['answer'];
-    $question_id = $_POST['question_id'];
-    $section_type = $_POST['section'];
+    $answer = isset($_POST['answer']) && is_string($_POST['answer']) ? trim($_POST['answer']) : '';
+    $question_id = (int)($_POST['question_id'] ?? 0);
+    $section_type = $_POST['section'] ?? $section;
 
-    saveUserAnswer($_SESSION['user_id'], $_SESSION['test_session'], $question_id, $answer, $section_type, $_SESSION['test_type']);
+    // Only save when there is an answer; skipping prevents NULL/empty rows when
+    // the form is submitted without selecting an option (e.g. Turn in / timer).
+    if ($question_id > 0 && $answer !== '') {
+        saveUserAnswer($_SESSION['user_id'], $_SESSION['test_session'], $question_id, $answer, $section_type, $_SESSION['test_type']);
+    }
 
     $next_q = $question_num + 1;
     $total_qs = getTotalQuestions($_SESSION['test_session'], $section);
@@ -964,10 +968,17 @@ foreach ($part_structure as $p => $info) {
         // ==================================================
         let remainingTime = <?php echo $remaining_time; ?>;
         const mainTimer = document.getElementById('mainTimer');
+        let saveFormSubmitting = false;
+
+        function submitSaveForm() {
+            if (saveFormSubmitting) return;
+            saveFormSubmitting = true;
+            document.getElementById('saveForm').submit();
+        }
 
         setInterval(() => {
             if (remainingTime <= 0) {
-                document.getElementById('saveForm').submit();
+                submitSaveForm();
             } else {
                 remainingTime--;
                 const mins = Math.floor(remainingTime / 60);
@@ -1007,7 +1018,7 @@ foreach ($part_structure as $p => $info) {
         // ==================================================
         function confirmTurnIn() {
             if (confirm('Are you sure you want to submit this section? You cannot go back.')) {
-                document.getElementById('saveForm').submit();
+                submitSaveForm();
             }
         }
 

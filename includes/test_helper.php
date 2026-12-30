@@ -566,6 +566,15 @@ if (!function_exists('saveUserAnswer')) {
     {
         global $conn;
 
+        // Normalize inputs: a missing answer must never be written as NULL
+        // (jawaban column is NOT NULL on production).
+        $answer = ($answer === null) ? '' : (string)$answer;
+        $question_id = (int)$question_id;
+
+        if ($question_id <= 0 || empty($test_session)) {
+            return false;
+        }
+
         // If section or test_type are not provided, try to fetch them from session or DB
         if (!$section || !$test_type) {
             $stmt = $conn->prepare("SELECT section, test_type FROM test_questions WHERE test_session = ? AND question_id = ?");
