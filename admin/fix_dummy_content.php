@@ -105,7 +105,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['confirm'])) {
                 $passageMap[(int)$t['id_teks']] = (int)$found['id'];
             } else {
                 $wc = str_word_count(strip_tags($content));
-                $diff = in_array($t['difficulty'], ['easy', 'medium', 'hard'], true) ? $t['difficulty'] : 'medium';
+                $difficulty = $t['difficulty'] ?? 'medium';
+                $diff = in_array($difficulty, ['easy', 'medium', 'hard'], true) ? $difficulty : 'medium';
                 $pn = (($pnum - 1) % 3) + 1;
                 $stmt = $conn->prepare("INSERT INTO ielts_passages (passage_number, title, content, word_count, difficulty, test_type, status) VALUES (?, ?, ?, ?, ?, 'academic', 'active')");
                 $stmt->bind_param("issis", $pn, $title, $content, $wc, $diff);
