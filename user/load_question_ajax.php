@@ -59,10 +59,10 @@ if ($section == 'listening') {
         $res = $stmt->get_result();
         if ($res->num_rows > 0) {
             $audio_row = $res->fetch_assoc();
-            $audio_src = $audio_row['audio_url'] ?? $audio_row['audio_file'] ?? '';
+            $audio_src = resolveAudioSource($audio_row);
             $audio = [
                 'title' => $audio_row['title'] ?? 'Audio',
-                'url' => (strpos($audio_src, 'http') === 0) ? $audio_src : '../uploads/audio/' . $audio_src
+                'url' => buildAudioPath($audio_src)
             ];
         }
     }

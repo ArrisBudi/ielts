@@ -399,7 +399,7 @@ if ($section == 'listening') {
         $res = $stmt->get_result();
         if ($res->num_rows > 0) {
             $audio = $res->fetch_assoc();
-            $audio['audio_file'] = $audio['audio_url'] ?? $audio['audio_file'] ?? '';
+            $audio['audio_file'] = resolveAudioSource($audio);
         }
     }
 } elseif ($section == 'reading') {
@@ -754,9 +754,9 @@ foreach ($part_structure as $p => $info) {
         <div class="iot-audio-bar">
             <div class="audio-label"><i class="fas fa-volume-up"></i> <?php echo htmlspecialchars($audio['title'] ?? 'Audio'); ?></div>
             <?php 
-            $audio_src = $audio['audio_url'] ?? $audio['audio_file'] ?? '';
-            if (!empty($audio_src)):
-                $audio_path = (strpos($audio_src, 'http') === 0) ? $audio_src : '../uploads/audio/' . $audio_src;
+            $audio_src = resolveAudioSource($audio);
+            if ($audio_src !== ''):
+                $audio_path = buildAudioPath($audio_src);
             ?>
                 <audio controls id="audioPlayer" style="flex:1; height:36px;">
                     <source src="<?php echo htmlspecialchars($audio_path); ?>" type="audio/mpeg">

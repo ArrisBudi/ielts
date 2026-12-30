@@ -684,6 +684,53 @@ if (!function_exists('getAudioById')) {
     }
 }
 
+if (!function_exists('resolveAudioSource')) {
+    /**
+     * Resolve the audio file reference from an ielts_audio row.
+     * Columns have differed across deployments (audio_url / audio_file / file_path),
+     * so return the first non-empty value.
+     */
+    function resolveAudioSource($audio)
+    {
+        if (!is_array($audio)) {
+            return '';
+        }
+        foreach ([
+            'audio_url', 'audio_file', 'file_path', 'audio_path', 'path', 'url',
+            'filename', 'audio_src', 'src', 'file', 'file_url', 'audio_link', 'link'
+        ] as $key) {
+            if (isset($audio[$key]) && is_string($audio[$key]) && trim($audio[$key]) !== '') {
+                return trim($audio[$key]);
+            }
+        }
+        return '';
+    }
+}
+
+if (!function_exists('buildAudioPath')) {
+    /**
+     * Turn a stored audio reference into a usable URL relative to /user pages.
+     */
+    function buildAudioPath($src)
+    {
+        $src = trim((string)$src);
+        if ($src === '') {
+            return '';
+        }
+        if (preg_match('#^(https?:)?//#i', $src)) {
+            return $src;
+        }
+        $src = ltrim($src, '/');
+        if (str_starts_with($src, 'uploads/')) {
+            return '../' . $src;
+        }
+        if (str_starts_with($src, 'audio/')) {
+            return '../uploads/' . $src;
+        }
+        return '../uploads/audio/' . $src;
+    }
+}
+
 // Ensure calculate functions needed for result.php are here if not in result.php
 // ===== IELTS BAND SCORE CONVERSION =====
 

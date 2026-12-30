@@ -364,9 +364,9 @@ foreach (['listening', 'reading', 'writing', 'speaking'] as $sec) {
                         <?php echo htmlspecialchars($audio['title'] ?? 'Audio'); ?>
                     </div>
                     <?php 
-                    $audio_src = $audio['audio_url'] ?? '';
-                    if (!empty($audio_src)):
-                        $audio_path = (strpos($audio_src, 'http') === 0) ? $audio_src : '../uploads/audio/' . $audio_src;
+                    $audio_src = resolveAudioSource($audio);
+                    if ($audio_src !== ''):
+                        $audio_path = buildAudioPath($audio_src);
                     ?>
                         <audio controls id="audioPlayer" style="width:100%; border-radius:8px;">
                             <source src="<?php echo htmlspecialchars($audio_path); ?>" type="audio/mpeg">

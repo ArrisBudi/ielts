@@ -277,17 +277,20 @@ include '../includes/user_header.php';
             </div>
 
             <!-- Audio Player -->
-            <?php if ($audio && !empty($audio['file_path'])): ?>
+            <?php
+            $learn_audio_src = $audio ? resolveAudioSource($audio) : '';
+            if ($audio && $learn_audio_src !== ''):
+            ?>
                 <div class="audio-box">
                     <div style="font-weight:600; margin-bottom:0.5rem;">
                         <i class="fas fa-headphones" style="color:var(--iot-teal);"></i>
                         <?php echo htmlspecialchars($audio['title'] ?? 'Audio'); ?>
                     </div>
-                    <?php if (str_contains($audio['file_path'], 'soundcloud.com')): ?>
-                        <iframe width="100%" height="166" scrolling="no" frameborder="no" allow="autoplay" src="https://w.soundcloud.com/player/?url=<?php echo urlencode($audio['file_path']); ?>&color=%232563eb&auto_play=false&hide_related=true&show_comments=false&show_user=false&show_reposts=false&show_teaser=false"></iframe>
+                    <?php if (str_contains($learn_audio_src, 'soundcloud.com')): ?>
+                        <iframe width="100%" height="166" scrolling="no" frameborder="no" allow="autoplay" src="https://w.soundcloud.com/player/?url=<?php echo urlencode($learn_audio_src); ?>&color=%232563eb&auto_play=false&hide_related=true&show_comments=false&show_user=false&show_reposts=false&show_teaser=false"></iframe>
                     <?php else: ?>
                         <audio controls id="audioPlayer" style="width:100%;">
-                            <source src="../uploads/audio/<?php echo htmlspecialchars($audio['file_path']); ?>" type="audio/mpeg">
+                            <source src="<?php echo htmlspecialchars(buildAudioPath($learn_audio_src)); ?>" type="audio/mpeg">
                         </audio>
                         <div class="speed-controls">
                             <span style="font-size:0.75rem; color:#64748b; align-self:center;">Speed:</span>
