@@ -4,10 +4,11 @@
  * Automatically detects Railway environment variables
  */
 
-// Global Error Reporting for Debugging
+// Global Error Reporting: log everything, never display to clients
 error_reporting(E_ALL);
-ini_set('display_errors', 1);
-ini_set('display_startup_errors', 1);
+ini_set('display_errors', '0');
+ini_set('display_startup_errors', '0');
+ini_set('log_errors', '1');
 
 // Set timezone to Jakarta (WIB/GMT+7)
 date_default_timezone_set('Asia/Jakarta');
@@ -54,7 +55,9 @@ try {
     // Force TCP connection (not Unix socket)
     $conn = mysqli_init();
     if (!$conn) {
-        die("mysqli_init failed");
+        error_log('Database error: mysqli_init failed');
+        http_response_code(500);
+        die("Database connection failed. Please try again later.");
     }
 
     // Set connection timeout
@@ -64,9 +67,10 @@ try {
     @$conn->real_connect($db_host, $db_user, $db_pass, $db_name, (int) $db_port);
 
     if ($conn->connect_error) {
-        // Show which environment for debugging
         $env = getenv('MYSQLHOST') ? 'Railway' : 'Local';
-        die("Database connection failed ($env): " . $conn->connect_error . " | Host: $db_host:$db_port");
+        error_log("Database connection failed ($env): " . $conn->connect_error . " | Host: $db_host:$db_port");
+        http_response_code(500);
+        die("Database connection failed. Please try again later.");
     }
 
     // Validate database selection
@@ -75,13 +79,17 @@ try {
         if ($conn->select_db('railway')) {
             $db_name = 'railway';
         } else {
-            die("No database selected and MYSQLDATABASE env var is empty. Available databases: " . implode(', ', array_column($conn->query('SHOW DATABASES')->fetch_all(), 0)));
+            error_log('Database error: no database selected and MYSQLDATABASE env var is empty');
+            http_response_code(500);
+            die("Database connection failed. Please try again later.");
         }
     }
 
     $conn->set_charset("utf8mb4");
 } catch (Exception $e) {
-    die("Database connection error: " . $e->getMessage());
+    error_log('Database connection error: ' . $e->getMessage());
+    http_response_code(500);
+    die("Database connection failed. Please try again later.");
 }
 
 // Note: Website configuration functions (getWebsiteTitle, getWebsiteLogo, etc.) 

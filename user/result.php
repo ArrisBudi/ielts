@@ -21,12 +21,13 @@ $test_type = $_GET['type'] ?? 'exam';
 $test_session = $_GET['session'] ?? $_SESSION['test_session'] ?? null;
 
 $listening_band = 0; $reading_band = 0; $writing_band = 0; $speaking_band = 0; $overall_band = 0;
+$existing_results = null;
 
 function getExistingTestResults($test_session) {
     global $conn;
     try {
-        $stmt = $conn->prepare("SELECT * FROM test_results WHERE test_session = ?");
-        $stmt->bind_param("s", $test_session);
+        $stmt = $conn->prepare("SELECT * FROM test_results WHERE test_session = ? AND id_user = ? LIMIT 1");
+        $stmt->bind_param("si", $test_session, $_SESSION['user_id']);
         $stmt->execute();
         return $stmt->get_result()->fetch_assoc();
     } catch (Exception $e) { return null; }
@@ -59,8 +60,16 @@ if ($test_session) {
     }
 
     if ($existing_results) {
-        $listening_band = $existing_results['listening_band'] ?? calculateListeningBand($existing_results['listening_score'] ?? 0);
-        $reading_band = $existing_results['reading_band'] ?? calculateReadingBand($existing_results['reading_score'] ?? 0);
+        $listening_band = $existing_results['listening_band'] ?? null;
+        if ($listening_band === null) {
+            $ls = (float)($existing_results['listening_score'] ?? 0);
+            $listening_band = ($ls >= 0 && $ls <= 9) ? $ls : calculateListeningBand($ls);
+        }
+        $reading_band = $existing_results['reading_band'] ?? null;
+        if ($reading_band === null) {
+            $rs = (float)($existing_results['reading_score'] ?? 0);
+            $reading_band = ($rs >= 0 && $rs <= 9) ? $rs : calculateReadingBand($rs);
+        }
         $writing_band = $existing_results['writing_band'] ?? 0;
         $speaking_band = $existing_results['speaking_band'] ?? 0;
         $overall_band = $existing_results['overall_band'] ?? roundToHalfBand(($listening_band + $reading_band + $writing_band + $speaking_band) / 4);
@@ -70,10 +79,15 @@ if ($test_session) {
     }
 }
 
+$has_result = !empty($existing_results);
 $level_info = getScoreLevel($overall_band);
 $cefr = $level_info[1];
 $level_desc = $level_info[0];
 $band_color_hex = getBandColor($overall_band);
+$result_date = date('F j, Y');
+if ($has_result && !empty($existing_results['completed_at'])) {
+    $result_date = date('F j, Y', strtotime($existing_results['completed_at']));
+}
 
 $page_title = 'Test Results';
 $active_page = 'history';
@@ -103,6 +117,8 @@ $page_css = '
     .btn-dash:hover { background: var(--gray-200); color: var(--gray-800); }
     .btn-teal { background: var(--iot-teal); color: #fff; border: 1px solid var(--iot-teal); }
     .btn-teal:hover { background: var(--iot-teal-hover,#27A2AC); color: #fff; }
+    .btn-navy { background: var(--iot-navy); color: #fff; border: 1px solid var(--iot-navy); }
+    .btn-navy:hover { background: var(--ielts-navy-light,#2D5F8A); color: #fff; }
     @media (max-width: 768px) { .score-bottom { grid-template-columns: 1fr 1fr; gap: 1rem; } .action-row { flex-direction: column; padding: 1.5rem; } }
 ';
 include '../includes/user_header.php';
@@ -111,9 +127,10 @@ include '../includes/user_header.php';
 <div class="container-result">
     <div class="header">
         <h1 class="h3 fw-bold mb-2"><?php echo $test_type == 'trial' ? 'Practice Test Results' : 'Mock Test Results'; ?></h1>
-        <p class="text-muted" style="font-size: 0.9rem;">Session ID: #<?php echo substr($test_session ?? '', -6); ?> • <?php echo date('F j, Y'); ?></p>
+        <p class="text-muted" style="font-size: 0.9rem;">Session ID: #<?php echo htmlspecialchars(substr($test_session ?? '', -6)); ?> • <?php echo htmlspecialchars($result_date); ?></p>
     </div>
 
+    <?php if ($has_result): ?>
     <div class="result-card">
         <div class="score-top">
             <h5 style="color:rgba(255,255,255,0.8);font-size:0.95rem;font-weight:600;margin-bottom:1.5rem;text-transform:uppercase;letter-spacing:1px;position:relative;z-index:1;">Overall Band Score</h5>
@@ -128,9 +145,23 @@ include '../includes/user_header.php';
         </div>
         <div class="action-row">
             <a href="index.php" class="btn-custom btn-dash"><i class="fas fa-arrow-left"></i> Back to Dashboard</a>
+            <a href="review.php?session=<?php echo urlencode($test_session); ?>" class="btn-custom btn-navy"><i class="fas fa-clipboard-check"></i> Review Answers</a>
             <a href="#" onclick="openStartModal('listening')" class="btn-custom btn-teal"><i class="fas fa-redo-alt"></i> Take Another Test</a>
         </div>
     </div>
+    <?php else: ?>
+    <div class="result-card">
+        <div style="padding: 3rem 2rem; text-align: center;">
+            <i class="fas fa-hourglass-half mb-3" style="font-size: 2.5rem; color: var(--gray-300);"></i>
+            <h4 class="fw-bold mb-2">Hasil belum tersedia</h4>
+            <p class="text-muted mb-4">Sesi ini belum selesai atau hasil tes belum dapat ditampilkan.</p>
+            <div class="action-row" style="padding: 0; background: transparent;">
+                <a href="index.php" class="btn-custom btn-dash"><i class="fas fa-arrow-left"></i> Back to Dashboard</a>
+                <a href="#" onclick="openStartModal('listening')" class="btn-custom btn-teal"><i class="fas fa-redo-alt"></i> Take Another Test</a>
+            </div>
+        </div>
+    </div>
+    <?php endif; ?>
     <div class="text-center mt-4">
         <p style="color: var(--gray-500); font-size: 0.85rem;">This is an estimated band score. It may not exactly reflect your true IELTS score under official testing conditions.</p>
     </div>

@@ -1,4 +1,5 @@
 <?php
+if (php_sapi_name() !== 'cli') { http_response_code(403); exit('Forbidden'); }
 session_start();
 $_POST['id_audio'] = 84;
 $_POST['jumlah'] = 2;

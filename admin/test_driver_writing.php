@@ -1,4 +1,5 @@
 <?php
+if (php_sapi_name() !== 'cli') { http_response_code(403); exit('Forbidden'); }
 session_start();
 $_SESSION["user_id"] = 1;
 $_SESSION["role"] = "admin";

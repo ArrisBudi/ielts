@@ -1,27 +1,39 @@
 <?php
 // IELTS Settings helper functions
 
-// Function to get setting value
-function getSiteSetting($key, $default = '') {
+// Load all site settings once per request (memoized)
+function getSiteSettings() {
+    static $settings = null;
+    if ($settings !== null) {
+        return $settings;
+    }
+
     global $conn;
-    
     if (!isset($conn)) {
         require_once __DIR__ . '/config.php';
     }
-    
+
+    $settings = [];
     try {
-        $stmt = $conn->prepare("SELECT setting_value FROM site_settings WHERE setting_key = ?");
-        $stmt->bind_param("s", $key);
-        $stmt->execute();
-        $result = $stmt->get_result();
-        
-        if ($result->num_rows > 0) {
-            return $result->fetch_assoc()['setting_value'];
+        $result = $conn->query("SELECT setting_key, setting_value FROM site_settings");
+        if ($result) {
+            while ($row = $result->fetch_assoc()) {
+                $settings[$row['setting_key']] = $row['setting_value'];
+            }
         }
     } catch (Exception $e) {
-        return $default;
+        $settings = [];
     }
-    
+
+    return $settings;
+}
+
+// Function to get setting value
+function getSiteSetting($key, $default = '') {
+    $settings = getSiteSettings();
+    if (array_key_exists($key, $settings)) {
+        return $settings[$key];
+    }
     return $default;
 }
 

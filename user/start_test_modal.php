@@ -196,7 +196,7 @@
                     
                     <div class="iot-step-title">1. Choose part/task(s) you want to practice:</div>
                     <form id="practiceForm" action="test.php" method="GET">
-                        <input type="hidden" name="type" value="practice_test">
+                        <input type="hidden" name="type" value="trial">
                         <input type="hidden" name="start" value="1">
                         <input type="hidden" name="section" id="modalSection" value="listening">
                         <input type="hidden" name="package" id="modalPackage" value="">

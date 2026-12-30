@@ -37,18 +37,15 @@ $start_new = $_GET['start'] ?? 0;
 $test_type = $_GET['type'] ?? 'exam';
 $package_id = $_GET['package'] ?? null;
 
+// Practice mode is treated as a trial-like single-section practice run.
+if ($test_type === 'practice_test') {
+    $test_type = 'trial';
+}
 if (!in_array($test_type, ['trial', 'exam'])) {
     $test_type = 'exam';
 }
 // Build reusable package URL fragment for all internal redirects
 $pkg_url = !empty($package_id) ? "&package=" . urlencode($package_id) : "";
-
-// TEMPORARY DEBUG - remove after fixing
-$_debug_log = "/tmp/test_debug.log";
-file_put_contents($_debug_log, "\n\n=== " . date('H:i:s') . " ===\n", FILE_APPEND);
-file_put_contents($_debug_log, "URL: section=$section q=$question_num type=$test_type pkg=$package_id start=$start_new\n", FILE_APPEND);
-file_put_contents($_debug_log, "SESSION test_session: " . ($_SESSION['test_session'] ?? 'NOT SET') . "\n", FILE_APPEND);
-file_put_contents($_debug_log, "SESSION user_id: " . ($_SESSION['user_id'] ?? 'NOT SET') . "\n", FILE_APPEND);
 
 // ============================================================
 // SESSION MANAGEMENT — Consolidated Flow
@@ -730,16 +727,19 @@ foreach ($part_structure as $p => $info) {
         <div class="th-center">
             <div class="iot-timer-badge">
                 <i class="far fa-clock"></i>
-                <span id="mainTimer"><?php echo floor($remaining_time / 60); ?></span>
-                <span style="font-size:0.75rem; opacity:0.7;">minutes remaining</span>
+                <span id="mainTimer" aria-live="polite"><?php echo sprintf('%02d:%02d', floor($remaining_time / 60), $remaining_time % 60); ?></span>
+                <span style="font-size:0.75rem; opacity:0.7;">remaining</span>
             </div>
+            <span id="saveStatus" aria-live="polite" style="margin-left:0.75rem; font-size:0.8rem; font-weight:600;"></span>
         </div>
         <div class="th-right">
             <button class="btn-text-size" title="Text Size">A<span style="font-size:0.65rem;">A</span></button>
             <button class="btn-text-size" title="Menu" onclick="toggleMenu()"><i class="fas fa-bars"></i></button>
+            <?php if (isset($session_row) && ($session_row['status'] ?? '') !== 'active'): ?>
             <a href="review.php?session=<?php echo urlencode($_SESSION['test_session']); ?>&section=<?php echo $section; ?>" class="iot-btn-review">
                 <i class="fas fa-eye"></i> Review
             </a>
+            <?php endif; ?>
             <button class="iot-btn-turnin" onclick="confirmTurnIn()">
                 Turn in <i class="fas fa-arrow-right" style="font-size:0.7rem;"></i>
             </button>
@@ -825,6 +825,8 @@ foreach ($part_structure as $p => $info) {
                         $speak_time = $question['speaking_time'] ?? 120;
                         $cue_points_raw = $question['cue_card_points'] ?? '';
                         $follow_up_raw = $question['follow_up_questions'] ?? '';
+                        $cue_points = decodePromptList($cue_points_raw);
+                        $follow_up_items = decodePromptList($follow_up_raw);
                         ?>
                         <div class="speaking-timer-info">
                             <div class="speaking-timer-badge prep">
@@ -835,7 +837,7 @@ foreach ($part_structure as $p => $info) {
                             </div>
                         </div>
 
-                        <?php if ($part_number == 2 && !empty($cue_points_raw)): ?>
+                        <?php if ($part_number == 2 && !empty($cue_points)): ?>
                             <div class="speaking-cue-card">
                                 <h4><?php echo htmlspecialchars($question['topic'] ?? 'Topic'); ?></h4>
                                 <div class="iot-q-text" style="margin-bottom:1rem;">
@@ -843,12 +845,7 @@ foreach ($part_structure as $p => $info) {
                                 </div>
                                 <p style="color:#92400e; font-weight:600; font-size:0.9rem; margin-bottom:0.5rem;">You should say:</p>
                                 <ul class="cue-points">
-                                    <?php
-                                    $points = preg_split('/[\r\n]+/', $cue_points_raw);
-                                    foreach ($points as $pt):
-                                        $pt = trim($pt, " \t\n\r\0\x0B-•*");
-                                        if (empty($pt)) continue;
-                                    ?>
+                                    <?php foreach ($cue_points as $pt): ?>
                                         <li><?php echo htmlspecialchars($pt); ?></li>
                                     <?php endforeach; ?>
                                 </ul>
@@ -859,10 +856,14 @@ foreach ($part_structure as $p => $info) {
                             </div>
                         <?php endif; ?>
 
-                        <?php if ($part_number == 3 && !empty($follow_up_raw)): ?>
+                        <?php if ($part_number == 3 && !empty($follow_up_items)): ?>
                             <div class="speaking-followup">
                                 <h5><i class="fas fa-comments me-1"></i> Discussion Questions</h5>
-                                <?php echo nl2br(htmlspecialchars($follow_up_raw)); ?>
+                                <ul class="cue-points">
+                                    <?php foreach ($follow_up_items as $fq): ?>
+                                        <li><?php echo htmlspecialchars($fq); ?></li>
+                                    <?php endforeach; ?>
+                                </ul>
                             </div>
                         <?php endif; ?>
 
@@ -884,22 +885,30 @@ foreach ($part_structure as $p => $info) {
                         <div class="word-count" id="wordCount">Words: 0</div>
 
                     <?php else: ?>
-                        <!-- Listening/Reading: MCQ -->
+                        <!-- Listening/Reading: MCQ / TFNG / YNNG / completion / short answer -->
+                        <?php $question_options = getIeltsQuestionOptions($question); ?>
                         <div class="iot-q-text">
-                            <?php echo html_entity_decode($question['question_text'] ?? ''); ?>
+                            <?php echo nl2br(htmlspecialchars(html_entity_decode($question['question_text'] ?? '', ENT_QUOTES, 'UTF-8'), ENT_QUOTES, 'UTF-8')); ?>
                         </div>
+                        <?php if (!empty($question_options)): ?>
                         <div class="iot-q-options">
-                            <?php foreach (['A', 'B', 'C', 'D'] as $opt):
-                                $opt_val = $question['option_' . strtolower($opt)] ?? null;
-                                if (!$opt_val) continue; 
-                                $is_selected = ($user_answer == $opt);
+                            <?php foreach ($question_options as $opt):
+                                $opt_value = $opt['value'];
+                                $is_selected = areIeltsAnswersEquivalent($user_answer, $opt_value);
+                                $radio_id = 'opt_' . preg_replace('/[^A-Za-z0-9_-]/', '_', $opt_value);
+                                $value_js = htmlspecialchars(json_encode($opt_value), ENT_QUOTES, 'UTF-8');
                             ?>
-                                <div class="iot-q-option" onclick="document.getElementById('opt_<?php echo $opt; ?>').checked=true; saveAnswer('<?php echo $opt; ?>');">
-                                    <input type="radio" name="answer" id="opt_<?php echo $opt; ?>" value="<?php echo $opt; ?>" <?php echo $is_selected ? 'checked' : ''; ?> onchange="saveAnswer('<?php echo $opt; ?>')">
-                                    <label for="opt_<?php echo $opt; ?>"><?php echo htmlspecialchars($opt); ?>. <?php echo htmlspecialchars($opt_val); ?></label>
+                                <div class="iot-q-option" onclick="document.getElementById('<?php echo $radio_id; ?>').checked=true; saveAnswer(<?php echo $value_js; ?>);">
+                                    <input type="radio" name="answer" id="<?php echo $radio_id; ?>" value="<?php echo htmlspecialchars($opt_value, ENT_QUOTES, 'UTF-8'); ?>" <?php echo $is_selected ? 'checked' : ''; ?> onchange="saveAnswer(<?php echo $value_js; ?>)">
+                                    <label for="<?php echo $radio_id; ?>"><?php echo htmlspecialchars($opt['label'], ENT_QUOTES, 'UTF-8'); ?></label>
                                 </div>
                             <?php endforeach; ?>
                         </div>
+                        <?php else: ?>
+                        <div style="margin-top:1rem;">
+                            <input type="text" name="answer" id="textAnswer" value="<?php echo htmlspecialchars($user_answer, ENT_QUOTES, 'UTF-8'); ?>" placeholder="Type your answer..." autocomplete="off" oninput="autoSaveText()" style="width:100%; padding:0.75rem 1rem; border:1px solid #cbd5e1; border-radius:8px; font-size:1rem;">
+                        </div>
+                        <?php endif; ?>
                     <?php endif; ?>
 
                     <!-- In-page nav buttons -->
@@ -980,40 +989,67 @@ foreach ($part_structure as $p => $info) {
             document.getElementById('saveForm').submit();
         }
 
+        function formatTimer(seconds) {
+            const s = Math.max(0, seconds);
+            const m = Math.floor(s / 60);
+            const sec = s % 60;
+            return String(m).padStart(2, '0') + ':' + String(sec).padStart(2, '0');
+        }
+
         setInterval(() => {
             if (remainingTime <= 0) {
                 submitSaveForm();
             } else {
                 remainingTime--;
-                const mins = Math.floor(remainingTime / 60);
-                mainTimer.textContent = mins;
+                mainTimer.textContent = formatTimer(remainingTime);
             }
         }, 1000);
 
         // ==================================================
         // AJAX ANSWER SAVE
         // ==================================================
+        function setSaveStatus(msg, isError) {
+            const el = document.getElementById('saveStatus');
+            if (!el) return;
+            el.textContent = msg;
+            el.style.color = isError ? '#dc2626' : '#16a34a';
+        }
+
         function saveAnswer(val) {
             const qId = document.querySelector('input[name="question_id"]').value;
             const sec = document.querySelector('input[name="section"]').value;
+            setSaveStatus('Saving...', false);
             fetch('save_answer.php', {
                 method: 'POST',
                 headers: {'Content-Type': 'application/x-www-form-urlencoded'},
-                body: `question_id=${qId}&answer=${encodeURIComponent(val)}&section=${sec}`
+                body: `question_id=${encodeURIComponent(qId)}&answer=${encodeURIComponent(val)}&section=${encodeURIComponent(sec)}`,
+                keepalive: true
             }).then(r => r.json()).then(d => {
+                if (!d || !d.success) {
+                    setSaveStatus('Save failed', true);
+                    return;
+                }
+                setSaveStatus('Saved', false);
                 const navBtn = document.getElementById('nav_q_<?php echo $question_num; ?>');
                 if (navBtn && !navBtn.classList.contains('answered')) {
                     navBtn.classList.add('answered');
                 }
+            }).catch(() => {
+                setSaveStatus('Save failed', true);
             });
         }
         
         let saveTimeout;
         function autoSaveText() {
             clearTimeout(saveTimeout);
-            const val = document.getElementById('textAnswer').value;
-            document.getElementById('wordCount').textContent = `Words: ${val.trim().split(/\s+/).filter(x => x.length > 0).length}`;
-            saveTimeout = setTimeout(() => { saveAnswer(val); }, 1000);
+            const el = document.getElementById('textAnswer');
+            if (!el) return;
+            const val = el.value;
+            const wc = document.getElementById('wordCount');
+            if (wc) {
+                wc.textContent = `Words: ${val.trim().split(/\s+/).filter(x => x.length > 0).length}`;
+            }
+            saveTimeout = setTimeout(() => { if (val.trim() !== '') { saveAnswer(val); } }, 1000);
         }
         if (document.getElementById('textAnswer')) autoSaveText();
 

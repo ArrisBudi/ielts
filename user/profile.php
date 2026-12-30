@@ -45,15 +45,19 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                     if ($check_email->get_result()->num_rows > 0) {
                         $error = "Email is already taken.";
                     } else {
-                        $phoneVal = !empty($phone) ? $phone : null;
-                        $stmt = $conn->prepare("UPDATE users SET full_name = ?, username = ?, email = ?, phone = ? WHERE id_user = ?");
-                        $stmt->bind_param("ssssi", $full_name_input, $username, $email, $phoneVal, $_SESSION['user_id']);
-                        if ($stmt->execute()) {
-                            $_SESSION['full_name'] = $full_name_input;
-                            $_SESSION['username'] = $username;
-                            $full_name = $full_name_input;
-                            $success = "Profile updated successfully!";
-                        } else {
+                        try {
+                            $phoneVal = !empty($phone) ? $phone : null;
+                            $stmt = $conn->prepare("UPDATE users SET full_name = ?, username = ?, email = ?, phone = ? WHERE id_user = ?");
+                            $stmt->bind_param("ssssi", $full_name_input, $username, $email, $phoneVal, $_SESSION['user_id']);
+                            if ($stmt->execute()) {
+                                $_SESSION['full_name'] = $full_name_input;
+                                $_SESSION['username'] = $username;
+                                $full_name = $full_name_input;
+                                $success = "Profile updated successfully!";
+                            } else {
+                                $error = "Failed to update profile.";
+                            }
+                        } catch (Exception $e) {
                             $error = "Failed to update profile.";
                         }
                     }
@@ -94,25 +98,34 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     }
 }
 
-// Ensure columns
-$existingCols = [];
-$colResult = $conn->query("SHOW COLUMNS FROM users");
-if ($colResult) {
-    while ($col = $colResult->fetch_assoc()) {
-        $existingCols[] = $col['Field'];
+try {
+    $stmt = $conn->prepare("SELECT username, full_name, email, phone, created_at FROM users WHERE id_user = ?");
+    $stmt->bind_param("i", $_SESSION['user_id']);
+    $stmt->execute();
+    $user_data = $stmt->get_result()->fetch_assoc();
+} catch (Exception $e) {
+    try {
+        $stmt = $conn->prepare("SELECT username, full_name, created_at FROM users WHERE id_user = ?");
+        $stmt->bind_param("i", $_SESSION['user_id']);
+        $stmt->execute();
+        $user_data = $stmt->get_result()->fetch_assoc();
+        if ($user_data) {
+            $user_data['email'] = $user_data['email'] ?? '';
+            $user_data['phone'] = $user_data['phone'] ?? '';
+        }
+    } catch (Exception $e2) {
+        $user_data = null;
     }
 }
-if (!in_array('email', $existingCols)) {
-    $conn->query("ALTER TABLE users ADD COLUMN email VARCHAR(100) DEFAULT NULL");
+if (!$user_data) {
+    $user_data = [
+        'username' => $_SESSION['username'] ?? '',
+        'full_name' => $full_name,
+        'email' => '',
+        'phone' => '',
+        'created_at' => null,
+    ];
 }
-if (!in_array('phone', $existingCols)) {
-    $conn->query("ALTER TABLE users ADD COLUMN phone VARCHAR(20) DEFAULT NULL");
-}
-
-$stmt = $conn->prepare("SELECT username, full_name, email, phone, created_at FROM users WHERE id_user = ?");
-$stmt->bind_param("i", $_SESSION['user_id']);
-$stmt->execute();
-$user_data = $stmt->get_result()->fetch_assoc();
 $full_name = $user_data['full_name'] ?? $full_name;
 
 $stats_stmt = $conn->prepare("SELECT COUNT(*) as total_tests, MAX(overall_band) as best_score, AVG(overall_band) as avg_score, MIN(completed_at) as first_test, MAX(completed_at) as last_test FROM test_results WHERE id_user = ?");
@@ -193,7 +206,7 @@ include '../includes/user_header.php';
         <div class="profile-hero-info">
             <h1><?php echo htmlspecialchars($user_data['full_name']); ?></h1>
             <p>@<?php echo htmlspecialchars($user_data['username']); ?> · Member since
-                <?php echo date('M Y', strtotime($user_data['created_at'])); ?>
+                <?php echo !empty($user_data['created_at']) ? date('M Y', strtotime($user_data['created_at'])) : '—'; ?>
             </p>
         </div>
     </div>
@@ -278,7 +291,7 @@ include '../includes/user_header.php';
                             <div class="form-group"><label class="form-label-ielts">Account Created</label><input
                                     type="text" class="ielts-input"
                                     style="background: var(--gray-50); color: var(--gray-500);"
-                                    value="<?php echo date('d F Y', strtotime($user_data['created_at'])); ?>" readonly>
+                                    value="<?php echo !empty($user_data['created_at']) ? date('d F Y', strtotime($user_data['created_at'])) : '—'; ?>" readonly>
                             </div>
                             <button type="submit" class="iot-btn-dark"
                                 style="width:100%; justify-content:center; padding: 0.75rem; border-radius: var(--radius-md);"><i

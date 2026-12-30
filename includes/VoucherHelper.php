@@ -17,6 +17,8 @@ require_once __DIR__ . '/config.php';
 
 class VoucherHelper
 {
+    private static $tablesEnsured = false;
+
     /**
      * Get actual package prices from database by package type
      * Returns price in Rupiah as stored in DB (e.g., 200000 = Rp 200.000)
@@ -85,6 +87,10 @@ class VoucherHelper
      */
     public static function ensureTablesExist($conn)
     {
+        if (self::$tablesEnsured) {
+            return;
+        }
+
         $conn->query("CREATE TABLE IF NOT EXISTS voucher_batches (
             id INT AUTO_INCREMENT PRIMARY KEY,
             batch_name VARCHAR(100) NOT NULL,
@@ -118,6 +124,8 @@ class VoucherHelper
             INDEX idx_used_by (used_by),
             FOREIGN KEY (batch_id) REFERENCES voucher_batches(id) ON DELETE CASCADE
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+
+        self::$tablesEnsured = true;
     }
 
     /**
@@ -195,11 +203,24 @@ class VoucherHelper
 
         $voucher = $validation['voucher'];
 
-        $stmt = $conn->prepare("UPDATE vouchers SET status = 'used', used_by = ?, used_at = NOW(), package_id = ? WHERE id = ?");
+        // Atomic claim: only succeeds if the voucher is still available
+        $stmt = $conn->prepare("UPDATE vouchers SET status = 'used', used_by = ?, used_at = NOW(), package_id = ? WHERE id = ? AND status = 'available'");
+        if (!$stmt) {
+            return ['valid' => false, 'message' => 'Gagal menggunakan voucher. Silakan coba lagi.', 'voucher' => null, 'discount_price' => 0];
+        }
         $stmt->bind_param("isi", $userId, $packageId, $voucher['id']);
         $stmt->execute();
 
-        $conn->query("UPDATE voucher_batches SET used_vouchers = used_vouchers + 1 WHERE id = " . (int)$voucher['batch_id']);
+        if ($stmt->affected_rows !== 1) {
+            return ['valid' => false, 'message' => 'Voucher ini sudah digunakan.', 'voucher' => null, 'discount_price' => 0];
+        }
+
+        $batchStmt = $conn->prepare("UPDATE voucher_batches SET used_vouchers = used_vouchers + 1 WHERE id = ?");
+        if ($batchStmt) {
+            $batchId = (int)$voucher['batch_id'];
+            $batchStmt->bind_param("i", $batchId);
+            $batchStmt->execute();
+        }
 
         return [
             'valid' => true,

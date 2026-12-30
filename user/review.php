@@ -28,15 +28,24 @@ if (!$test_session) {
 
 // Verify this test belongs to user
 $session_row = getTestSessionRow($test_session, $_SESSION['user_id']);
+$has_result_row = false;
 if (!$session_row) {
     // Also check test_results
     $stmt = $conn->prepare("SELECT id_user FROM test_results WHERE test_session = ? AND id_user = ?");
     $stmt->bind_param("si", $test_session, $_SESSION['user_id']);
     $stmt->execute();
-    if ($stmt->get_result()->num_rows === 0) {
+    $has_result_row = $stmt->get_result()->num_rows > 0;
+    if (!$has_result_row) {
         header("Location: index.php");
         exit();
     }
+}
+
+// Review is only available after the session is completed (or result exists)
+$review_allowed = ($session_row && ($session_row['status'] ?? '') === 'completed') || $has_result_row;
+if (!$review_allowed) {
+    header("Location: result.php?session=" . urlencode($test_session));
+    exit();
 }
 
 // Get all review data for the section
@@ -59,12 +68,10 @@ $correct_answer = trim($current['correct_answer'] ?? '');
 
 if ($is_free_text) {
     $is_correct = false; // Free text is always manually graded
-    $is_unanswered = empty($user_answer);
+    $is_unanswered = ($user_answer === '');
 } else {
-    $user_answer_upper = strtoupper($user_answer);
-    $correct_answer_upper = strtoupper($correct_answer);
-    $is_correct = ($user_answer_upper === $correct_answer_upper);
-    $is_unanswered = empty($user_answer);
+    $is_correct = areIeltsAnswersEquivalent($user_answer, $correct_answer);
+    $is_unanswered = ($user_answer === '');
 }
 
 // Count correct/wrong
@@ -72,11 +79,10 @@ $total_correct = 0;
 $total_wrong = 0;
 $total_unanswered = 0;
 foreach ($review_data as $rd) {
-    $ua = strtoupper(trim($rd['user_answer'] ?? ''));
-    $ca = strtoupper(trim($rd['correct_answer'] ?? ''));
-    if (empty(trim($rd['user_answer'] ?? ''))) $total_unanswered++;
+    $ua = trim((string)($rd['user_answer'] ?? ''));
+    if ($ua === '') $total_unanswered++;
     elseif ($is_free_text) $total_correct++; // For free text, count as "answered"
-    elseif ($ua === $ca) $total_correct++;
+    elseif (areIeltsAnswersEquivalent($ua, $rd['correct_answer'] ?? '')) $total_correct++;
     else $total_wrong++;
 }
 
@@ -305,12 +311,11 @@ foreach (['listening', 'reading', 'writing', 'speaking'] as $sec) {
         </div>
         <div class="question-grid">
             <?php foreach ($review_data as $i => $rd):
-                $ua = trim($rd['user_answer'] ?? '');
-                $ca = strtoupper(trim($rd['correct_answer'] ?? ''));
+                $ua = trim((string)($rd['user_answer'] ?? ''));
                 if ($is_free_text) {
-                    $cls = empty($ua) ? 'unanswered' : 'answered';
+                    $cls = ($ua === '') ? 'unanswered' : 'answered';
                 } else {
-                    $cls = empty($ua) ? 'unanswered' : (strtoupper($ua) === $ca ? 'correct' : 'wrong');
+                    $cls = ($ua === '') ? 'unanswered' : (areIeltsAnswersEquivalent($ua, $rd['correct_answer'] ?? '') ? 'correct' : 'wrong');
                 }
                 if (($i + 1) == $question_num) $cls .= ' active';
             ?>
@@ -348,11 +353,11 @@ foreach (['listening', 'reading', 'writing', 'speaking'] as $sec) {
                 </div>
             <?php elseif ($is_correct): ?>
                 <div class="result-banner correct">
-                    <i class="fas fa-check-circle"></i> Correct! You answered <?php echo strtoupper($user_answer); ?>.
+                    <i class="fas fa-check-circle"></i> Correct! You answered <?php echo htmlspecialchars($user_answer, ENT_QUOTES, 'UTF-8'); ?>.
                 </div>
             <?php else: ?>
                 <div class="result-banner wrong">
-                    <i class="fas fa-times-circle"></i> Incorrect. You answered <?php echo strtoupper($user_answer); ?>, correct answer is <?php echo strtoupper($correct_answer); ?>.
+                    <i class="fas fa-times-circle"></i> Incorrect. You answered <?php echo htmlspecialchars($user_answer, ENT_QUOTES, 'UTF-8'); ?>, correct answer is <?php echo htmlspecialchars($correct_answer, ENT_QUOTES, 'UTF-8'); ?>.
                 </div>
             <?php endif; ?>
 
@@ -408,9 +413,26 @@ foreach (['listening', 'reading', 'writing', 'speaking'] as $sec) {
                     </p>
 
                     <?php if ($section === 'speaking' && !empty($current['cue_card_points'])): ?>
+                        <?php $cue_points = decodePromptList($current['cue_card_points']); ?>
                         <div style="background:#fef3c7; border:1px solid #fde68a; border-radius:12px; padding:1.25rem; margin-bottom:1rem;">
                             <h6 style="color:#92400e; font-weight:700; margin-bottom:0.5rem;"><i class="fas fa-clipboard-list me-1"></i> Cue Card Points</h6>
-                            <?php echo nl2br(htmlspecialchars($current['cue_card_points'])); ?>
+                            <ul style="margin:0; padding-left:1.25rem; color:#78350f; line-height:1.8;">
+                                <?php foreach ($cue_points as $pt): ?>
+                                    <li><?php echo htmlspecialchars($pt, ENT_QUOTES, 'UTF-8'); ?></li>
+                                <?php endforeach; ?>
+                            </ul>
+                        </div>
+                    <?php endif; ?>
+
+                    <?php if ($section === 'speaking' && !empty($current['follow_up_questions'])): ?>
+                        <?php $follow_up_items = decodePromptList($current['follow_up_questions']); ?>
+                        <div style="background:#f0fdf4; border:1px solid #bbf7d0; border-radius:12px; padding:1.25rem; margin-bottom:1rem;">
+                            <h6 style="color:#166534; font-weight:700; margin-bottom:0.5rem;"><i class="fas fa-comments me-1"></i> Follow-up Questions</h6>
+                            <ul style="margin:0; padding-left:1.25rem; color:#166534; line-height:1.8;">
+                                <?php foreach ($follow_up_items as $fq): ?>
+                                    <li><?php echo htmlspecialchars($fq, ENT_QUOTES, 'UTF-8'); ?></li>
+                                <?php endforeach; ?>
+                            </ul>
                         </div>
                     <?php endif; ?>
 
@@ -440,36 +462,52 @@ foreach (['listening', 'reading', 'writing', 'speaking'] as $sec) {
                     <?php endif; ?>
 
                 <?php else: ?>
-                    <!-- Listening/Reading: MCQ review -->
-                    <p style="font-size:1.15rem; font-weight:500; color:#1e293b; line-height:1.6; margin-bottom:1.5rem;">
-                        <?php echo html_entity_decode($current['question_text'] ?? ''); ?>
-                    </p>
+                    <!-- Listening/Reading: MCQ / TFNG / YNNG / completion / short answer review -->
+                    <div style="font-size:1.15rem; font-weight:500; color:#1e293b; line-height:1.6; margin-bottom:1.5rem;">
+                        <?php echo nl2br(htmlspecialchars(html_entity_decode($current['question_text'] ?? '', ENT_QUOTES, 'UTF-8'), ENT_QUOTES, 'UTF-8')); ?>
+                    </div>
 
                     <?php
-                    $options = ['A' => 'option_a', 'B' => 'option_b', 'C' => 'option_c', 'D' => 'option_d'];
-                    foreach ($options as $letter => $key):
-                        $opt_val = $current[$key] ?? null;
-                        if (!$opt_val) continue;
-                        $opt_class = '';
-                        $tag = '';
-                        if ($letter === $correct_answer_upper) {
-                            $opt_class = 'is-correct';
-                            $tag = '<span class="option-tag tag-correct"><i class="fas fa-check me-1"></i>Correct</span>';
-                        }
-                        if ($letter === $user_answer_upper && !$is_correct) {
-                            $opt_class = 'is-wrong';
-                            $tag = '<span class="option-tag tag-your"><i class="fas fa-times me-1"></i>Your Answer</span>';
-                        }
-                        if ($letter === $user_answer_upper && $is_correct) {
-                            $tag = '<span class="option-tag tag-correct"><i class="fas fa-check me-1"></i>Your Answer</span>';
-                        }
+                    $correct_norm = normalizeIeltsAnswer($correct_answer);
+                    $user_norm = normalizeIeltsAnswer($user_answer);
+                    $options = getIeltsQuestionOptions($current);
+                    $matched_option = false;
                     ?>
-                        <div class="option-item <?php echo $opt_class; ?>">
-                            <div class="option-marker"><?php echo $letter; ?></div>
-                            <div style="flex:1"><?php echo htmlspecialchars($opt_val); ?></div>
-                            <?php echo $tag; ?>
+                    <?php if (!empty($options)): ?>
+                        <?php foreach ($options as $opt):
+                            $opt_val = $opt['value'];
+                            $opt_norm = normalizeIeltsAnswer($opt_val);
+                            $is_opt_correct = ($opt_norm !== '' && $opt_norm === $correct_norm);
+                            $is_opt_user = ($user_norm !== '' && $opt_norm === $user_norm);
+                            if ($is_opt_user) $matched_option = true;
+                            $opt_class = '';
+                            $tag = '';
+                            if ($is_opt_correct) {
+                                $opt_class = 'is-correct';
+                                $tag = '<span class="option-tag tag-correct"><i class="fas fa-check me-1"></i>Correct</span>';
+                            }
+                            if ($is_opt_user && !$is_correct) {
+                                $opt_class = 'is-wrong';
+                                $tag = '<span class="option-tag tag-your"><i class="fas fa-times me-1"></i>Your Answer</span>';
+                            }
+                            if ($is_opt_user && $is_correct) {
+                                $tag = '<span class="option-tag tag-correct"><i class="fas fa-check me-1"></i>Your Answer</span>';
+                            }
+                        ?>
+                            <div class="option-item <?php echo $opt_class; ?>">
+                                <div class="option-marker"><?php echo htmlspecialchars($opt['marker'], ENT_QUOTES, 'UTF-8'); ?></div>
+                                <div style="flex:1"><?php echo htmlspecialchars($opt['label'], ENT_QUOTES, 'UTF-8'); ?></div>
+                                <?php echo $tag; ?>
+                            </div>
+                        <?php endforeach; ?>
+                    <?php endif; ?>
+
+                    <?php if (empty($options) || !$matched_option): ?>
+                        <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:1rem 1.25rem; margin-bottom:1rem;">
+                            <div style="margin-bottom:0.35rem;"><strong>Your answer:</strong> <?php echo $user_answer !== '' ? htmlspecialchars($user_answer, ENT_QUOTES, 'UTF-8') : '<em>Not answered</em>'; ?></div>
+                            <div><strong>Correct answer:</strong> <?php echo htmlspecialchars($correct_answer, ENT_QUOTES, 'UTF-8'); ?></div>
                         </div>
-                    <?php endforeach; ?>
+                    <?php endif; ?>
                 <?php endif; ?>
 
                 <!-- Explanation -->

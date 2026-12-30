@@ -65,6 +65,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $keys = ['tripay_api_key', 'tripay_private_key', 'tripay_merchant_code'];
             foreach ($keys as $k) {
                 $val = trim($_POST[$k] ?? '');
+                // For secret fields, keep the stored value when the field is left blank
+                if (in_array($k, ['tripay_api_key', 'tripay_private_key'], true) && $val === '') {
+                    continue;
+                }
                 savePaymentSetting($k, $val);
             }
             $sandbox = isset($_POST['tripay_sandbox_mode']) ? '1' : '0';
@@ -203,15 +207,15 @@ try {
                                 <div class="mb-3">
                                     <label class="form-label fw-semibold small">API Key</label>
                                     <input type="text" class="form-control api-key-input" name="tripay_api_key" 
-                                        value="<?php echo htmlspecialchars($tripay_api_key); ?>" 
-                                        placeholder="DEV-xxxxxxxxxxxxx">
+                                        value="" 
+                                        placeholder="<?php echo !empty($tripay_api_key) ? '•••••• (tersimpan) — leave blank to keep' : 'DEV-xxxxxxxxxxxxx'; ?>">
                                 </div>
 
                                 <div class="mb-3">
                                     <label class="form-label fw-semibold small">Private Key</label>
                                     <input type="password" class="form-control api-key-input" name="tripay_private_key" 
-                                        value="<?php echo htmlspecialchars($tripay_private_key); ?>" 
-                                        placeholder="xxxxx-xxxxx-xxxxx">
+                                        value="" 
+                                        placeholder="<?php echo !empty($tripay_private_key) ? '•••••• (tersimpan) — leave blank to keep' : 'xxxxx-xxxxx-xxxxx'; ?>">
                                     <small class="text-muted">Used for signature generation and callback verification</small>
                                 </div>
 

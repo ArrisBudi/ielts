@@ -1,4 +1,5 @@
 <?php
+if (php_sapi_name() !== 'cli') { http_response_code(403); exit('Forbidden'); }
 // Simple database setup - Create minimal tables
 error_reporting(E_ALL);
 ini_set('display_errors', 1);

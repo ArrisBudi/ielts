@@ -117,9 +117,17 @@ include '../includes/user_header.php';
         <?php if ($results->num_rows > 0): ?>
             <div class="result-header-row"><div>Test</div><div>Band</div><div>Section Scores</div><div>Date</div><div></div></div>
             <?php while ($row = $results->fetch_assoc()):
-                $band = $row['overall_band'] ?? roundToHalfBand((($row['listening_band'] ?? calculateListeningBand($row['listening_score'] ?? 0)) + ($row['reading_band'] ?? calculateReadingBand($row['reading_score'] ?? 0))) / 2);
-                $lb = $row['listening_band'] ?? calculateListeningBand($row['listening_score'] ?? 0);
-                $rb = $row['reading_band'] ?? calculateReadingBand($row['reading_score'] ?? 0);
+                $lb = $row['listening_band'] ?? null;
+                if ($lb === null) {
+                    $ls = (float)($row['listening_score'] ?? 0);
+                    $lb = ($ls >= 0 && $ls <= 9) ? $ls : calculateListeningBand($ls);
+                }
+                $rb = $row['reading_band'] ?? null;
+                if ($rb === null) {
+                    $rs = (float)($row['reading_score'] ?? 0);
+                    $rb = ($rs >= 0 && $rs <= 9) ? $rs : calculateReadingBand($rs);
+                }
+                $band = $row['overall_band'] ?? roundToHalfBand(($lb + $rb) / 2);
                 $wb = $row['writing_band'] ?? 0;
                 $sb = $row['speaking_band'] ?? 0;
                 $bandColor = getBandColor($band);

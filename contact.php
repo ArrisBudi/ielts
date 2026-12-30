@@ -1,5 +1,6 @@
 <?php
 session_start();
+require_once 'includes/config.php';
 require_once 'includes/settings.php';
 
 $website_title = getWebsiteTitle();
@@ -18,9 +19,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $message = trim($_POST['message'] ?? '');
 
     if (!empty($name) && !empty($email) && !empty($subject) && !empty($message)) {
-        // In a production environment, you would send an email or save to database here
-        // For now, we'll just mark the form as submitted
-        $form_submitted = true;
+        try {
+            $stmt = $conn->prepare("INSERT INTO contact_messages (name, email, subject, message) VALUES (?, ?, ?, ?)");
+            if ($stmt) {
+                $stmt->bind_param("ssss", $name, $email, $subject, $message);
+                if ($stmt->execute()) {
+                    $form_submitted = true;
+                } else {
+                    $form_error = 'Gagal mengirim pesan. Silakan coba lagi.';
+                }
+            } else {
+                $form_error = 'Gagal mengirim pesan. Silakan coba lagi.';
+            }
+        } catch (Exception $e) {
+            $form_error = 'Gagal mengirim pesan. Silakan coba lagi.';
+        }
     } else {
         $form_error = 'Harap lengkapi semua field yang diperlukan.';
     }

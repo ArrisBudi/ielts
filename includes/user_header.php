@@ -51,9 +51,16 @@ $hide_sidebar = $hide_sidebar ?? false;
                 <span>IELTS<span class="brand-accent"> Practice</span></span>
             </a>
 
-            <button class="ielts-menu-toggle" aria-label="Toggle menu" onclick="document.getElementById('navLinks').classList.toggle('mobile-open')">
-                <i class="fas fa-bars"></i>
-            </button>
+            <div class="ielts-nav-actions">
+                <?php if (!$hide_sidebar): ?>
+                <button type="button" class="iot-sidebar-toggle" id="sidebarToggle" aria-label="Toggle sidebar menu" aria-controls="iotSidebar" aria-expanded="false" onclick="toggleSidebar()">
+                    <i class="fas fa-bars"></i>
+                </button>
+                <?php endif; ?>
+                <button class="ielts-menu-toggle" aria-label="Toggle menu" onclick="document.getElementById('navLinks').classList.toggle('mobile-open')">
+                    <i class="fas fa-bars"></i>
+                </button>
+            </div>
 
             <ul class="ielts-nav-links" id="navLinks">
                 <li><a href="../index.php"><i class="fas fa-book-open me-1"></i>IELTS Exam Library</a></li>
@@ -74,11 +81,32 @@ $hide_sidebar = $hide_sidebar ?? false;
         </div>
     </nav>
 
+    <script>
+        function toggleSidebar(force) {
+            var sidebar = document.getElementById('iotSidebar');
+            var overlay = document.getElementById('sidebarOverlay');
+            var toggle = document.getElementById('sidebarToggle');
+            if (!sidebar) return;
+            var open = (typeof force === 'boolean') ? force : !sidebar.classList.contains('open');
+            sidebar.classList.toggle('open', open);
+            if (overlay) overlay.classList.toggle('open', open);
+            if (toggle) toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+            document.body.classList.toggle('sidebar-open', open);
+        }
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                var sb = document.getElementById('iotSidebar');
+                if (sb && sb.classList.contains('open')) toggleSidebar(false);
+            }
+        });
+    </script>
+
     <?php if (!$hide_sidebar): ?>
     <!-- Page Layout: Sidebar + Main -->
     <div class="iot-page-layout">
+        <button type="button" class="iot-sidebar-overlay" id="sidebarOverlay" aria-label="Tutup menu" tabindex="-1" onclick="toggleSidebar(false)"></button>
         <!-- Sidebar -->
-        <aside class="iot-sidebar">
+        <aside class="iot-sidebar" id="iotSidebar">
             <ul class="iot-sidebar-nav">
                 <li><a href="index.php" class="<?php echo $active_page === 'dashboard' ? 'active' : ''; ?>"><i class="fas fa-th-large"></i> My Dashboard</a></li>
                 <li><a href="packages.php" class="<?php echo $active_page === 'packages' ? 'active' : ''; ?>"><i class="fas fa-box-open"></i> My IELTS Prep Services</a></li>
@@ -86,7 +114,6 @@ $hide_sidebar = $hide_sidebar ?? false;
                 <li><a href="history.php" class="<?php echo $active_page === 'history' ? 'active' : ''; ?>"><i class="fas fa-history"></i> Practice Test History</a></li>
                 <li><a href="transactions.php" class="<?php echo $active_page === 'wallet' ? 'active' : ''; ?>"><i class="fas fa-wallet"></i> My Wallet</a></li>
                 <li><a href="profile.php" class="<?php echo $active_page === 'profile' ? 'active' : ''; ?>"><i class="fas fa-user"></i> My Profile</a></li>
-                <li><a href="#" class="<?php echo $active_page === 'referral' ? 'active' : ''; ?>"><i class="fas fa-gift"></i> Referral</a></li>
             </ul>
         </aside>
 

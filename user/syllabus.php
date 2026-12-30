@@ -9,14 +9,25 @@ if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'student') {
     exit();
 }
 
-$syllabus_id = $_GET['id'] ?? 0;
+$syllabus_id = (int)($_GET['id'] ?? 0);
 if (!$syllabus_id) {
     header("Location: index.php");
     exit();
 }
 
+// Detect user_syllabus columns (supports both setup-db and legacy schema)
+$syllabus_cols = [];
+$cols_res = $conn->query("SHOW COLUMNS FROM user_syllabus");
+if ($cols_res) {
+    while ($c = $cols_res->fetch_assoc()) {
+        $syllabus_cols[$c['Field']] = true;
+    }
+}
+$user_col = isset($syllabus_cols['user_id']) ? 'user_id' : (isset($syllabus_cols['id_user']) ? 'id_user' : 'user_id');
+$content_col = isset($syllabus_cols['syllabus_content']) ? 'syllabus_content' : (isset($syllabus_cols['syllabus_data']) ? 'syllabus_data' : 'syllabus_content');
+
 // Fetch syllabus
-$stmt = $conn->prepare("SELECT * FROM user_syllabus WHERE id = ? AND user_id = ?");
+$stmt = $conn->prepare("SELECT * FROM user_syllabus WHERE id = ? AND {$user_col} = ?");
 $stmt->bind_param("ii", $syllabus_id, $_SESSION['user_id']);
 $stmt->execute();
 $result = $stmt->get_result();
@@ -26,7 +37,11 @@ if (!$syllabus_row) {
     die("Syllabus not found.");
 }
 
-$syllabus = json_decode($syllabus_row['syllabus_content'], true);
+$raw_syllabus = $syllabus_row[$content_col] ?? ($syllabus_row['syllabus_content'] ?? $syllabus_row['syllabus_data'] ?? '');
+$syllabus = json_decode($raw_syllabus, true);
+if (!is_array($syllabus)) {
+    $syllabus = [];
+}
 $website_title = getWebsiteTitle();
 $website_logo = getWebsiteLogo();
 ?>

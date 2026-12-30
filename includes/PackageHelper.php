@@ -218,7 +218,7 @@ function isPackageAccessible($user_id, $package_id) {
     
     $pkg = getPackageById($package_id);
     if (!$pkg) {
-        return ['allowed' => true, 'reason' => '']; // Fallback packages always allowed
+        return ['allowed' => false, 'reason' => 'not_found'];
     }
     
     $price = (int)($pkg['price'] ?? 0);

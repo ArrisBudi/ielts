@@ -1,5 +1,6 @@
 <?php
-session_start();
+require_once 'includes/security.php';
+start_secure_session();
 require_once 'includes/config.php';
 require_once 'includes/settings.php';
 
@@ -22,7 +23,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $target_band = $_POST['target_band'] ?? '';
 
     // Validation
-    if (empty($full_name) || empty($username) || empty($email) || empty($password)) {
+    if (!csrf_verify()) {
+        $error = 'Invalid session token. Please refresh the page and try again.';
+    } elseif (empty($full_name) || empty($username) || empty($email) || empty($password)) {
         $error = 'All fields are required.';
     } elseif (strlen($username) < 3) {
         $error = 'Username must be at least 3 characters.';
@@ -293,6 +296,7 @@ $website_title = getWebsiteTitle();
                 <?php endif; ?>
 
                 <form method="POST" action="register.php" id="registerForm">
+                    <?php echo csrf_field(); ?>
                     <div class="mb-3">
                         <label class="form-label-custom">Full Name</label>
                         <div class="input-icon-wrap">

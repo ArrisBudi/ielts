@@ -22,7 +22,10 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             $username = trim($_POST['username']);
             $password = $_POST['password'];
             $full_name = trim($_POST['full_name']);
-            $role = $_POST['role'];
+            $role = $_POST['role'] ?? '';
+            if (!in_array($role, ['student', 'admin'], true)) {
+                $role = 'student';
+            }
 
             // Check if username already exists
             $check_stmt = $conn->prepare("SELECT id_user FROM users WHERE username = ?");
@@ -46,7 +49,10 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             $id = $_POST['id'];
             $username = trim($_POST['username']);
             $full_name = trim($_POST['full_name']);
-            $role = $_POST['role'];
+            $role = $_POST['role'] ?? '';
+            if (!in_array($role, ['student', 'admin'], true)) {
+                $role = 'student';
+            }
 
             // Check if username already exists (excluding current user)
             $check_stmt = $conn->prepare("SELECT id_user FROM users WHERE username = ? AND id_user != ?");

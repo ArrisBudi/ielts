@@ -101,9 +101,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $amount = (int)$package['price'];
     $appliedVoucher = null;
 
-    // Apply voucher first so a free voucher can bypass the payment gateway
+    // Validate voucher first (does not consume it) so a free voucher can bypass the payment gateway
     if (!empty($voucherCode)) {
-        $vResult = VoucherHelper::applyVoucher($conn, $voucherCode, $_SESSION['user_id'], $packageId);
+        $vResult = VoucherHelper::validateVoucher($conn, $voucherCode, $packageId);
         if ($vResult['valid']) {
             $amount = (int)$vResult['discount_price'];
             $appliedVoucher = $vResult['voucher'];
@@ -139,12 +139,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'paid_at' => date('Y-m-d H:i:s'),
         ];
 
-        if (TripayHelper::savePayment($conn, $paymentData)) {
-            header("Location: payment_status.php?ref=" . urlencode($merchantRef));
-            exit();
+        try {
+            $conn->begin_transaction();
+            $applyResult = VoucherHelper::applyVoucher($conn, $voucherCode, $_SESSION['user_id'], $packageId);
+            if (!$applyResult['valid']) {
+                $conn->rollback();
+                $error = $applyResult['message'];
+            } elseif (TripayHelper::savePayment($conn, $paymentData)) {
+                $conn->commit();
+                header("Location: payment_status.php?ref=" . urlencode($merchantRef));
+                exit();
+            } else {
+                $conn->rollback();
+                VoucherHelper::rollbackVoucher($conn, $voucherCode);
+                $error = 'Failed to save payment. Please try again.';
+            }
+        } catch (Throwable $e) {
+            $conn->rollback();
+            VoucherHelper::rollbackVoucher($conn, $voucherCode);
+            $error = 'Failed to save payment. Please try again.';
         }
-        VoucherHelper::rollbackVoucher($conn, $voucherCode);
-        $error = 'Failed to save payment. Please try again.';
     } elseif (empty($error) && $amount > 0) {
         if (!$gatewayReady) {
             if ($appliedVoucher) VoucherHelper::rollbackVoucher($conn, $voucherCode);
@@ -216,14 +230,37 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     'voucher_code' => $voucherCode ?: null,
                 ];
 
-                if (TripayHelper::savePayment($conn, $paymentData)) {
-                    header("Location: payment_status.php?ref=" . urlencode($merchantRef));
-                    exit();
+                try {
+                    $conn->begin_transaction();
+                    $voucherFailed = false;
+                    if (!empty($voucherCode)) {
+                        $applyResult = VoucherHelper::applyVoucher($conn, $voucherCode, $_SESSION['user_id'], $packageId);
+                        if (!$applyResult['valid']) {
+                            $voucherFailed = true;
+                            $conn->rollback();
+                            VoucherHelper::rollbackVoucher($conn, $voucherCode);
+                            $error = $applyResult['message'];
+                        }
+                    }
+                    if (!$voucherFailed) {
+                        if (TripayHelper::savePayment($conn, $paymentData)) {
+                            $conn->commit();
+                            header("Location: payment_status.php?ref=" . urlencode($merchantRef));
+                            exit();
+                        }
+                        $conn->rollback();
+                        if ($appliedVoucher) {
+                            VoucherHelper::rollbackVoucher($conn, $voucherCode);
+                        }
+                        $error = 'Failed to save payment. Please try again.';
+                    }
+                } catch (Throwable $e) {
+                    $conn->rollback();
+                    if ($appliedVoucher) {
+                        VoucherHelper::rollbackVoucher($conn, $voucherCode);
+                    }
+                    $error = 'Failed to save payment. Please try again.';
                 }
-                if ($appliedVoucher) {
-                    VoucherHelper::rollbackVoucher($conn, $voucherCode);
-                }
-                $error = 'Failed to save payment. Please try again.';
             } else {
                 // Payment creation failed — restore the voucher so it is not burned
                 if ($appliedVoucher) {
@@ -249,9 +286,11 @@ $hide_sidebar = true;
 $page_css = '
     .checkout-wrapper { max-width: 900px; margin: 0 auto; padding: 2rem 1rem; }
     .checkout-card { background: var(--bg-card); border-radius: var(--radius-xl); border: 1px solid var(--border-color); padding: 2rem; box-shadow: var(--shadow-sm); margin-bottom: 1.5rem; }
-    .channel-option { border: 2px solid var(--border-color); border-radius: var(--radius-md); padding: 1rem; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; gap: 1rem; }
+    .channel-option { border: 2px solid var(--border-color); border-radius: var(--radius-md); padding: 1rem; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; gap: 1rem; position: relative; }
     .channel-option:hover { border-color: var(--iot-teal); background: var(--iot-teal-light); }
     .channel-option.selected { border-color: var(--iot-teal); background: var(--iot-teal-light); box-shadow: 0 0 0 3px rgba(var(--iot-teal-rgb), 0.1); }
+    .channel-option:focus-within { border-color: var(--iot-teal); box-shadow: 0 0 0 3px rgba(var(--iot-teal-rgb), 0.25); }
+    .channel-radio { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; pointer-events: none; }
     .channel-option img { height: 28px; object-fit: contain; max-width: 80px; }
     .channel-fee { font-size: 0.78rem; color: var(--gray-500); }
     .group-title { font-size: 0.75rem; font-weight: 700; color: var(--gray-500); text-transform: uppercase; letter-spacing: 0.08em; margin: 1.5rem 0 0.75rem; }
@@ -267,7 +306,7 @@ include '../includes/user_header.php';
         <h4 class="fw-bold mb-4"><i class="fas fa-shopping-cart me-2 text-primary"></i>Checkout</h4>
 
         <?php if (!empty($error)): ?>
-            <div class="alert alert-danger rounded-3"><i class="fas fa-exclamation-circle me-2"></i><?php echo $error; ?></div>
+            <div class="alert alert-danger rounded-3"><i class="fas fa-exclamation-circle me-2"></i><?php echo htmlspecialchars($error); ?></div>
         <?php endif; ?>
 
         <form method="POST" id="checkoutForm">
@@ -292,8 +331,8 @@ include '../includes/user_header.php';
                                         $fee = implode(' + ', $parts);
                                     }
                                     ?>
-                                    <label class="channel-option" onclick="selectChannel(this, '<?php echo htmlspecialchars($ch['code']); ?>')">
-                                        <input type="radio" name="method" value="<?php echo htmlspecialchars($ch['code']); ?>" class="d-none">
+                                    <label class="channel-option">
+                                        <input type="radio" name="method" value="<?php echo htmlspecialchars($ch['code']); ?>" class="channel-radio" onchange="selectChannel(this)">
                                         <?php if (!empty($ch['icon_url'])): ?>
                                             <img src="<?php echo htmlspecialchars($ch['icon_url']); ?>" alt="<?php echo htmlspecialchars($ch['name']); ?>">
                                         <?php endif; ?>
@@ -387,14 +426,20 @@ include '../includes/user_header.php';
 
 
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script>
         window.addEventListener('scroll', function() {});
 
-        function selectChannel(el, code) {
+        function escHtml(str) {
+            return String(str == null ? '' : str).replace(/[&<>"']/g, function(c) {
+                return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c];
+            });
+        }
+
+        function selectChannel(input) {
             document.querySelectorAll('.channel-option').forEach(o => o.classList.remove('selected'));
-            el.classList.add('selected');
-            el.querySelector('input[type=radio]').checked = true;
+            const label = input.closest('.channel-option');
+            if (label) label.classList.add('selected');
+            input.checked = true;
             document.getElementById('payBtn').disabled = false;
         }
 
@@ -447,19 +492,20 @@ include '../includes/user_header.php';
                     btn.innerHTML = '<i class="fas fa-check-circle me-1"></i>Cek';
 
                     if (data.valid) {
+                        const discountPrice = Number(data.discount_price) || 0;
                         feedback.style.background = '#f0fdf4';
                         feedback.style.color = '#166534';
-                        feedback.innerHTML = '<i class="fas fa-check-circle me-1"></i>' + data.message;
-                        const discount = originalPrice - data.discount_price;
+                        feedback.innerHTML = '<i class="fas fa-check-circle me-1"></i>' + escHtml(data.message);
+                        const discount = originalPrice - discountPrice;
                         discountRow.style.display = 'flex';
                         discountAmount.textContent = '-Rp ' + discount.toLocaleString('id-ID');
-                        totalPrice.textContent = 'Rp ' + data.discount_price.toLocaleString('id-ID');
+                        totalPrice.textContent = 'Rp ' + discountPrice.toLocaleString('id-ID');
                         // Show savings badge
                         savingsBadge.style.display = 'block';
                         savingsAmount.textContent = 'Rp ' + discount.toLocaleString('id-ID');
 
                         // Free voucher: no payment channel needed, enable the claim button
-                        voucherMakesFree = (data.discount_price <= 0);
+                        voucherMakesFree = (discountPrice <= 0);
                         if (voucherMakesFree) {
                             feedback.innerHTML = '<i class="fas fa-gift me-1"></i>Voucher GRATIS! Klik tombol di bawah untuk mengaktifkan akses.';
                             document.getElementById('payBtn').disabled = false;
@@ -468,7 +514,7 @@ include '../includes/user_header.php';
                     } else {
                         feedback.style.background = '#fef2f2';
                         feedback.style.color = '#dc2626';
-                        feedback.innerHTML = '<i class="fas fa-times-circle me-1"></i>' + data.message;
+                        feedback.innerHTML = '<i class="fas fa-times-circle me-1"></i>' + escHtml(data.message);
                         discountRow.style.display = 'none';
                         totalPrice.textContent = 'Rp ' + originalPrice.toLocaleString('id-ID');
                         savingsBadge.style.display = 'none';

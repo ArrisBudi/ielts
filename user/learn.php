@@ -78,32 +78,44 @@ if ($total_questions === 0) {
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['answer'])) {
     header('Content-Type: application/json');
     
-    $answer = strtoupper(trim($_POST['answer']));
-    $qid = (int)$_POST['question_id'];
+    $answer = isset($_POST['answer']) && is_string($_POST['answer']) ? trim($_POST['answer']) : '';
+    $qid = (int)($_POST['question_id'] ?? 0);
     $sec = $_POST['section'] ?? $section;
-    
-    // Get correct answer
-    // For IELTS, questions are stored together in test_package_questions
-    // This is a simplified version, it assumes we have the right table/view
-    // If not, we fall back to finding where the question lives.
-    $stmt = $conn->prepare("SELECT correct_answer, explanation FROM test_package_questions WHERE id = ?");
-    $stmt->bind_param("i", $qid);
-    $stmt->execute();
-    $q_data = $stmt->get_result()->fetch_assoc();
-    
-    $correct = strtoupper(trim($q_data['correct_answer'] ?? ''));
-    $is_correct = ($answer === $correct);
-    
-    // Save answer
-    saveUserAnswer($_SESSION['user_id'], $learn_session, $qid, $answer, $sec, 'learn');
-    
+    if (!in_array($sec, ['listening', 'reading'], true)) {
+        $sec = $section;
+    }
+
+    // Fetch correct answer/explanation from the section-specific question table
+    $table_map = [
+        'listening' => 'ielts_listening_questions',
+        'reading' => 'ielts_reading_questions'
+    ];
+    $table = $table_map[$sec] ?? null;
+    $q_data = null;
+    if ($table && $qid > 0) {
+        $stmt = $conn->prepare("SELECT correct_answer, explanation FROM $table WHERE id = ?");
+        if ($stmt) {
+            $stmt->bind_param("i", $qid);
+            $stmt->execute();
+            $q_data = $stmt->get_result()->fetch_assoc();
+            $stmt->close();
+        }
+    }
+
+    $correct = trim((string)($q_data['correct_answer'] ?? ''));
+    $is_correct = areIeltsAnswersEquivalent($answer, $correct);
+
+    // Save answer (use a valid test_type enum value)
+    saveUserAnswer($_SESSION['user_id'], $learn_session, $qid, $answer, $sec, 'exam');
+
     // Update spaced repetition
     updateWeakQuestion($_SESSION['user_id'], $qid, $sec, $is_correct);
-    
+
     echo json_encode([
         'success' => true,
         'is_correct' => $is_correct,
-        'correct_answer' => $correct,
+        'correct_answer' => normalizeIeltsAnswer($correct),
+        'raw_correct_answer' => $correct,
         'explanation' => $q_data['explanation'] ?? null,
         'user_answer' => $answer
     ]);
@@ -119,10 +131,9 @@ if ($show_summary || $question_num > $total_questions) {
     $wrong_count = 0;
     $unanswered_count = 0;
     foreach ($all_data as $d) {
-        $ua = strtoupper(trim($d['user_answer'] ?? ''));
-        $ca = strtoupper(trim($d['correct_answer'] ?? ''));
-        if (empty($ua)) $unanswered_count++;
-        elseif ($ua === $ca) $correct_count++;
+        $ua = trim((string)($d['user_answer'] ?? ''));
+        if ($ua === '') $unanswered_count++;
+        elseif (areIeltsAnswersEquivalent($ua, $d['correct_answer'] ?? '')) $correct_count++;
         else $wrong_count++;
     }
     $summary_data = [
@@ -161,7 +172,7 @@ $skill_label = '';
 if ($skill) {
     $skill_label = getSkillLabel($section, $skill);
 }
-?>
+
 $full_name = $_SESSION['full_name'] ?? 'Student';
 $page_title = 'Learn Mode';
 $active_page = 'practice';
@@ -318,20 +329,27 @@ include '../includes/user_header.php';
                 <div style="font-size:0.8rem; color:var(--iot-teal); font-weight:700; text-transform:uppercase; letter-spacing:1px; margin-bottom:0.75rem;">
                     Question <?php echo $question_num; ?>
                 </div>
-                <p class="question-text"><?php echo html_entity_decode($question['question_text']); ?></p>
+                <p class="question-text"><?php echo nl2br(htmlspecialchars(html_entity_decode($question['question_text'] ?? '', ENT_QUOTES, 'UTF-8'), ENT_QUOTES, 'UTF-8')); ?></p>
 
+                <?php $question_options = getIeltsQuestionOptions($question); ?>
+                <?php if (!empty($question_options)): ?>
                 <div id="optionsList">
-                    <?php
-                    $opts = ['A' => 'option_a', 'B' => 'option_b', 'C' => 'option_c', 'D' => 'option_d'];
-                    foreach ($opts as $letter => $key):
-                        if (empty($question[$key])) continue;
+                    <?php foreach ($question_options as $opt):
+                        $opt_value = $opt['value'];
+                        $value_json = htmlspecialchars(json_encode($opt_value), ENT_QUOTES, 'UTF-8');
                     ?>
-                        <div class="option-item" data-letter="<?php echo $letter; ?>" onclick="selectOption(this, '<?php echo $letter; ?>')">
-                            <div class="option-marker"><?php echo $letter; ?></div>
-                            <div style="flex:1"><?php echo htmlspecialchars($question[$key] ?? ''); ?></div>
+                        <div class="option-item" data-letter="<?php echo htmlspecialchars($opt_value, ENT_QUOTES, 'UTF-8'); ?>" onclick="selectOption(this, <?php echo $value_json; ?>)">
+                            <div class="option-marker"><?php echo htmlspecialchars($opt['marker'], ENT_QUOTES, 'UTF-8'); ?></div>
+                            <div style="flex:1"><?php echo htmlspecialchars($opt['label'], ENT_QUOTES, 'UTF-8'); ?></div>
                         </div>
                     <?php endforeach; ?>
                 </div>
+                <?php else: ?>
+                <div style="display:flex; gap:0.5rem; margin-top:1rem;">
+                    <input type="text" id="textAnswerInput" autocomplete="off" placeholder="Type your answer..." onkeydown="if(event.key==='Enter'){event.preventDefault();submitTextAnswer();}" style="flex:1; padding:0.75rem 1rem; border:1px solid var(--border-color); border-radius:8px; font-size:1rem;">
+                    <button type="button" class="quick-btn primary" onclick="submitTextAnswer()">Submit</button>
+                </div>
+                <?php endif; ?>
 
                 <!-- Feedback -->
                 <div id="feedbackCorrect" class="feedback-box feedback-correct">
@@ -367,26 +385,44 @@ include '../includes/user_header.php';
 $page_js = '
     let answered = false;
 
-    function selectOption(el, letter) {
+    function selectOption(el, value) {
         if (answered) return;
         answered = true;
 
         el.classList.add("selected");
         document.querySelectorAll(".option-item").forEach(o => o.classList.add("disabled"));
+        submitAnswer(value);
+    }
 
+    function submitTextAnswer() {
+        if (answered) return;
+        const input = document.getElementById("textAnswerInput");
+        const value = input ? input.value.trim() : "";
+        if (!value) return;
+        answered = true;
+        if (input) input.disabled = true;
+        submitAnswer(value);
+    }
+
+    function submitAnswer(value) {
         fetch("learn.php?section=' . $section . '", {
             method: "POST",
             headers: { "Content-Type": "application/x-www-form-urlencoded" },
-            body: `answer=${letter}&question_id=' . ($question['id'] ?? 0) . '&section=' . $section . '`
+            body: `answer=${encodeURIComponent(value)}&question_id=' . ($question['id'] ?? 0) . '&section=' . $section . '`
         })
         .then(r => r.json())
         .then(data => {
-            if (!data.success) return;
+            if (!data.success) {
+                answered = false;
+                return;
+            }
 
+            const canonical = String(data.correct_answer || "").toUpperCase();
+            const chosen = String(value || "").toUpperCase();
             document.querySelectorAll(".option-item").forEach(o => {
-                const l = o.dataset.letter;
-                if (l === data.correct_answer) o.classList.add("correct");
-                if (l === letter && !data.is_correct) o.classList.add("wrong");
+                const l = String(o.dataset.letter || "").toUpperCase();
+                if (l === canonical) o.classList.add("correct");
+                if (l === chosen && !data.is_correct) o.classList.add("wrong");
             });
 
             if (data.is_correct) {
@@ -402,6 +438,9 @@ $page_js = '
             }
 
             document.getElementById("nextBtn").classList.add("show");
+        })
+        .catch(() => {
+            answered = false;
         });
     }
 

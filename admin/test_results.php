@@ -12,6 +12,41 @@ if (!isset($_SESSION['user_id']) || !isset($_SESSION['role']) || $_SESSION['role
     exit();
 }
 
+// Detect optional IELTS columns so legacy deployments do not crash
+function trHasColumn($conn, $table, $column)
+{
+    static $cache = [];
+    $key = $table . '.' . $column;
+    if (array_key_exists($key, $cache)) {
+        return $cache[$key];
+    }
+    $escTable = $conn->real_escape_string($table);
+    $escColumn = $conn->real_escape_string($column);
+    $res = $conn->query("SHOW COLUMNS FROM `{$escTable}` LIKE '{$escColumn}'");
+    $cache[$key] = ($res && $res->num_rows > 0);
+    return $cache[$key];
+}
+
+function trSectionBandExpr($conn, $alias, $bandCol, $scoreCol)
+{
+    $scoreExpr = "COALESCE({$alias}.{$scoreCol}, 0)";
+    $fallback = "CASE WHEN {$scoreExpr} <= 9 THEN {$scoreExpr} ELSE ROUND({$scoreExpr} / 10, 1) END";
+    if (trHasColumn($conn, 'test_results', $bandCol)) {
+        return "COALESCE({$alias}.{$bandCol}, {$fallback})";
+    }
+    return $fallback;
+}
+
+$overallExpr = trHasColumn($conn, 'test_results', 'overall_band')
+    ? "COALESCE(tr.overall_band, CASE WHEN COALESCE(tr.total_score, 0) > 90 THEN ROUND(COALESCE(tr.total_score, 0) / 100, 1) WHEN COALESCE(tr.total_score, 0) > 9 THEN ROUND(COALESCE(tr.total_score, 0) / 10, 1) ELSE COALESCE(tr.total_score, 0) END)"
+    : "CASE WHEN COALESCE(tr.total_score, 0) > 90 THEN ROUND(COALESCE(tr.total_score, 0) / 100, 1) WHEN COALESCE(tr.total_score, 0) > 9 THEN ROUND(COALESCE(tr.total_score, 0) / 10, 1) ELSE COALESCE(tr.total_score, 0) END";
+$listeningBandExpr = trSectionBandExpr($conn, 'tr', 'listening_band', 'listening_score');
+$readingBandExpr = trSectionBandExpr($conn, 'tr', 'reading_band', 'reading_score');
+$writingBandExpr = trHasColumn($conn, 'test_results', 'writing_band') ? "COALESCE(tr.writing_band, 0)" : "0";
+$speakingBandExpr = trHasColumn($conn, 'test_results', 'speaking_band') ? "COALESCE(tr.speaking_band, 0)" : "0";
+$listeningCorrectExpr = trHasColumn($conn, 'test_results', 'listening_correct') ? "COALESCE(tr.listening_correct, 0)" : "0";
+$readingCorrectExpr = trHasColumn($conn, 'test_results', 'reading_correct') ? "COALESCE(tr.reading_correct, 0)" : "0";
+
 // Handle delete result
 if (isset($_GET['delete'])) {
     $id = (int) $_GET['delete'];
@@ -51,19 +86,19 @@ if (!empty($search)) {
 if (!empty($filter_score)) {
     switch ($filter_score) {
         case 'excellent':
-            $where_conditions[] = "tr.total_score >= 600";
+            $where_conditions[] = "({$overallExpr}) >= 8.0";
             break;
         case 'good':
-            $where_conditions[] = "tr.total_score >= 550 AND tr.total_score < 600";
+            $where_conditions[] = "({$overallExpr}) >= 7.0 AND ({$overallExpr}) < 8.0";
             break;
         case 'fair':
-            $where_conditions[] = "tr.total_score >= 500 AND tr.total_score < 550";
+            $where_conditions[] = "({$overallExpr}) >= 6.0 AND ({$overallExpr}) < 7.0";
             break;
         case 'limited':
-            $where_conditions[] = "tr.total_score >= 450 AND tr.total_score < 500";
+            $where_conditions[] = "({$overallExpr}) >= 5.0 AND ({$overallExpr}) < 6.0";
             break;
         case 'weak':
-            $where_conditions[] = "tr.total_score < 450";
+            $where_conditions[] = "({$overallExpr}) < 5.0";
             break;
     }
 }
@@ -91,7 +126,14 @@ $total_pages = ceil($total_results / $per_page);
 
 // Get results
 $results_query = "
-    SELECT tr.*, u.full_name, u.username 
+    SELECT tr.*, u.full_name, u.username,
+           ({$overallExpr}) AS overall_band_display,
+           ({$listeningBandExpr}) AS listening_band_display,
+           ({$readingBandExpr}) AS reading_band_display,
+           ({$writingBandExpr}) AS writing_band_display,
+           ({$speakingBandExpr}) AS speaking_band_display,
+           ({$listeningCorrectExpr}) AS listening_correct_display,
+           ({$readingCorrectExpr}) AS reading_correct_display
     FROM test_results tr 
     JOIN users u ON tr.id_user = u.id_user 
     $where_clause
@@ -112,33 +154,33 @@ if (!empty($params)) {
 $stats = $conn->query("
     SELECT 
         COUNT(*) as total_tests,
-        AVG(total_score) as avg_score,
-        MAX(total_score) as max_score,
-        MIN(total_score) as min_score,
-        COUNT(DISTINCT id_user) as unique_users
-    FROM test_results
+        AVG({$overallExpr}) as avg_score,
+        MAX({$overallExpr}) as max_score,
+        MIN({$overallExpr}) as min_score,
+        COUNT(DISTINCT tr.id_user) as unique_users
+    FROM test_results tr
 ")->fetch_assoc();
 
 // Get score distribution
 $score_distribution = $conn->query("
     SELECT 
-        SUM(CASE WHEN total_score >= 600 THEN 1 ELSE 0 END) as excellent,
-        SUM(CASE WHEN total_score >= 550 AND total_score < 600 THEN 1 ELSE 0 END) as good,
-        SUM(CASE WHEN total_score >= 500 AND total_score < 550 THEN 1 ELSE 0 END) as fair,
-        SUM(CASE WHEN total_score >= 450 AND total_score < 500 THEN 1 ELSE 0 END) as limited,
-        SUM(CASE WHEN total_score < 450 THEN 1 ELSE 0 END) as weak
-    FROM test_results
+        SUM(CASE WHEN ({$overallExpr}) >= 8.0 THEN 1 ELSE 0 END) as excellent,
+        SUM(CASE WHEN ({$overallExpr}) >= 7.0 AND ({$overallExpr}) < 8.0 THEN 1 ELSE 0 END) as good,
+        SUM(CASE WHEN ({$overallExpr}) >= 6.0 AND ({$overallExpr}) < 7.0 THEN 1 ELSE 0 END) as fair,
+        SUM(CASE WHEN ({$overallExpr}) >= 5.0 AND ({$overallExpr}) < 6.0 THEN 1 ELSE 0 END) as limited,
+        SUM(CASE WHEN ({$overallExpr}) < 5.0 THEN 1 ELSE 0 END) as weak
+    FROM test_results tr
 ")->fetch_assoc();
 
-function getScoreLevel($score)
+function getScoreLevel($band)
 {
-    if ($score >= 600)
+    if ($band >= 8.0)
         return ['Excellent', 'success'];
-    if ($score >= 550)
+    if ($band >= 7.0)
         return ['Good', 'primary'];
-    if ($score >= 500)
+    if ($band >= 6.0)
         return ['Fair', 'warning'];
-    if ($score >= 450)
+    if ($band >= 5.0)
         return ['Limited', 'info'];
     return ['Weak', 'danger'];
 }
@@ -450,8 +492,8 @@ function getScoreLevel($score)
                             <div class="stat-icon" style="background: #fef3c7; color: #d97706;">
                                 <i class="fas fa-chart-bar"></i>
                             </div>
-                            <div class="stat-value"><?php echo round($stats['avg_score']); ?></div>
-                            <div class="stat-label">Average Score</div>
+                            <div class="stat-value"><?php echo number_format((float)($stats['avg_score'] ?? 0), 1); ?></div>
+                            <div class="stat-label">Average Band</div>
                         </div>
                     </div>
                     <div class="col-6 col-lg-3">
@@ -459,8 +501,8 @@ function getScoreLevel($score)
                             <div class="stat-icon" style="background: #dcfce7; color: #16a34a;">
                                 <i class="fas fa-trophy"></i>
                             </div>
-                            <div class="stat-value"><?php echo $stats['max_score']; ?></div>
-                            <div class="stat-label">Highest Score</div>
+                            <div class="stat-value"><?php echo number_format((float)($stats['max_score'] ?? 0), 1); ?></div>
+                            <div class="stat-label">Highest Band</div>
                         </div>
                     </div>
                     <div class="col-6 col-lg-3">
@@ -485,31 +527,31 @@ function getScoreLevel($score)
                     </div>
                     <div class="dist-item">
                         <span class="dist-label" style="color: #16a34a;">Excellent</span>
-                        <span class="dist-range">600-677</span>
+                        <span class="dist-range">8.0-9.0</span>
                         <div class="dist-bar-wrap"><div class="dist-bar" style="width: <?php echo round(($score_distribution['excellent'] / $total_for_dist) * 100); ?>%; background: #22c55e;"></div></div>
                         <span class="dist-count"><?php echo $score_distribution['excellent'] ?? 0; ?></span>
                     </div>
                     <div class="dist-item">
                         <span class="dist-label" style="color: #2563eb;">Good</span>
-                        <span class="dist-range">550-599</span>
+                        <span class="dist-range">7.0-7.9</span>
                         <div class="dist-bar-wrap"><div class="dist-bar" style="width: <?php echo round(($score_distribution['good'] / $total_for_dist) * 100); ?>%; background: #3b82f6;"></div></div>
                         <span class="dist-count"><?php echo $score_distribution['good'] ?? 0; ?></span>
                     </div>
                     <div class="dist-item">
                         <span class="dist-label" style="color: #d97706;">Fair</span>
-                        <span class="dist-range">500-549</span>
+                        <span class="dist-range">6.0-6.9</span>
                         <div class="dist-bar-wrap"><div class="dist-bar" style="width: <?php echo round(($score_distribution['fair'] / $total_for_dist) * 100); ?>%; background: #f59e0b;"></div></div>
                         <span class="dist-count"><?php echo $score_distribution['fair'] ?? 0; ?></span>
                     </div>
                     <div class="dist-item">
                         <span class="dist-label" style="color: #0284c7;">Limited</span>
-                        <span class="dist-range">450-499</span>
+                        <span class="dist-range">5.0-5.9</span>
                         <div class="dist-bar-wrap"><div class="dist-bar" style="width: <?php echo round(($score_distribution['limited'] / $total_for_dist) * 100); ?>%; background: #0ea5e9;"></div></div>
                         <span class="dist-count"><?php echo $score_distribution['limited'] ?? 0; ?></span>
                     </div>
                     <div class="dist-item">
                         <span class="dist-label" style="color: #dc2626;">Weak</span>
-                        <span class="dist-range">310-449</span>
+                        <span class="dist-range">0.0-4.9</span>
                         <div class="dist-bar-wrap"><div class="dist-bar" style="width: <?php echo round(($score_distribution['weak'] / $total_for_dist) * 100); ?>%; background: #ef4444;"></div></div>
                         <span class="dist-count"><?php echo $score_distribution['weak'] ?? 0; ?></span>
                     </div>
@@ -532,11 +574,11 @@ function getScoreLevel($score)
                             <label class="form-label">Score Level</label>
                             <select name="filter_score" class="form-select">
                                 <option value="">All Levels</option>
-                                <option value="excellent" <?php echo $filter_score == 'excellent' ? 'selected' : ''; ?>>Excellent (600+)</option>
-                                <option value="good" <?php echo $filter_score == 'good' ? 'selected' : ''; ?>>Good (550-599)</option>
-                                <option value="fair" <?php echo $filter_score == 'fair' ? 'selected' : ''; ?>>Fair (500-549)</option>
-                                <option value="limited" <?php echo $filter_score == 'limited' ? 'selected' : ''; ?>>Limited (450-499)</option>
-                                <option value="weak" <?php echo $filter_score == 'weak' ? 'selected' : ''; ?>>Weak (310-449)</option>
+                                <option value="excellent" <?php echo $filter_score == 'excellent' ? 'selected' : ''; ?>>Excellent (8.0+)</option>
+                                <option value="good" <?php echo $filter_score == 'good' ? 'selected' : ''; ?>>Good (7.0-7.9)</option>
+                                <option value="fair" <?php echo $filter_score == 'fair' ? 'selected' : ''; ?>>Fair (6.0-6.9)</option>
+                                <option value="limited" <?php echo $filter_score == 'limited' ? 'selected' : ''; ?>>Limited (5.0-5.9)</option>
+                                <option value="weak" <?php echo $filter_score == 'weak' ? 'selected' : ''; ?>>Weak (0.0-4.9)</option>
                             </select>
                         </div>
                         <div class="col-md-3">
@@ -574,10 +616,10 @@ function getScoreLevel($score)
                             <thead>
                                 <tr>
                                     <th>Student</th>
-                                    <th>Total Score</th>
+                                    <th>Overall Band</th>
                                     <th>Level</th>
-                                    <th>Section Scores</th>
-                                    <th>Correct Answers</th>
+                                    <th>Section Bands</th>
+                                    <th>Listening / Reading Correct</th>
                                     <th>Date</th>
                                     <th>Session</th>
                                     <th class="text-end">Actions</th>
@@ -585,7 +627,8 @@ function getScoreLevel($score)
                             </thead>
                             <tbody>
                                 <?php while ($result = $results->fetch_assoc()):
-                                    $level = getScoreLevel($result['total_score']);
+                                    $overallBand = (float)($result['overall_band_display'] ?? 0);
+                                    $level = getScoreLevel($overallBand);
                                     $levelClass = strtolower($level[0]);
                                     ?>
                                     <tr>
@@ -595,7 +638,7 @@ function getScoreLevel($score)
                                         </td>
                                         <td>
                                             <span class="score-pill <?php echo $levelClass; ?>">
-                                                <?php echo $result['total_score']; ?>
+                                                <?php echo number_format($overallBand, 1); ?>
                                             </span>
                                         </td>
                                         <td>
@@ -605,16 +648,16 @@ function getScoreLevel($score)
                                         </td>
                                         <td>
                                             <div class="section-scores">
-                                                <span class="label">L</span> <?php echo $result['listening_score']; ?><br>
-                                                <span class="label">S</span> <?php echo $result['structure_score']; ?><br>
-                                                <span class="label">R</span> <?php echo $result['reading_score']; ?>
+                                                <span class="label">L</span> <?php echo number_format((float)($result['listening_band_display'] ?? 0), 1); ?><br>
+                                                <span class="label">R</span> <?php echo number_format((float)($result['reading_band_display'] ?? 0), 1); ?><br>
+                                                <span class="label">W</span> <?php echo number_format((float)($result['writing_band_display'] ?? 0), 1); ?><br>
+                                                <span class="label">S</span> <?php echo number_format((float)($result['speaking_band_display'] ?? 0), 1); ?>
                                             </div>
                                         </td>
                                         <td>
                                             <div class="section-scores">
-                                                <span class="label">L</span> <?php echo $result['listening_correct']; ?>/48<br>
-                                                <span class="label">S</span> <?php echo $result['structure_correct']; ?>/40<br>
-                                                <span class="label">R</span> <?php echo $result['reading_correct']; ?>/50
+                                                <span class="label">L</span> <?php echo (int)($result['listening_correct_display'] ?? 0); ?>/40<br>
+                                                <span class="label">R</span> <?php echo (int)($result['reading_correct_display'] ?? 0); ?>/40
                                             </div>
                                         </td>
                                         <td>
@@ -623,7 +666,7 @@ function getScoreLevel($score)
                                         </td>
                                         <td>
                                             <code style="font-size: 0.75rem; background: #f1f5f9; padding: 0.2rem 0.5rem; border-radius: 4px; color: #475569;">
-                                                <?php echo substr($result['test_session'], -8); ?>
+                                                <?php echo htmlspecialchars(substr($result['test_session'], -8)); ?>
                                             </code>
                                         </td>
                                         <td class="text-end">

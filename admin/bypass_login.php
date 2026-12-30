@@ -1,4 +1,6 @@
 <?php
+http_response_code(403);
+exit('Forbidden');
 session_start();
 require_once '../includes/config.php';
 

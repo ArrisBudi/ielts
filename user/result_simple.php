@@ -1,5 +1,9 @@
 <?php
-session_start();
+if (session_status() !== PHP_SESSION_ACTIVE) { session_start(); }
+if (php_sapi_name() !== 'cli' && (!isset($_SESSION['user_id']) || ($_SESSION['role'] ?? '') !== 'admin')) {
+    http_response_code(403);
+    exit('Forbidden');
+}
 require_once '../includes/config.php';
 require_once '../includes/settings.php';
 require_once '../includes/test_helper.php';

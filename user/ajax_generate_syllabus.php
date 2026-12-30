@@ -35,19 +35,25 @@ if (!$test_data) {
 
 $test_session = $test_data['test_session'];
 
-// 1.1 Granular Analysis for Listening (Part A, B, C)
+// 1.1 Granular Analysis for Listening (IELTS parts 1-4)
 $listening_analysis = "";
 try {
     $stmt_list = $conn->prepare("
-        SELECT 
-            al.tipe_part,
+        SELECT
+            a.part_number,
             COUNT(*) as total_questions,
-            SUM(CASE WHEN UPPER(TRIM(ju.jawaban)) = UPPER(TRIM(sl.jawaban_benar)) THEN 1 ELSE 0 END) as correct_answers
-        FROM jawaban_user ju
-        JOIN soal_listening sl ON ju.id_soal = sl.id_soal
-        JOIN audio_listening al ON sl.id_audio = al.id_audio
-        WHERE ju.test_session = ? AND ju.section = 'listening'
-        GROUP BY al.tipe_part
+            SUM(CASE WHEN ju.jawaban IS NOT NULL AND TRIM(ju.jawaban) <> ''
+                     AND UPPER(TRIM(ju.jawaban)) COLLATE utf8mb4_unicode_ci = UPPER(TRIM(q.correct_answer)) COLLATE utf8mb4_unicode_ci
+                     THEN 1 ELSE 0 END) as correct_answers
+        FROM test_questions tq
+        JOIN ielts_listening_questions q ON tq.question_id = q.id
+        LEFT JOIN ielts_audio a ON q.audio_id = a.id
+        LEFT JOIN jawaban_user ju ON ju.id_soal = tq.question_id
+            AND ju.test_session COLLATE utf8mb4_unicode_ci = tq.test_session COLLATE utf8mb4_unicode_ci
+            AND ju.section COLLATE utf8mb4_unicode_ci = tq.section COLLATE utf8mb4_unicode_ci
+        WHERE tq.test_session = ? AND tq.section = 'listening'
+        GROUP BY a.part_number
+        ORDER BY a.part_number ASC
     ");
     $stmt_list->bind_param("s", $test_session);
     $stmt_list->execute();
@@ -55,22 +61,45 @@ try {
 
     $list_scores = [];
     while ($row = $list_result->fetch_assoc()) {
-        $accuracy = $row['total_questions'] > 0 ? round(($row['correct_answers'] / $row['total_questions']) * 100) : 0;
-        $list_scores[] = "Part {$row['tipe_part']}: {$accuracy}% ({$row['correct_answers']}/{$row['total_questions']})";
+        $total_q = (int)$row['total_questions'];
+        $correct_q = (int)$row['correct_answers'];
+        $accuracy = $total_q > 0 ? round(($correct_q / $total_q) * 100) : 0;
+        $part_label = $row['part_number'] !== null ? 'Part ' . $row['part_number'] : 'Part ?';
+        $list_scores[] = "{$part_label}: {$accuracy}% ({$correct_q}/{$total_q})";
     }
-    $listening_analysis = "Listening Breakdown: " . implode(", ", $list_scores);
+    $listening_analysis = !empty($list_scores)
+        ? "Listening Breakdown: " . implode(", ", $list_scores)
+        : "Listening breakdown unavailable.";
 } catch (Exception $e) {
     $listening_analysis = "Listening breakdown unavailable.";
 }
 
-// 2. Prepare Data for AI
-$listening_score = $test_data['listening_score'];
-$reading_score = $test_data['reading_score'];
-$writing_score = $test_data['writing_score'] ?? 0;
-$speaking_score = $test_data['speaking_score'] ?? 0;
-$total_score = $test_data['total_score'];
+function ajaxResolveBand($row, $bandKey, $scoreKey = null, $isOverall = false)
+{
+    if (isset($row[$bandKey]) && $row[$bandKey] !== null && $row[$bandKey] !== '' && is_numeric($row[$bandKey])) {
+        return (float)$row[$bandKey];
+    }
+    if ($scoreKey && isset($row[$scoreKey]) && is_numeric($row[$scoreKey])) {
+        $v = (float)$row[$scoreKey];
+        if ($v <= 9) {
+            return $v;
+        }
+        if ($isOverall) {
+            return $v > 90 ? round($v / 100, 1) : round($v / 10, 1);
+        }
+        return $v <= 68 ? round($v / 10, 1) : round($v / 100, 1);
+    }
+    return 0.0;
+}
 
-// Determine weak areas (simple logic for now)
+// 2. Prepare Data for AI (IELTS band scores)
+$listening_score = ajaxResolveBand($test_data, 'listening_band', 'listening_score');
+$reading_score = ajaxResolveBand($test_data, 'reading_band', 'reading_score');
+$writing_score = ajaxResolveBand($test_data, 'writing_band', 'writing_score');
+$speaking_score = ajaxResolveBand($test_data, 'speaking_band', 'speaking_score');
+$total_score = ajaxResolveBand($test_data, 'overall_band', 'total_score', true);
+
+// Determine weak areas
 $scores = [
     'Listening' => $listening_score,
     'Reading' => $reading_score,
@@ -168,11 +197,42 @@ if (!$syllabus_json) {
     exit;
 }
 
-// 7. Save to Database
+// 7. Save to Database (detect schema columns defensively)
 $syllabus_str = json_encode($syllabus_json);
 $test_session = $test_data['test_session'];
 
-$stmt = $conn->prepare("INSERT INTO user_syllabus (user_id, test_session, syllabus_content) VALUES (?, ?, ?)");
+$syllabus_cols = [];
+$cols_res = $conn->query("SHOW COLUMNS FROM user_syllabus");
+if ($cols_res) {
+    while ($c = $cols_res->fetch_assoc()) {
+        $syllabus_cols[$c['Field']] = true;
+    }
+}
+if (empty($syllabus_cols)) {
+    $conn->query("
+        CREATE TABLE IF NOT EXISTS user_syllabus (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            user_id INT NULL,
+            id_user INT NULL,
+            test_session VARCHAR(100) NOT NULL,
+            syllabus_content LONGTEXT,
+            syllabus_data LONGTEXT,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            KEY idx_user_session (user_id, test_session),
+            KEY idx_id_user_session (id_user, test_session)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    ");
+    $cols_res = $conn->query("SHOW COLUMNS FROM user_syllabus");
+    if ($cols_res) {
+        while ($c = $cols_res->fetch_assoc()) {
+            $syllabus_cols[$c['Field']] = true;
+        }
+    }
+}
+$user_col = isset($syllabus_cols['user_id']) ? 'user_id' : (isset($syllabus_cols['id_user']) ? 'id_user' : 'user_id');
+$content_col = isset($syllabus_cols['syllabus_content']) ? 'syllabus_content' : (isset($syllabus_cols['syllabus_data']) ? 'syllabus_data' : 'syllabus_content');
+
+$stmt = $conn->prepare("INSERT INTO user_syllabus ({$user_col}, test_session, {$content_col}) VALUES (?, ?, ?)");
 $stmt->bind_param("iss", $user_id, $test_session, $syllabus_str);
 
 if ($stmt->execute()) {

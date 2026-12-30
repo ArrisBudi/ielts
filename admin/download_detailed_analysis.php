@@ -167,7 +167,7 @@ ob_start();
 
         .score-summary {
             display: grid;
-            grid-template-columns: repeat(4, 1fr);
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
             gap: 20px;
             margin: 30px 0;
         }
@@ -539,7 +539,7 @@ ob_start();
                     </div>
                     <div class="info-item">
                         <div class="info-label">Proficiency Level</div>
-                        <div class="info-value"><?php echo $analysis['overall_performance']['level'][0]; ?></div>
+                        <div class="info-value"><?php echo htmlspecialchars($analysis['overall_performance']['level'][0]); ?></div>
                     </div>
                 </div>
             </div>
@@ -552,27 +552,31 @@ ob_start();
                 </h2>
                 <div class="score-summary">
                     <div class="score-box highlight">
-                        <h3>TOTAL SCORE</h3>
-                        <div class="score"><?php echo $analysis['overall_performance']['total_score']; ?></div>
-                        <small>out of 677</small>
+                        <h3>OVERALL BAND</h3>
+                        <div class="score"><?php echo number_format((float)$analysis['overall_performance']['overall_band'], 1); ?></div>
+                        <small>IELTS Band Scale 0.0 – 9.0</small>
                     </div>
                     <div class="score-box">
                         <h3>LISTENING</h3>
-                        <div class="score"><?php echo $analysis['overall_performance']['listening_score']; ?></div>
-                        <small><?php echo $analysis['overall_performance']['listening_correct']; ?>/48
+                        <div class="score"><?php echo number_format((float)$analysis['overall_performance']['listening_band'], 1); ?></div>
+                        <small><?php echo (int)$analysis['overall_performance']['listening_correct']; ?>/40
                             (<?php echo $analysis['overall_performance']['listening_percentage']; ?>%)</small>
                     </div>
                     <div class="score-box">
-                        <h3>STRUCTURE</h3>
-                        <div class="score"><?php echo $analysis['overall_performance']['structure_score']; ?></div>
-                        <small><?php echo $analysis['overall_performance']['structure_correct']; ?>/40
-                            (<?php echo $analysis['overall_performance']['structure_percentage']; ?>%)</small>
+                        <h3>READING</h3>
+                        <div class="score"><?php echo number_format((float)$analysis['overall_performance']['reading_band'], 1); ?></div>
+                        <small><?php echo (int)$analysis['overall_performance']['reading_correct']; ?>/40
+                            (<?php echo $analysis['overall_performance']['reading_percentage']; ?>%)</small>
                     </div>
                     <div class="score-box">
-                        <h3>READING</h3>
-                        <div class="score"><?php echo $analysis['overall_performance']['reading_score']; ?></div>
-                        <small><?php echo $analysis['overall_performance']['reading_correct']; ?>/50
-                            (<?php echo $analysis['overall_performance']['reading_percentage']; ?>%)</small>
+                        <h3>WRITING</h3>
+                        <div class="score"><?php echo number_format((float)$analysis['overall_performance']['writing_band'], 1); ?></div>
+                        <small>Band score</small>
+                    </div>
+                    <div class="score-box">
+                        <h3>SPEAKING</h3>
+                        <div class="score"><?php echo number_format((float)$analysis['overall_performance']['speaking_band'], 1); ?></div>
+                        <small>Band score</small>
                     </div>
                 </div>
             </div>

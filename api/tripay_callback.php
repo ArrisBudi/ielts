@@ -34,11 +34,11 @@ if (empty($jsonBody)) {
 // Initialize Tripay helper
 $tripay = new TripayHelper();
 
-// Verify callback signature
+// Verify callback signature (fails closed when Tripay is not configured)
 if (!$tripay->verifyCallbackSignature($jsonBody)) {
     http_response_code(403);
     echo json_encode(['success' => false, 'message' => 'Invalid signature']);
-    error_log('Tripay callback: Invalid signature');
+    error_log('Tripay callback: Invalid signature or Tripay not configured');
     exit;
 }
 

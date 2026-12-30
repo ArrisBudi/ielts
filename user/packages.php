@@ -32,12 +32,6 @@ if (isset($_GET['error']) && $_GET['error'] === 'access_denied' && isset($_SESSI
     unset($_SESSION['package_error']);
 }
 
-// Count total users for social proof
-$total_users = 0;
-try {
-    $cnt = $conn->query("SELECT COUNT(*) as c FROM users WHERE role='student'");
-    if ($cnt) $total_users = (int)$cnt->fetch_assoc()['c'];
-} catch (Exception $e) {}
 $full_name = $_SESSION['full_name'] ?? 'Student';
 $page_title = 'IELTS Exam Library';
 $active_page = 'packages';
@@ -52,14 +46,15 @@ $page_css = '
     .filters-card { background: white; border-radius: var(--radius-lg); border: 1px solid var(--border-color); padding: 1.5rem; margin-bottom: 2.5rem; box-shadow: var(--shadow-xs); }
     
     .type-tabs { display: flex; gap: 2rem; border-bottom: 2px solid var(--border-light); margin-bottom: 1.5rem; }
-    .type-tab { padding: 0 1rem 1rem 1rem; font-size: 1.05rem; font-weight: 600; color: var(--gray-500); cursor: pointer; position: relative; display: flex; align-items: center; gap: 0.6rem; transition: color 0.2s; }
+    .type-tab { padding: 0 1rem 1rem 1rem; font-size: 1.05rem; font-weight: 600; color: var(--gray-500); cursor: pointer; position: relative; display: flex; align-items: center; gap: 0.6rem; transition: color 0.2s; background: none; border: none; border-bottom: none; font-family: inherit; }
+    .type-tab:focus-visible, .pill:focus-visible, .test-minicard:focus-visible { outline: 3px solid rgba(var(--ielts-primary-rgb), 0.45); outline-offset: 2px; }
     .type-tab i { font-size: 1.15rem; }
     .type-tab:hover { color: var(--ielts-primary); }
     .type-tab.active { color: var(--ielts-navy); font-weight: 700; }
     .type-tab.active::after { content: ""; position: absolute; bottom: -2px; left: 0; right: 0; height: 3px; background: var(--ielts-primary); border-radius: 3px 3px 0 0; }
     
     .pill-filters { display: flex; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 1.5rem; }
-    .pill { padding: 0.6rem 1.25rem; border-radius: var(--radius-pill); font-size: 0.9rem; font-weight: 600; color: var(--gray-600); background: var(--gray-50); border: 1px solid var(--border-color); cursor: pointer; display: flex; align-items: center; gap: 0.5rem; transition: all 0.2s var(--ease-out); }
+    .pill { padding: 0.6rem 1.25rem; border-radius: var(--radius-pill); font-size: 0.9rem; font-weight: 600; color: var(--gray-600); background: var(--gray-50); border: 1px solid var(--border-color); cursor: pointer; display: flex; align-items: center; gap: 0.5rem; transition: all 0.2s var(--ease-out); font-family: inherit; }
     .pill:hover { border-color: var(--ielts-primary); background: var(--ielts-primary-subtle); color: var(--ielts-primary); }
     .pill.active { background: var(--ielts-primary); color: white; border-color: var(--ielts-primary); box-shadow: 0 4px 12px rgba(var(--ielts-primary-rgb), 0.25); }
     
@@ -87,7 +82,7 @@ $page_css = '
     .library-section-title { font-family: var(--font-display); font-size: 1.75rem; font-weight: 800; color: var(--gray-900); margin-bottom: 1.5rem; display: flex; align-items: center; justify-content: space-between; }
     
     .tests-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1.25rem; }
-    .test-minicard { background: white; border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 1.5rem; display: flex; flex-direction: column; justify-content: space-between; transition: all 0.3s var(--ease-out); cursor: pointer; text-decoration: none; color: inherit; position: relative; overflow: hidden; }
+    .test-minicard { background: white; border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 1.5rem; display: flex; flex-direction: column; justify-content: space-between; transition: all 0.3s var(--ease-out); cursor: pointer; text-decoration: none; color: inherit; position: relative; overflow: hidden; font-family: inherit; text-align: left; width: 100%; }
     .test-minicard::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 4px; background: var(--ielts-primary); transform: scaleX(0); transform-origin: left; transition: transform 0.3s var(--ease-out); }
     .test-minicard:hover { border-color: transparent; box-shadow: var(--shadow-lg); transform: translateY(-4px); }
     .test-minicard:hover::before { transform: scaleX(1); }
@@ -127,26 +122,21 @@ include '../includes/user_header.php';
 
         <div class="filters-card">
             <div class="type-tabs">
-                <div class="type-tab active" data-type="all"><i class="fas fa-bars"></i> All Tests</div>
-                <div class="type-tab" data-type="academic"><i class="fas fa-graduation-cap"></i> Academic</div>
-                <div class="type-tab" data-type="general"><i class="fas fa-users"></i> General Training</div>
+                <button type="button" class="type-tab active" data-type="all"><i class="fas fa-bars"></i> All Tests</button>
+                <button type="button" class="type-tab" data-type="academic"><i class="fas fa-graduation-cap"></i> Academic</button>
+                <button type="button" class="type-tab" data-type="general"><i class="fas fa-users"></i> General Training</button>
             </div>
 
             <div class="pill-filters">
-                <div class="pill active" data-skill="all"><i class="fas fa-th-large"></i> All Skills</div>
-                <div class="pill" data-skill="listening"><i class="fas fa-headphones"></i> Listening</div>
-                <div class="pill" data-skill="reading"><i class="fas fa-book-open"></i> Reading</div>
-                <div class="pill" data-skill="writing"><i class="fas fa-pen-nib"></i> Writing</div>
-                <div class="pill" data-skill="speaking"><i class="fas fa-microphone"></i> Speaking</div>
+                <button type="button" class="pill active" data-skill="all"><i class="fas fa-th-large"></i> All Skills</button>
+                <button type="button" class="pill" data-skill="listening"><i class="fas fa-headphones"></i> Listening</button>
+                <button type="button" class="pill" data-skill="reading"><i class="fas fa-book-open"></i> Reading</button>
+                <button type="button" class="pill" data-skill="writing"><i class="fas fa-pen-nib"></i> Writing</button>
+                <button type="button" class="pill" data-skill="speaking"><i class="fas fa-microphone"></i> Speaking</button>
             </div>
 
             <div class="search-sort-bar">
                 <input type="text" class="search-input" id="pkgSearch" placeholder="Search test packages by name or keyword...">
-                <select class="sort-select">
-                    <option>Most Recent First</option>
-                    <option>Oldest First</option>
-                    <option>Most Popular</option>
-                </select>
             </div>
         </div>
 
@@ -162,7 +152,6 @@ include '../includes/user_header.php';
             <!-- Left 3D Book Spine -->
             <div class="book-spine-col">
                 <div class="book-3d">
-                    <img src="../assets/images/logo_white.svg" alt="" style="width: 54px; margin-bottom:1.5rem; opacity:0.9" onerror="this.style.display='none'">
                     <i class="fas fa-swatchbook" style="font-size: 2.5rem; opacity: 0.8; margin-bottom: 1.5rem;"></i>
                     <h3>IELTS<br>MOCK<br>TEST</h3>
                     <div class="year">2026 EDITION</div>
@@ -183,7 +172,7 @@ include '../includes/user_header.php';
                         $isFree = $price <= 0;
                         $hasPaid = isset($paidPackages[$p['id']]);
                         $canAccess = $isFree || $hasPaid;
-                        $access = $packageAccess[$p['id']] ?? ['allowed' => true, 'reason' => ''];
+                        $access = $packageAccess[$p['id']] ?? ['allowed' => false, 'reason' => 'not_found'];
                         $is_blocked = !$access['allowed'] && $access['reason'] !== 'unpaid';
                         
                         $activeSession = ($canAccess && !$is_blocked) ? getActiveTestSessionRow($_SESSION['user_id'], $p['id']) : null;
@@ -205,16 +194,15 @@ include '../includes/user_header.php';
                         $skills_attr = implode(',', $pkg_skills);
                         ?>
                         <div class="test-minicard" 
+                             role="button" tabindex="0"
                              data-title="<?php echo htmlspecialchars(strtolower($p['name'])); ?>" 
                              data-type="<?php echo str_contains(strtolower($p['name']), 'general') ? 'general' : 'academic'; ?>"
                              data-skills="<?php echo $skills_attr; ?>"
-                             onclick="openStartModal(window.currentSkill || 'listening', '<?php echo $p['id']; ?>');">
+                             onclick="openStartModal(window.currentSkill || 'listening', '<?php echo htmlspecialchars($p['id'], ENT_QUOTES); ?>');"
+                             onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault(); this.click();}">
                             
                             <div>
                                 <div class="tmc-title"><?php echo htmlspecialchars($p['name']); ?></div>
-                                <div class="tmc-meta">
-                                    <i class="fas fa-users"></i> <?php echo number_format(rand(12000, 89000)); ?> participants
-                                </div>
                                 <div class="tmc-badges">
                                     <?php foreach ($pkg_skills as $sk): ?>
                                         <span class="tmc-badge <?php echo $sk; ?>"><?php echo substr($sk, 0, 1); ?></span>

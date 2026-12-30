@@ -37,7 +37,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
     // Format: array of question_ids passed as questions[]
     $selected_questions = $_POST['questions'] ?? [];
     
-    if (in_array($section, ['listening', 'reading', 'writing', 'speaking', 'structure'])) {
+    if (in_array($section, ['listening', 'reading', 'writing', 'speaking'], true)) {
         $conn->begin_transaction();
         try {
             // Clear existing questions for this package and section
@@ -79,20 +79,26 @@ $stmt_sel->bind_param("s", $package_id);
 $stmt_sel->execute();
 $res_sel = $stmt_sel->get_result();
 while ($row = $res_sel->fetch_assoc()) {
-    $current_selections[$row['section']][] = $row['question_id'];
+    if (isset($current_selections[$row['section']])) {
+        $current_selections[$row['section']][] = (int)$row['question_id'];
+    }
 }
 
 // Fetch bank data
 function fetchListeningBank($conn) {
     $data = [];
     $res = $conn->query("
-        SELECT sl.id_soal, sl.pertanyaan, al.judul as audio_title, al.tipe_part 
-        FROM soal_listening sl 
-        JOIN audio_listening al ON sl.id_audio = al.id_audio 
-        ORDER BY al.tipe_part ASC, sl.id_soal ASC
+        SELECT q.id, q.question_text, q.question_number,
+               a.title AS audio_title, a.part_number AS tipe_part
+        FROM ielts_listening_questions q
+        JOIN ielts_audio a ON q.audio_id = a.id
+        WHERE q.status = 'active'
+        ORDER BY a.part_number ASC, q.question_number ASC, q.id ASC
     ");
-    while ($r = $res->fetch_assoc()) {
-        $data[] = $r;
+    if ($res) {
+        while ($r = $res->fetch_assoc()) {
+            $data[] = $r;
+        }
     }
     return $data;
 }
@@ -100,10 +106,11 @@ function fetchListeningBank($conn) {
 function fetchReadingBank($conn) {
     $data = [];
     $res = $conn->query("
-        SELECT sr.id_soal, sr.pertanyaan, tb.judul 
-        FROM soal_reading sr 
-        JOIN teks_bacaan tb ON sr.id_teks = tb.id_teks 
-        ORDER BY tb.id_teks ASC, sr.id_soal ASC
+        SELECT q.id, q.question_text, q.question_number, p.title AS judul
+        FROM ielts_reading_questions q
+        JOIN ielts_passages p ON q.passage_id = p.id
+        WHERE q.status = 'active'
+        ORDER BY p.passage_number ASC, q.question_number ASC, q.id ASC
     ");
     if ($res) {
         while ($r = $res->fetch_assoc()) {
@@ -115,7 +122,7 @@ function fetchReadingBank($conn) {
 
 function fetchWritingBank($conn) {
     $data = [];
-    $res = $conn->query("SELECT id, task_type, title, prompt_text FROM ielts_writing_prompts WHERE status = 'active' ORDER BY task_type, id ASC");
+    $res = $conn->query("SELECT id, task_number, prompt_text, topic_category FROM ielts_writing_prompts WHERE status = 'active' ORDER BY task_number ASC, id ASC");
     if ($res) {
         while ($r = $res->fetch_assoc()) {
             $data[] = $r;
@@ -126,7 +133,7 @@ function fetchWritingBank($conn) {
 
 function fetchSpeakingBank($conn) {
     $data = [];
-    $res = $conn->query("SELECT id, part, topic, prompt_text FROM ielts_speaking_prompts WHERE status = 'active' ORDER BY part, id ASC");
+    $res = $conn->query("SELECT id, part_number, topic, prompt_text FROM ielts_speaking_prompts WHERE status = 'active' ORDER BY part_number ASC, id ASC");
     if ($res) {
         while ($r = $res->fetch_assoc()) {
             $data[] = $r;
@@ -236,14 +243,14 @@ if (!in_array($active_tab, ['listening', 'reading', 'writing', 'speaking'])) {
                                             $current_group = $group;
                                             echo '<h6 class="mt-4 mb-3 text-primary border-bottom pb-2 fw-bold">' . htmlspecialchars($group) . '</h6>';
                                         endif;
-                                        $is_selected = in_array($q['id_soal'], $current_selections['listening']);
+                                        $is_selected = in_array($q['id'], $current_selections['listening']);
                                     ?>
-                                    <div class="question-row <?php echo $is_selected ? 'selected' : ''; ?>" onclick="toggleCheckbox('list-<?php echo $q['id_soal']; ?>')">
+                                    <div class="question-row <?php echo $is_selected ? 'selected' : ''; ?>" onclick="toggleCheckbox('list-<?php echo $q['id']; ?>')">
                                         <div class="form-check d-flex align-items-center">
-                                            <input class="form-check-input me-3" type="checkbox" name="questions[]" value="<?php echo $q['id_soal']; ?>" id="list-<?php echo $q['id_soal']; ?>" <?php echo $is_selected ? 'checked' : ''; ?> onclick="event.stopPropagation(); toggleRowClass(this);">
-                                            <label class="form-check-label text-dark" for="list-<?php echo $q['id_soal']; ?>" onclick="event.stopPropagation();">
-                                                <span class="badge bg-secondary me-2">#<?php echo $q['id_soal']; ?></span> 
-                                                <?php echo htmlspecialchars(strip_tags($q['pertanyaan'])) ?: '(Audio only question)'; ?>
+                                            <input class="form-check-input me-3" type="checkbox" name="questions[]" value="<?php echo $q['id']; ?>" id="list-<?php echo $q['id']; ?>" <?php echo $is_selected ? 'checked' : ''; ?> onclick="event.stopPropagation(); toggleRowClass(this);">
+                                            <label class="form-check-label text-dark" for="list-<?php echo $q['id']; ?>" onclick="event.stopPropagation();">
+                                                <span class="badge bg-secondary me-2">#<?php echo $q['id']; ?></span> 
+                                                <?php echo htmlspecialchars(strip_tags($q['question_text'])) ?: '(Audio only question)'; ?>
                                             </label>
                                         </div>
                                     </div>
@@ -272,14 +279,14 @@ if (!in_array($active_tab, ['listening', 'reading', 'writing', 'speaking'])) {
                                             $current_group = $group;
                                             echo '<h6 class="mt-4 mb-3 text-primary border-bottom pb-2 fw-bold"><i class="fas fa-file-alt me-2"></i>' . htmlspecialchars($group) . '</h6>';
                                         endif;
-                                        $is_selected = in_array($q['id_soal'], $current_selections['reading']);
+                                        $is_selected = in_array($q['id'], $current_selections['reading']);
                                     ?>
-                                    <div class="question-row <?php echo $is_selected ? 'selected' : ''; ?>" onclick="toggleCheckbox('read-<?php echo $q['id_soal']; ?>')">
+                                    <div class="question-row <?php echo $is_selected ? 'selected' : ''; ?>" onclick="toggleCheckbox('read-<?php echo $q['id']; ?>')">
                                         <div class="form-check d-flex align-items-center">
-                                            <input class="form-check-input me-3" type="checkbox" name="questions[]" value="<?php echo $q['id_soal']; ?>" id="read-<?php echo $q['id_soal']; ?>" <?php echo $is_selected ? 'checked' : ''; ?> onclick="event.stopPropagation(); toggleRowClass(this);">
-                                            <label class="form-check-label text-dark" for="read-<?php echo $q['id_soal']; ?>" onclick="event.stopPropagation();">
-                                                <span class="badge bg-secondary me-2">#<?php echo $q['id_soal']; ?></span> 
-                                                <?php echo htmlspecialchars(strip_tags($q['pertanyaan'])); ?>
+                                            <input class="form-check-input me-3" type="checkbox" name="questions[]" value="<?php echo $q['id']; ?>" id="read-<?php echo $q['id']; ?>" <?php echo $is_selected ? 'checked' : ''; ?> onclick="event.stopPropagation(); toggleRowClass(this);">
+                                            <label class="form-check-label text-dark" for="read-<?php echo $q['id']; ?>" onclick="event.stopPropagation();">
+                                                <span class="badge bg-secondary me-2">#<?php echo $q['id']; ?></span> 
+                                                <?php echo htmlspecialchars(strip_tags($q['question_text'])); ?>
                                             </label>
                                         </div>
                                     </div>
@@ -303,7 +310,7 @@ if (!in_array($active_tab, ['listening', 'reading', 'writing', 'speaking'])) {
                                     <?php 
                                     $current_type = '';
                                     foreach ($writing_bank as $q): 
-                                        $type_label = 'Task ' . $q['task_type'];
+                                        $type_label = 'Task ' . $q['task_number'];
                                         if ($type_label !== $current_type):
                                             $current_type = $type_label;
                                             echo '<h6 class="mt-4 mb-3 text-primary border-bottom pb-2 fw-bold"><i class="fas fa-pen-nib me-2"></i>' . htmlspecialchars($type_label) . '</h6>';
@@ -316,7 +323,7 @@ if (!in_array($active_tab, ['listening', 'reading', 'writing', 'speaking'])) {
                                             <label class="form-check-label text-dark" for="write-<?php echo $q['id']; ?>" onclick="event.stopPropagation();">
                                                 <span class="badge bg-secondary me-2">#<?php echo $q['id']; ?></span>
                                                 <span class="badge bg-light text-dark border me-2"><?php echo htmlspecialchars($type_label); ?></span>
-                                                <?php echo htmlspecialchars($q['title'] ?: substr(strip_tags($q['prompt_text']), 0, 100)); ?>
+                                                <?php echo htmlspecialchars(substr(strip_tags($q['prompt_text']), 0, 100)); ?>
                                             </label>
                                         </div>
                                     </div>
@@ -340,7 +347,7 @@ if (!in_array($active_tab, ['listening', 'reading', 'writing', 'speaking'])) {
                                     <?php 
                                     $current_part = '';
                                     foreach ($speaking_bank as $q): 
-                                        $part_label = 'Part ' . $q['part'];
+                                        $part_label = 'Part ' . $q['part_number'];
                                         if ($part_label !== $current_part):
                                             $current_part = $part_label;
                                             echo '<h6 class="mt-4 mb-3 text-primary border-bottom pb-2 fw-bold"><i class="fas fa-microphone me-2"></i>' . htmlspecialchars($part_label) . '</h6>';

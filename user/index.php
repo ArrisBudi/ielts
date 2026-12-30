@@ -39,18 +39,49 @@ if ($avg_time_stmt) {
     $avg_time_stmt->close();
 }
 
-// Compute accuracy (safe)
+// Compute accuracy (safe): prefer raw correct counts, fall back to average L+R band
 $accuracy = 0;
+$accuracy_label = 'Accuracy Rate';
+$accuracy_display = '0%';
 if (($stats['total_tests'] ?? 0) > 0) {
-    $acc_stmt = $conn->prepare("SELECT SUM(COALESCE(listening_score,0) + COALESCE(reading_score,0)) as total_correct, COUNT(*) * 80 as total_possible FROM test_results WHERE id_user = ?");
-    if ($acc_stmt) {
-        $acc_stmt->bind_param("i", $user_id);
-        $acc_stmt->execute();
-        $acc_row = $acc_stmt->get_result()->fetch_assoc();
-        if (($acc_row['total_possible'] ?? 0) > 0) {
-            $accuracy = round(($acc_row['total_correct'] / $acc_row['total_possible']) * 100);
+    $computed = false;
+    try {
+        $acc_stmt = $conn->prepare("SELECT
+                SUM(CASE WHEN listening_correct IS NOT NULL THEN COALESCE(listening_correct, 0) ELSE 0 END) AS lc,
+                SUM(CASE WHEN reading_correct IS NOT NULL THEN COALESCE(reading_correct, 0) ELSE 0 END) AS rc,
+                SUM(CASE WHEN listening_correct IS NOT NULL THEN 1 ELSE 0 END) AS lcnt,
+                SUM(CASE WHEN reading_correct IS NOT NULL THEN 1 ELSE 0 END) AS rcnt
+            FROM test_results WHERE id_user = ?");
+        if ($acc_stmt) {
+            $acc_stmt->bind_param("i", $user_id);
+            $acc_stmt->execute();
+            $acc_row = $acc_stmt->get_result()->fetch_assoc();
+            $possible = ((int)($acc_row['lcnt'] ?? 0) * 40) + ((int)($acc_row['rcnt'] ?? 0) * 40);
+            if ($possible > 0) {
+                $correct = (int)($acc_row['lc'] ?? 0) + (int)($acc_row['rc'] ?? 0);
+                $accuracy = (int)round(($correct / $possible) * 100);
+                $accuracy_display = $accuracy . '%';
+                $computed = true;
+            }
+            $acc_stmt->close();
         }
-        $acc_stmt->close();
+    } catch (Exception $e) {}
+
+    if (!$computed) {
+        try {
+            $band_stmt = $conn->prepare("SELECT AVG((COALESCE(listening_band, 0) + COALESCE(reading_band, 0)) / 2) AS avg_lr
+                FROM test_results WHERE id_user = ? AND (listening_band IS NOT NULL OR reading_band IS NOT NULL)");
+            if ($band_stmt) {
+                $band_stmt->bind_param("i", $user_id);
+                $band_stmt->execute();
+                $band_row = $band_stmt->get_result()->fetch_assoc();
+                if (isset($band_row['avg_lr']) && $band_row['avg_lr'] !== null) {
+                    $accuracy_label = 'Avg Band (L+R)';
+                    $accuracy_display = number_format((float)$band_row['avg_lr'], 1);
+                }
+                $band_stmt->close();
+            }
+        } catch (Exception $e) {}
     }
 }
 
@@ -117,7 +148,7 @@ include '../includes/user_header.php';
                 <div class="scp-icon" style="background: var(--ielts-primary-subtle); color: var(--ielts-primary);"><i class="fas fa-bullseye"></i></div>
                 <div class="scp-info">
                     <div class="scp-val"><?php echo ($stats['best_score'] ?? 0) > 9 ? '0' : number_format($stats['best_score'] ?? 0, 1); ?></div>
-                    <div class="scp-lbl">Target Band</div>
+                    <div class="scp-lbl">Best Band</div>
                 </div>
             </div>
             <div class="stat-card-premium">
@@ -137,8 +168,8 @@ include '../includes/user_header.php';
             <div class="stat-card-premium">
                 <div class="scp-icon" style="background: #ECFDF5; color: #10B981;"><i class="fas fa-check-double"></i></div>
                 <div class="scp-info">
-                    <div class="scp-val"><?php echo $accuracy; ?>%</div>
-                    <div class="scp-lbl">Accuracy Rate</div>
+                    <div class="scp-val"><?php echo htmlspecialchars($accuracy_display); ?></div>
+                    <div class="scp-lbl"><?php echo htmlspecialchars($accuracy_label); ?></div>
                 </div>
             </div>
         </div>
@@ -152,10 +183,17 @@ include '../includes/user_header.php';
             <div style="background: white; border-radius: var(--radius-lg); border: 1px solid var(--border-color); padding: 0.5rem;">
                 <?php while ($test = $recent_tests->fetch_assoc()): ?>
                     <?php 
-                    $band = $test['overall_band'] ?? roundToHalfBand(
-                        (($test['listening_band'] ?? calculateListeningBand($test['listening_score'] ?? 0)) + 
-                         ($test['reading_band'] ?? calculateReadingBand($test['reading_score'] ?? 0))) / 2
-                    );
+                    $lb = $test['listening_band'] ?? null;
+                    if ($lb === null) {
+                        $ls = (float)($test['listening_score'] ?? 0);
+                        $lb = ($ls >= 0 && $ls <= 9) ? $ls : calculateListeningBand($ls);
+                    }
+                    $rb = $test['reading_band'] ?? null;
+                    if ($rb === null) {
+                        $rs = (float)($test['reading_score'] ?? 0);
+                        $rb = ($rs >= 0 && $rs <= 9) ? $rs : calculateReadingBand($rs);
+                    }
+                    $band = $test['overall_band'] ?? roundToHalfBand(($lb + $rb) / 2);
                     $bandColor = getBandColor($band);
                     ?>
                     <div class="recent-test-item">
@@ -191,7 +229,7 @@ include '../includes/user_header.php';
                 <i class="fas fa-chevron-right"></i>
             </a>
             <a href="history.php" class="quick-action-btn">
-                <span><i class="fas fa-chart-line me-2" style="color:#8B5CF6;"></i> Review Analytics</span>
+                <span><i class="fas fa-chart-line me-2" style="color:#8B5CF6;"></i> View History</span>
                 <i class="fas fa-chevron-right"></i>
             </a>
             <a href="transactions.php" class="quick-action-btn mb-0">

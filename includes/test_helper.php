@@ -962,6 +962,153 @@ if (!function_exists('isNewAudio')) {
     }
 }
 
+// ===== ANSWER NORMALIZATION HELPERS =====
+
+if (!function_exists('normalizeIeltsAnswer')) {
+    /**
+     * Normalize an IELTS answer for comparison.
+     * - trims, uppercases, collapses whitespace
+     * - canonicalizes TRUE/FALSE, YES/NO, NOT GIVEN aliases
+     * - canonicalizes trivial number words (one..twenty, tens, hundred)
+     */
+    function normalizeIeltsAnswer($value)
+    {
+        $value = strtoupper(trim((string)$value));
+        if ($value === '') {
+            return '';
+        }
+        $value = preg_replace('/\s+/', ' ', $value);
+
+        $aliases = [
+            'T' => 'TRUE', 'TRUE' => 'TRUE',
+            'F' => 'FALSE', 'FALSE' => 'FALSE',
+            'Y' => 'YES', 'YES' => 'YES',
+            'N' => 'NO', 'NO' => 'NO',
+            'NG' => 'NOT GIVEN', 'NOTGIVEN' => 'NOT GIVEN', 'NOT GIVEN' => 'NOT GIVEN',
+        ];
+        if (isset($aliases[$value])) {
+            return $aliases[$value];
+        }
+
+        $number_words = [
+            'ZERO' => '0', 'ONE' => '1', 'TWO' => '2', 'THREE' => '3', 'FOUR' => '4',
+            'FIVE' => '5', 'SIX' => '6', 'SEVEN' => '7', 'EIGHT' => '8', 'NINE' => '9',
+            'TEN' => '10', 'ELEVEN' => '11', 'TWELVE' => '12', 'THIRTEEN' => '13',
+            'FOURTEEN' => '14', 'FIFTEEN' => '15', 'SIXTEEN' => '16', 'SEVENTEEN' => '17',
+            'EIGHTEEN' => '18', 'NINETEEN' => '19', 'TWENTY' => '20',
+            'THIRTY' => '30', 'FORTY' => '40', 'FIFTY' => '50', 'SIXTY' => '60',
+            'SEVENTY' => '70', 'EIGHTY' => '80', 'NINETY' => '90', 'HUNDRED' => '100',
+        ];
+        if (isset($number_words[$value])) {
+            return $number_words[$value];
+        }
+
+        return $value;
+    }
+}
+
+if (!function_exists('areIeltsAnswersEquivalent')) {
+    /**
+     * Compare a user answer and a stored correct answer using normalization.
+     * Supports pipe-separated acceptable alternatives in correct_answer.
+     */
+    function areIeltsAnswersEquivalent($user_answer, $correct_answer)
+    {
+        $user_norm = normalizeIeltsAnswer($user_answer);
+        if ($user_norm === '') {
+            return false;
+        }
+        $candidates = explode('|', (string)$correct_answer);
+        foreach ($candidates as $candidate) {
+            $candidate_norm = normalizeIeltsAnswer($candidate);
+            if ($candidate_norm !== '' && $user_norm === $candidate_norm) {
+                return true;
+            }
+        }
+        return false;
+    }
+}
+
+if (!function_exists('getIeltsQuestionOptions')) {
+    /**
+     * Return selectable options for a question based on its data/type.
+     * MCQ (options present) keep A-D; TFNG/YNNG get their fixed options.
+     * Returns [] when the question should be rendered as a text input.
+     */
+    function getIeltsQuestionOptions($question)
+    {
+        if (!is_array($question)) {
+            return [];
+        }
+
+        $mcq = [];
+        foreach (['A', 'B', 'C', 'D'] as $letter) {
+            $key = 'option_' . strtolower($letter);
+            if (isset($question[$key]) && trim((string)$question[$key]) !== '') {
+                $mcq[] = [
+                    'value' => $letter,
+                    'label' => $letter . '. ' . $question[$key],
+                    'letter' => $letter,
+                    'marker' => $letter,
+                ];
+            }
+        }
+        if (!empty($mcq)) {
+            return $mcq;
+        }
+
+        $type = strtolower(trim((string)($question['question_type'] ?? '')));
+        if ($type === 'true_false_not_given') {
+            return [
+                ['value' => 'TRUE', 'label' => 'TRUE', 'letter' => null, 'marker' => 'T'],
+                ['value' => 'FALSE', 'label' => 'FALSE', 'letter' => null, 'marker' => 'F'],
+                ['value' => 'NOT GIVEN', 'label' => 'NOT GIVEN', 'letter' => null, 'marker' => 'N'],
+            ];
+        }
+        if ($type === 'yes_no_not_given') {
+            return [
+                ['value' => 'YES', 'label' => 'YES', 'letter' => null, 'marker' => 'Y'],
+                ['value' => 'NO', 'label' => 'NO', 'letter' => null, 'marker' => 'N'],
+                ['value' => 'NOT GIVEN', 'label' => 'NOT GIVEN', 'letter' => null, 'marker' => 'N'],
+            ];
+        }
+        return [];
+    }
+}
+
+if (!function_exists('decodePromptList')) {
+    /**
+     * Decode a speaking prompt list that may be stored as JSON array or newline text.
+     */
+    function decodePromptList($raw)
+    {
+        if (!is_string($raw) || trim($raw) === '') {
+            return [];
+        }
+        $decoded = json_decode($raw, true);
+        if (is_array($decoded)) {
+            $items = [];
+            foreach ($decoded as $item) {
+                if (is_scalar($item)) {
+                    $s = trim((string)$item);
+                    if ($s !== '') $items[] = $s;
+                } elseif (is_array($item)) {
+                    $parts = array_filter($item, 'is_scalar');
+                    $s = trim(implode(' ', $parts));
+                    if ($s !== '') $items[] = $s;
+                }
+            }
+            return $items;
+        }
+        $items = [];
+        foreach (preg_split('/[\r\n]+/', $raw) as $line) {
+            $line = trim($line, " \t\n\r\0\x0B-•*");
+            if ($line !== '') $items[] = $line;
+        }
+        return $items;
+    }
+}
+
 // ===== SPACED REPETITION FUNCTIONS =====
 
 if (!function_exists('recordWrongAnswers')) {
@@ -978,17 +1125,27 @@ if (!function_exists('recordWrongAnswers')) {
 
         foreach ($sections as $section => $table) {
             $stmt = $conn->prepare("
-                SELECT ju.id_soal 
+                SELECT ju.id_soal, ju.jawaban AS user_answer, s.correct_answer AS correct_answer
                 FROM jawaban_user ju 
                 JOIN $table s ON ju.id_soal = s.id 
                 WHERE ju.id_user = ? AND ju.test_session = ? AND ju.section = ?
-                  AND UPPER(TRIM(ju.jawaban)) != UPPER(TRIM(s.correct_answer))
             ");
             if (!$stmt) continue;
             $stmt->bind_param("iss", $user_id, $test_session, $section);
             $stmt->execute();
-            $wrong = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+            $rows = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
             $stmt->close();
+
+            $wrong = [];
+            foreach ($rows as $row) {
+                if (trim((string)($row['user_answer'] ?? '')) === '') {
+                    continue;
+                }
+                if (areIeltsAnswersEquivalent($row['user_answer'] ?? '', $row['correct_answer'] ?? '')) {
+                    continue;
+                }
+                $wrong[] = $row;
+            }
 
             foreach ($wrong as $w) {
                 $ins = $conn->prepare("
@@ -1114,16 +1271,43 @@ if (!function_exists('generateSkillPracticeQuestions')) {
         $table = $table_map[$section] ?? null;
         if (!$table) return;
 
-        if ($skill_type) {
-            $stmt = $conn->prepare("SELECT id FROM $table WHERE question_type = ? AND status = 'active' ORDER BY RAND() LIMIT ?");
-            $stmt->bind_param("si", $skill_type, $limit);
-        } else {
-            $stmt = $conn->prepare("SELECT id FROM $table WHERE status = 'active' ORDER BY RAND() LIMIT ?");
-            $stmt->bind_param("i", $limit);
+        $has_tag_column = false;
+        $col_check = $conn->query("SHOW COLUMNS FROM $table LIKE 'question_tag'");
+        if ($col_check && $col_check->num_rows > 0) {
+            $has_tag_column = true;
         }
-        $stmt->execute();
-        $questions = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
-        $stmt->close();
+
+        $questions = [];
+        if ($skill_type) {
+            if ($has_tag_column) {
+                $stmt = $conn->prepare("SELECT id FROM $table WHERE question_tag = ? AND status = 'active' ORDER BY RAND() LIMIT ?");
+                if ($stmt) {
+                    $stmt->bind_param("si", $skill_type, $limit);
+                    $stmt->execute();
+                    $questions = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+                    $stmt->close();
+                }
+            }
+            if (empty($questions)) {
+                // Fallback for deployments where question_type held skill tags
+                $stmt = $conn->prepare("SELECT id FROM $table WHERE question_type = ? AND status = 'active' ORDER BY RAND() LIMIT ?");
+                if ($stmt) {
+                    $stmt->bind_param("si", $skill_type, $limit);
+                    $stmt->execute();
+                    $questions = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+                    $stmt->close();
+                }
+            }
+        }
+        if (empty($questions)) {
+            $stmt = $conn->prepare("SELECT id FROM $table WHERE status = 'active' ORDER BY RAND() LIMIT ?");
+            if ($stmt) {
+                $stmt->bind_param("i", $limit);
+                $stmt->execute();
+                $questions = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+                $stmt->close();
+            }
+        }
 
         $order_num = 1;
         $ins = $conn->prepare("INSERT INTO test_questions (test_session, user_id, question_id, section, question_order) VALUES (?, ?, ?, ?, ?)");
@@ -1184,10 +1368,10 @@ if (!function_exists('getReviewData')) {
             JOIN $table s ON tq.question_id = s.id
             LEFT JOIN jawaban_user ju ON ju.id_soal = tq.question_id 
                 AND ju.test_session = tq.test_session AND ju.section = tq.section
-            WHERE tq.test_session = ? AND tq.section = ?
+            WHERE tq.test_session = ? AND tq.section = ? AND tq.user_id = ?
             ORDER BY tq.question_order ASC
         ");
-        $stmt->bind_param("ss", $test_session, $section);
+        $stmt->bind_param("ssi", $test_session, $section, $user_id);
         $stmt->execute();
         return $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
     }
@@ -1260,8 +1444,21 @@ if (!function_exists('getSkillQuestionCount')) {
         $table = $table_map[$section] ?? null;
         if (!$table) return 0;
 
-        $stmt = $conn->prepare("SELECT COUNT(*) as cnt FROM $table WHERE question_type = ? AND status = 'active'");
-        $stmt->bind_param("s", $skill_type);
+        $has_tag_column = false;
+        $col_check = $conn->query("SHOW COLUMNS FROM $table LIKE 'question_tag'");
+        if ($col_check && $col_check->num_rows > 0) {
+            $has_tag_column = true;
+        }
+
+        if ($skill_type && $has_tag_column) {
+            $stmt = $conn->prepare("SELECT COUNT(*) as cnt FROM $table WHERE question_tag = ? AND status = 'active'");
+            $stmt->bind_param("s", $skill_type);
+            $stmt->execute();
+            $row = $stmt->get_result()->fetch_assoc();
+            return (int)($row['cnt'] ?? 0);
+        }
+
+        $stmt = $conn->prepare("SELECT COUNT(*) as cnt FROM $table WHERE status = 'active'");
         $stmt->execute();
         $row = $stmt->get_result()->fetch_assoc();
         return (int)($row['cnt'] ?? 0);
@@ -1306,10 +1503,7 @@ if (!function_exists('calculateIeltsSectionCorrect')) {
         }
         $table = $map[$section];
         $stmt = $conn->prepare("
-            SELECT COUNT(*) AS total,
-                   COALESCE(SUM(CASE WHEN ju.jawaban IS NOT NULL
-                        AND UPPER(TRIM(ju.jawaban)) COLLATE utf8mb4_unicode_ci = UPPER(TRIM(q.correct_answer)) COLLATE utf8mb4_unicode_ci
-                        THEN 1 ELSE 0 END), 0) AS correct
+            SELECT ju.jawaban AS user_answer, q.correct_answer AS correct_answer
             FROM test_questions tq
             JOIN $table q ON tq.question_id = q.id
             LEFT JOIN jawaban_user ju ON ju.id_soal = tq.question_id
@@ -1319,11 +1513,19 @@ if (!function_exists('calculateIeltsSectionCorrect')) {
         ");
         $stmt->bind_param("ss", $test_session, $section);
         $stmt->execute();
-        $row = $stmt->get_result()->fetch_assoc();
+        $result = $stmt->get_result();
+        $total = 0;
+        $correct = 0;
+        while ($row = $result->fetch_assoc()) {
+            $total++;
+            if (areIeltsAnswersEquivalent($row['user_answer'] ?? '', $row['correct_answer'] ?? '')) {
+                $correct++;
+            }
+        }
         $stmt->close();
         return [
-            'total' => (int)($row['total'] ?? 0),
-            'correct' => (int)($row['correct'] ?? 0),
+            'total' => $total,
+            'correct' => $correct,
         ];
     }
 }
@@ -1429,6 +1631,12 @@ if (!function_exists('finalizeIeltsTestResult')) {
         $stmt->bind_param($types, ...$params);
         $stmt->execute();
         $stmt->close();
+
+        try {
+            recordWrongAnswers((int)$user_id, $test_session);
+        } catch (\Throwable $e) {
+            error_log('recordWrongAnswers failed: ' . $e->getMessage());
+        }
 
         $stmt = $conn->prepare("SELECT * FROM test_results WHERE test_session = ? LIMIT 1");
         $stmt->bind_param("s", $test_session);

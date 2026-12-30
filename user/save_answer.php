@@ -35,10 +35,10 @@ if ($action === 'log_violation') {
 
 // Get POST data
 $question_id = isset($_POST['question_id']) ? (int)$_POST['question_id'] : 0;
-$answer = isset($_POST['answer']) ? trim($_POST['answer']) : '';
+$answer = isset($_POST['answer']) && is_string($_POST['answer']) ? trim($_POST['answer']) : '';
 
 // Validate input
-if ($question_id <= 0 || empty($answer)) {
+if ($question_id <= 0 || $answer === '') {
     echo json_encode(['success' => false, 'error' => 'Invalid input']);
     exit();
 }
@@ -75,6 +75,7 @@ try {
         echo json_encode(['success' => false, 'error' => 'Failed to save answer']);
     }
 } catch (Exception $e) {
-    echo json_encode(['success' => false, 'error' => 'Server error: ' . $e->getMessage()]);
+    error_log('save_answer failed: ' . $e->getMessage());
+    echo json_encode(['success' => false, 'error' => 'Failed to save answer']);
 }
 ?>

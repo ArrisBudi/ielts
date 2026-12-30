@@ -1,34 +1,45 @@
 <?php
-session_start();
+require_once 'includes/security.php';
+start_secure_session();
 require_once 'includes/config.php';
 
-// Remove session from user_sessions table before destroying
+// Remove session from active_sessions table (same table login.php writes to)
 if (isset($_SESSION['user_id'])) {
     $sessionId = session_id();
+    $userId = (int)$_SESSION['user_id'];
     try {
-        $conn->query("CREATE TABLE IF NOT EXISTS user_sessions (
-            id INT AUTO_INCREMENT PRIMARY KEY,
-            user_id INT NOT NULL,
-            session_id VARCHAR(128) NOT NULL,
-            device_info VARCHAR(255) DEFAULT NULL,
-            ip_address VARCHAR(45) DEFAULT NULL,
-            login_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-            last_active_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-            INDEX idx_user_id (user_id),
-            UNIQUE KEY unique_session (session_id)
-        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
-
-        $stmt = $conn->prepare("DELETE FROM user_sessions WHERE session_id = ?");
+        $stmt = $conn->prepare("DELETE FROM active_sessions WHERE session_id = ?");
         if ($stmt) {
             $stmt->bind_param("s", $sessionId);
             $stmt->execute();
+            $stmt->close();
+        }
+        if (!empty($_SESSION['device_fp'])) {
+            $deviceFp = $_SESSION['device_fp'];
+            $stmt2 = $conn->prepare("DELETE FROM active_sessions WHERE user_id = ? AND device_fingerprint = ?");
+            if ($stmt2) {
+                $stmt2->bind_param("is", $userId, $deviceFp);
+                $stmt2->execute();
+                $stmt2->close();
+            }
         }
     } catch (Exception $e) {
-        // Silently ignore if table doesn't exist yet
+        error_log('Logout session cleanup failed: ' . $e->getMessage());
     }
 }
 
-session_unset();
+$_SESSION = [];
+if (ini_get('session.use_cookies')) {
+    $p = session_get_cookie_params();
+    setcookie(session_name(), '', [
+        'expires' => time() - 42000,
+        'path' => $p['path'],
+        'domain' => $p['domain'],
+        'secure' => $p['secure'],
+        'httponly' => $p['httponly'],
+        'samesite' => $p['samesite'] ?? 'Lax',
+    ]);
+}
 session_destroy();
 header("Location: login.php");
 exit();

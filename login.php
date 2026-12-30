@@ -1,5 +1,6 @@
 <?php
-session_start();
+require_once 'includes/security.php';
+start_secure_session();
 require_once 'includes/config.php';
 require_once 'includes/settings.php';
 
@@ -14,67 +15,79 @@ $error = '';
 $success = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $username = trim($_POST['username'] ?? '');
-    $password = $_POST['password'] ?? '';
-
-    if (empty($username) || empty($password)) {
-        $error = 'Please enter both username and password.';
+    if (!csrf_verify()) {
+        $error = 'Invalid session token. Please refresh the page and try again.';
+    } elseif (login_throttle_is_locked()) {
+        $error = 'Too many failed attempts. Please try again later.';
     } else {
-        $stmt = $conn->prepare("SELECT * FROM users WHERE username = ? OR email = ?");
-        $stmt->bind_param("ss", $username, $username);
-        $stmt->execute();
-        $result = $stmt->get_result();
+        $username = trim($_POST['username'] ?? '');
+        $password = $_POST['password'] ?? '';
 
-        if ($result->num_rows === 1) {
-            $user = $result->fetch_assoc();
+        if (empty($username) || empty($password)) {
+            $error = 'Please enter both username and password.';
+        } else {
+            $stmt = $conn->prepare("SELECT * FROM users WHERE username = ? OR email = ?");
+            $stmt->bind_param("ss", $username, $username);
+            $stmt->execute();
+            $result = $stmt->get_result();
 
-            if (password_verify($password, $user['password'])) {
-                // Check device limit
-                $device_fp = md5($_SERVER['HTTP_USER_AGENT'] . $_SERVER['REMOTE_ADDR']);
+            if ($result->num_rows === 1) {
+                $user = $result->fetch_assoc();
 
-                // Clean old sessions (>24h)
-                $clean_stmt = $conn->prepare("DELETE FROM active_sessions WHERE user_id = ? AND last_activity < DATE_SUB(NOW(), INTERVAL 24 HOUR)");
-                $clean_stmt->bind_param("i", $user['id_user']);
-                $clean_stmt->execute();
-                $clean_stmt->close();
+                if (password_verify($password, $user['password'])) {
+                    // Check device limit
+                    $device_fp = md5(($_SERVER['HTTP_USER_AGENT'] ?? '') . ($_SERVER['REMOTE_ADDR'] ?? ''));
 
-                // Count active sessions
-                $count_stmt = $conn->prepare("SELECT COUNT(DISTINCT device_fingerprint) as cnt FROM active_sessions WHERE user_id = ? AND device_fingerprint != ?");
-                $count_stmt->bind_param("is", $user['id_user'], $device_fp);
-                $count_stmt->execute();
-                $active_count = $count_stmt->get_result()->fetch_assoc()['cnt'];
-                $count_stmt->close();
+                    // Clean old sessions (>24h)
+                    $clean_stmt = $conn->prepare("DELETE FROM active_sessions WHERE user_id = ? AND last_activity < DATE_SUB(NOW(), INTERVAL 24 HOUR)");
+                    $clean_stmt->bind_param("i", $user['id_user']);
+                    $clean_stmt->execute();
+                    $clean_stmt->close();
 
-                $max_devices = 2;
-                if ($active_count >= $max_devices) {
-                    $error = 'Maximum device limit reached (' . $max_devices . ' devices). Please log out from another device first.';
+                    // Count active sessions
+                    $count_stmt = $conn->prepare("SELECT COUNT(DISTINCT device_fingerprint) as cnt FROM active_sessions WHERE user_id = ? AND device_fingerprint != ?");
+                    $count_stmt->bind_param("is", $user['id_user'], $device_fp);
+                    $count_stmt->execute();
+                    $active_count = $count_stmt->get_result()->fetch_assoc()['cnt'];
+                    $count_stmt->close();
+
+                    $max_devices = 2;
+                    if ($active_count >= $max_devices) {
+                        $error = 'Maximum device limit reached (' . $max_devices . ' devices). Please log out from another device first.';
+                    } else {
+                        // Prevent session fixation
+                        session_regenerate_id(true);
+                        login_throttle_clear();
+
+                        // Register session
+                        $session_id_val = session_id();
+                        $reg_stmt = $conn->prepare("INSERT INTO active_sessions (user_id, session_id, device_fingerprint, ip_address, user_agent, last_activity) VALUES (?, ?, ?, ?, ?, NOW()) ON DUPLICATE KEY UPDATE last_activity = NOW(), session_id = ?");
+                        $ip = $_SERVER['REMOTE_ADDR'] ?? '';
+                        $ua = $_SERVER['HTTP_USER_AGENT'] ?? '';
+                        $reg_stmt->bind_param("isssss", $user['id_user'], $session_id_val, $device_fp, $ip, $ua, $session_id_val);
+                        $reg_stmt->execute();
+                        $reg_stmt->close();
+
+                        // Set session vars
+                        $_SESSION['user_id'] = $user['id_user'];
+                        $_SESSION['username'] = $user['username'];
+                        $_SESSION['full_name'] = $user['full_name'];
+                        $_SESSION['role'] = $user['role'];
+                        $_SESSION['device_fp'] = $device_fp;
+
+                        header("Location: " . ($user['role'] === 'admin' ? 'admin/' : 'user/'));
+                        exit();
+                    }
                 } else {
-                    // Register session
-                    $session_id_val = session_id();
-                    $reg_stmt = $conn->prepare("INSERT INTO active_sessions (user_id, session_id, device_fingerprint, ip_address, user_agent, last_activity) VALUES (?, ?, ?, ?, ?, NOW()) ON DUPLICATE KEY UPDATE last_activity = NOW(), session_id = ?");
-                    $ip = $_SERVER['REMOTE_ADDR'];
-                    $ua = $_SERVER['HTTP_USER_AGENT'];
-                    $reg_stmt->bind_param("isssss", $user['id_user'], $session_id_val, $device_fp, $ip, $ua, $session_id_val);
-                    $reg_stmt->execute();
-                    $reg_stmt->close();
-
-                    // Set session vars
-                    $_SESSION['user_id'] = $user['id_user'];
-                    $_SESSION['username'] = $user['username'];
-                    $_SESSION['full_name'] = $user['full_name'];
-                    $_SESSION['role'] = $user['role'];
-                    $_SESSION['device_fp'] = $device_fp;
-
-                    header("Location: " . ($user['role'] === 'admin' ? 'admin/' : 'user/'));
-                    exit();
+                    login_throttle_record_failure();
+                    $error = 'Invalid username or password';
                 }
             } else {
-                $error = 'Invalid password. Please try again.';
+                login_throttle_record_failure();
+                $error = 'Invalid username or password';
             }
-        } else {
-            $error = 'Account not found. Please check your username or email.';
+            $stmt->close();
         }
-        $stmt->close();
     }
 }
 
@@ -330,6 +343,7 @@ $website_title = getWebsiteTitle();
                 <?php endif; ?>
 
                 <form method="POST" action="login.php" id="loginForm">
+                    <?php echo csrf_field(); ?>
                     <div class="mb-3">
                         <label class="form-label-custom">Username or Email</label>
                         <div class="input-icon-wrap">

@@ -18,7 +18,7 @@ $user_id = $_SESSION['user_id'];
 $test_session = $_SESSION['test_session'];
 
 $question_id = $_POST['question_id'] ?? null;
-$answer = $_POST['answer'] ?? '';
+$answer = isset($_POST['answer']) && is_string($_POST['answer']) ? $_POST['answer'] : '';
 $section = $_POST['section'] ?? null;
 $test_type = $_POST['test_type'] ?? null;
 $question_num = $_POST['question_num'] ?? 0;

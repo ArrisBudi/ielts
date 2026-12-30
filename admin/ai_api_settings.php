@@ -48,7 +48,11 @@ $defaults = [
 // Handle Form Submission
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     $active_provider = $_POST['active_provider'] ?? 'groq';
-    
+    $allowed_providers = ['groq', 'openai', 'gemini', 'openrouter'];
+    if (!in_array($active_provider, $allowed_providers, true)) {
+        $active_provider = 'groq';
+    }
+
     // Save Active Provider
     if (saveSetting('active_ai_api', 'ai_config_' . $active_provider)) {
         $success = "Settings updated successfully!";
@@ -56,37 +60,24 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         $error = "Failed to update active provider.";
     }
 
-    // Save Groq Config
-    $groq_config = [
-        'provider' => 'groq',
-        'api_key' => trim($_POST['groq_api_key']),
-        'llm' => trim($_POST['groq_model'])
-    ];
-    saveSetting('ai_config_groq', json_encode($groq_config));
+    // Save provider configs; preserve stored API key when the field is submitted empty
+    foreach ($allowed_providers as $provider) {
+        $existingJson = getSetting('ai_config_' . $provider);
+        $existing = $existingJson ? json_decode($existingJson, true) : null;
+        if (!is_array($existing)) {
+            $existing = $defaults[$provider];
+        }
+        $postedKey = trim($_POST[$provider . '_api_key'] ?? '');
+        $apiKey = ($postedKey !== '') ? $postedKey : ($existing['api_key'] ?? '');
+        $model = trim($_POST[$provider . '_model'] ?? ($existing['llm'] ?? $defaults[$provider]['llm']));
 
-    // Save OpenAI Config
-    $openai_config = [
-        'provider' => 'openai',
-        'api_key' => trim($_POST['openai_api_key']),
-        'llm' => trim($_POST['openai_model'])
-    ];
-    saveSetting('ai_config_openai', json_encode($openai_config));
-
-    // Save Gemini Config
-    $gemini_config = [
-        'provider' => 'gemini',
-        'api_key' => trim($_POST['gemini_api_key']),
-        'llm' => trim($_POST['gemini_model'])
-    ];
-    saveSetting('ai_config_gemini', json_encode($gemini_config));
-
-    // Save OpenRouter Config
-    $openrouter_config = [
-        'provider' => 'openrouter',
-        'api_key' => trim($_POST['openrouter_api_key']),
-        'llm' => trim($_POST['openrouter_model'])
-    ];
-    saveSetting('ai_config_openrouter', json_encode($openrouter_config));
+        $config = [
+            'provider' => $provider,
+            'api_key' => $apiKey,
+            'llm' => $model,
+        ];
+        saveSetting('ai_config_' . $provider, json_encode($config));
+    }
 }
 
 // Get Current Settings
@@ -433,8 +424,8 @@ $provider_meta = [
                                                 <div class="api-key-wrapper">
                                                     <input type="password" class="form-control" name="<?php echo $key; ?>_api_key"
                                                         id="<?php echo $key; ?>_api_key"
-                                                        value="<?php echo htmlspecialchars($configs[$key]['api_key'] ?? ''); ?>"
-                                                        placeholder="Enter your <?php echo $meta['label']; ?> API key...">
+                                                        value=""
+                                                        placeholder="<?php echo !empty($configs[$key]['api_key']) ? '•••••• (tersimpan) — leave blank to keep' : 'Enter your ' . htmlspecialchars($meta['label']) . ' API key...'; ?>">
                                                     <button type="button" class="toggle-visibility"
                                                         onclick="toggleKey('<?php echo $key; ?>_api_key')">
                                                         <i class="fas fa-eye"></i>

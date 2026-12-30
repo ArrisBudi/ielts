@@ -2,7 +2,6 @@
 session_start();
 require_once '../includes/config.php';
 require_once '../includes/settings.php';
-require_once '../includes/demo_data.php';
 
 // Check if user is logged in and is student or admin
 if (!isset($_SESSION['user_id']) || !isset($_SESSION['role']) || ($_SESSION['role'] !== 'student' && $_SESSION['role'] !== 'admin')) {
@@ -24,8 +23,8 @@ while ($row = $result->fetch_assoc()) {
 // Defaults
 $defaults = [
     'cert_title' => 'Certificate of Achievement',
-    'cert_subtitle' => 'Test of English as a Foreign Language<br><strong>Institutional Testing Program (IELTS Academic)</strong>',
-    'cert_body' => 'This is to certify that<br><br><div class="student-name">{name}</div><br><br>has successfully completed the IELTS Institutional Testing Program<br>and demonstrated English language proficiency at the<br><br><div class="level-badge"><i class="fas fa-award me-2"></i>{level} Level</div>',
+    'cert_subtitle' => 'International English Language Testing System<br><strong>IELTS Academic</strong>',
+    'cert_body' => 'This is to certify that<br><br><div class="student-name">{name}</div><br><br>has successfully completed the IELTS Academic practice test<br>and demonstrated English language proficiency at the<br><br><div class="level-badge"><i class="fas fa-award me-2"></i>{level} Level</div>',
     'cert_signature_name' => 'IELTS Academic Administrator',
     'cert_signature_title' => 'Digital Certificate',
     'cert_primary_color' => '#2859bd',
@@ -37,17 +36,17 @@ $test_session = $_GET['session'] ?? '';
 $preview_mode = $_GET['preview_mode'] ?? 0;
 
 if ($preview_mode) {
-    // Dummy data for preview
+    // Explicit preview mode with IELTS band sample data
     $result = [
         'full_name' => 'John Doe',
         'username' => 'johndoe',
-        'total_score' => 550,
-        'listening_score' => 55,
-        'listening_correct' => 38,
-        'structure_score' => 55,
-        'structure_correct' => 32,
-        'reading_score' => 55,
-        'reading_correct' => 40,
+        'overall_band' => 6.5,
+        'listening_band' => 6.5,
+        'reading_band' => 7.0,
+        'writing_band' => 6.0,
+        'speaking_band' => 6.5,
+        'listening_correct' => 30,
+        'reading_correct' => 32,
         'test_session' => 'PREVIEW_SESSION',
         'completed_at' => date('Y-m-d H:i:s')
     ];
@@ -80,37 +79,75 @@ if ($preview_mode) {
     $result = $stmt->get_result()->fetch_assoc();
 }
 
-// If no result found, create demo certificate data using shared function
+// If no result found, show a clear error instead of fake scores
 if (!$result) {
-    // Get consistent demo data
-    $demo_data = getDemoTestData($_SESSION['user_id'], $test_session);
-
-    // Create demo certificate data
-    $result = array_merge($demo_data, [
-        'full_name' => $_SESSION['full_name'],
-        'username' => $_SESSION['username']
-    ]);
+    http_response_code(404);
+    header('Content-Type: text/html; charset=utf-8');
+    $safeTitle = htmlspecialchars($website_title);
+    echo "<!DOCTYPE html><html lang='en'><head><meta charset='UTF-8'><title>Result Not Found</title>";
+    echo "<link href='https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css' rel='stylesheet'></head>";
+    echo "<body class='bg-light'><div class='container py-5'><div class='card border-0 shadow-sm rounded-4 mx-auto' style='max-width:560px;'>";
+    echo "<div class='card-body p-4 text-center'><h1 class='h4 fw-bold mb-2'>Result Not Found</h1>";
+    echo "<p class='text-muted mb-4'>No test result was found for this session. Please complete a test first or open the certificate from your result page.</p>";
+    echo "<a href='index.php' class='btn btn-primary rounded-pill px-4'>Back to Dashboard</a></div></div></div>";
+    echo "<p class='text-center text-muted small mt-3'>{$safeTitle}</p></body></html>";
+    exit;
 }
 
-function getScoreLevelSimple($score)
+function exportResolveBand($row, $bandKey, $scoreKey = null, $isOverall = false)
 {
-    if ($score >= 600)
+    if (isset($row[$bandKey]) && $row[$bandKey] !== null && $row[$bandKey] !== '' && is_numeric($row[$bandKey])) {
+        return (float)$row[$bandKey];
+    }
+    if ($scoreKey && isset($row[$scoreKey]) && is_numeric($row[$scoreKey])) {
+        $v = (float)$row[$scoreKey];
+        if ($v <= 9) {
+            return $v;
+        }
+        if ($isOverall) {
+            return $v > 90 ? round($v / 100, 1) : round($v / 10, 1);
+        }
+        return $v <= 68 ? round($v / 10, 1) : round($v / 100, 1);
+    }
+    return 0.0;
+}
+
+function getScoreLevelSimple($band)
+{
+    if ($band >= 8.0)
         return 'Excellent';
-    if ($score >= 550)
+    if ($band >= 7.0)
         return 'Good';
-    if ($score >= 500)
+    if ($band >= 6.0)
         return 'Fair';
-    if ($score >= 450)
+    if ($band >= 5.0)
         return 'Limited';
     return 'Weak';
 }
 
-$level = getScoreLevelSimple($result['total_score']);
+$overall_band = exportResolveBand($result, 'overall_band', 'total_score', true);
+$listening_band = exportResolveBand($result, 'listening_band', 'listening_score');
+$reading_band = exportResolveBand($result, 'reading_band', 'reading_score');
+$writing_band = exportResolveBand($result, 'writing_band', 'writing_score');
+$speaking_band = exportResolveBand($result, 'speaking_band', 'speaking_score');
+$listening_correct = isset($result['listening_correct']) ? (int)$result['listening_correct'] : null;
+$reading_correct = isset($result['reading_correct']) ? (int)$result['reading_correct'] : null;
+
+$level = getScoreLevelSimple($overall_band);
+
+$completed_at = !empty($result['completed_at']) ? strtotime($result['completed_at']) : time();
+$result_date = date('F j, Y', $completed_at);
 
 // Replace placeholders in body text
 $body_text = str_replace(
     ['{name}', '{score}', '{level}', '{date}', '{session}'],
-    [htmlspecialchars($result['full_name']), $result['total_score'], $level, date('F j, Y', strtotime($result['completed_at'])), $result['test_session']],
+    [
+        htmlspecialchars($result['full_name']),
+        number_format($overall_band, 1),
+        htmlspecialchars($level),
+        htmlspecialchars($result_date),
+        htmlspecialchars($result['test_session'])
+    ],
     $cert_settings['cert_body']
 );
 
@@ -468,40 +505,45 @@ ob_start();
             <?php echo $body_text; ?>
 
             <div class="score-section">
-                <div class="total-score"><?php echo $result['total_score']; ?></div>
-                <div class="score-label">Total Score (out of 677)</div>
+                <div class="total-score"><?php echo number_format($overall_band, 1); ?></div>
+                <div class="score-label">Overall Band (IELTS 0.0 – 9.0)</div>
 
                 <div class="section-scores">
                     <div class="section-score">
                         <h4><i class="fas fa-headphones me-1"></i>Listening</h4>
-                        <div class="score"><?php echo $result['listening_score']; ?></div>
-                        <small><?php echo $result['listening_correct']; ?>/48 correct</small>
-                    </div>
-                    <div class="section-score">
-                        <h4><i class="fas fa-spell-check me-1"></i>Structure</h4>
-                        <div class="score"><?php echo $result['structure_score']; ?></div>
-                        <small><?php echo $result['structure_correct']; ?>/40 correct</small>
+                        <div class="score"><?php echo number_format($listening_band, 1); ?></div>
+                        <small><?php echo $listening_correct !== null ? $listening_correct . '/40 correct' : 'Band score'; ?></small>
                     </div>
                     <div class="section-score">
                         <h4><i class="fas fa-book-open me-1"></i>Reading</h4>
-                        <div class="score"><?php echo $result['reading_score']; ?></div>
-                        <small><?php echo $result['reading_correct']; ?>/50 correct</small>
+                        <div class="score"><?php echo number_format($reading_band, 1); ?></div>
+                        <small><?php echo $reading_correct !== null ? $reading_correct . '/40 correct' : 'Band score'; ?></small>
+                    </div>
+                    <div class="section-score">
+                        <h4><i class="fas fa-pen-nib me-1"></i>Writing</h4>
+                        <div class="score"><?php echo number_format($writing_band, 1); ?></div>
+                        <small>Band score</small>
+                    </div>
+                    <div class="section-score">
+                        <h4><i class="fas fa-microphone me-1"></i>Speaking</h4>
+                        <div class="score"><?php echo number_format($speaking_band, 1); ?></div>
+                        <small>Band score</small>
                     </div>
                 </div>
             </div>
 
             <div class="achievement" style="font-size: 1rem; color: #666; margin-top: 20px;">
                 <strong>Score Interpretation:</strong> <?php
-                if ($result['total_score'] >= 600)
-                    echo "University level proficiency";
-                elseif ($result['total_score'] >= 550)
-                    echo "Advanced proficiency";
-                elseif ($result['total_score'] >= 500)
-                    echo "Intermediate proficiency";
-                elseif ($result['total_score'] >= 450)
-                    echo "Basic proficiency";
+                if ($overall_band >= 8.0)
+                    echo "Expert proficiency (C2)";
+                elseif ($overall_band >= 7.0)
+                    echo "Very good proficiency (C1)";
+                elseif ($overall_band >= 5.5)
+                    echo "Competent proficiency (B2)";
+                elseif ($overall_band >= 4.0)
+                    echo "Limited proficiency (B1)";
                 else
-                    echo "Elementary proficiency";
+                    echo "Extremely limited proficiency (A2)";
                 ?>
             </div>
         </div>
@@ -509,9 +551,9 @@ ob_start();
         <div class="footer">
             <div class="date">
                 <strong><i class="fas fa-calendar me-1"></i>Test Date:</strong><br>
-                <?php echo date('F j, Y', strtotime($result['completed_at'])); ?><br><br>
+                <?php echo htmlspecialchars($result_date); ?><br><br>
                 <strong><i class="fas fa-id-card me-1"></i>Session ID:</strong><br>
-                <code><?php echo $result['test_session']; ?></code><br><br>
+                <code><?php echo htmlspecialchars($result['test_session']); ?></code><br><br>
                 <strong><i class="fas fa-user me-1"></i>Student ID:</strong><br>
                 <?php echo htmlspecialchars($result['username']); ?>
             </div>

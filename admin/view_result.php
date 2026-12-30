@@ -7,7 +7,6 @@ error_reporting(E_ALL);
 session_start();
 require_once '../includes/config.php';
 require_once '../includes/settings.php';
-require_once '../includes/demo_data.php';
 
 // Get website settings
 $website_title = getWebsiteTitle();
@@ -54,11 +53,14 @@ try {
         $conn->query("
             CREATE TABLE IF NOT EXISTS user_syllabus (
                 id INT AUTO_INCREMENT PRIMARY KEY,
-                user_id INT NOT NULL,
+                user_id INT NULL,
+                id_user INT NULL,
                 test_session VARCHAR(100) NOT NULL,
-                syllabus_content TEXT,
+                syllabus_content LONGTEXT,
+                syllabus_data LONGTEXT,
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-                KEY idx_user_session (user_id, test_session)
+                KEY idx_user_session (user_id, test_session),
+                KEY idx_id_user_session (id_user, test_session)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
         ");
 
@@ -86,37 +88,113 @@ function safeQuery($conn, $sql)
     return $result;
 }
 
-// Get detailed answers for each section
-$listening_answers = safeQuery($conn, "
-    SELECT ju.*, sl.pertanyaan, sl.opsi_a, sl.opsi_b, sl.opsi_c, sl.opsi_d, sl.jawaban_benar, sl.id_soal,
-           COALESCE(al.judul, 'Unknown Audio') as audio_title
-    FROM jawaban_user ju
-    JOIN soal_listening sl ON ju.id_soal = sl.id_soal
-    LEFT JOIN audio_listening al ON sl.id_audio = al.id_audio
-    WHERE ju.test_session = '{$result['test_session']}' AND ju.section = 'listening'
-    ORDER BY sl.id_soal
+// Resolve IELTS bands (with legacy fallback)
+function viewResolveBand($row, $bandKey, $scoreKey = null, $isOverall = false)
+{
+    if (isset($row[$bandKey]) && $row[$bandKey] !== null && $row[$bandKey] !== '' && is_numeric($row[$bandKey])) {
+        return (float)$row[$bandKey];
+    }
+    if ($scoreKey && isset($row[$scoreKey]) && is_numeric($row[$scoreKey])) {
+        $v = (float)$row[$scoreKey];
+        if ($v <= 9) {
+            return $v;
+        }
+        if ($isOverall) {
+            return $v > 90 ? round($v / 100, 1) : round($v / 10, 1);
+        }
+        return $v <= 68 ? round($v / 10, 1) : round($v / 100, 1);
+    }
+    return 0.0;
+}
+
+function viewBandLevel($band)
+{
+    if ($band >= 8.0)
+        return ['Excellent', 'success'];
+    if ($band >= 7.0)
+        return ['Good', 'primary'];
+    if ($band >= 6.0)
+        return ['Fair', 'warning'];
+    if ($band >= 5.0)
+        return ['Limited', 'info'];
+    return ['Weak', 'danger'];
+}
+
+function viewFetchRows($conn, $sql)
+{
+    try {
+        $res = $conn->query($sql);
+        if (!$res) {
+            return [];
+        }
+        $rows = [];
+        while ($row = $res->fetch_assoc()) {
+            $rows[] = $row;
+        }
+        return $rows;
+    } catch (Throwable $e) {
+        return [];
+    }
+}
+
+function viewCountCorrect($rows)
+{
+    $correct = 0;
+    foreach ($rows as $row) {
+        $userAnswer = trim((string)($row['jawaban'] ?? ''));
+        $correctAnswer = trim((string)($row['jawaban_benar'] ?? ''));
+        if ($userAnswer !== '' && strtoupper($userAnswer) === strtoupper($correctAnswer)) {
+            $correct++;
+        }
+    }
+    return $correct;
+}
+
+$overall_band = viewResolveBand($result, 'overall_band', 'total_score', true);
+$listening_band = viewResolveBand($result, 'listening_band', 'listening_score');
+$reading_band = viewResolveBand($result, 'reading_band', 'reading_score');
+$writing_band = viewResolveBand($result, 'writing_band', 'writing_score');
+$speaking_band = viewResolveBand($result, 'speaking_band', 'speaking_score');
+
+$session_esc = $conn->real_escape_string($result['test_session']);
+
+// Get detailed answers for each IELTS section using the IELTS tables
+$listening_rows = viewFetchRows($conn, "
+    SELECT tq.question_order, ju.jawaban, ju.answered_at,
+           q.question_text AS pertanyaan, q.option_a AS opsi_a, q.option_b AS opsi_b,
+           q.option_c AS opsi_c, q.option_d AS opsi_d, q.correct_answer AS jawaban_benar,
+           q.id AS id_soal, COALESCE(a.title, 'Unknown Audio') AS audio_title
+    FROM test_questions tq
+    JOIN ielts_listening_questions q ON tq.question_id = q.id
+    LEFT JOIN ielts_audio a ON q.audio_id = a.id
+    LEFT JOIN jawaban_user ju ON ju.id_soal = tq.question_id
+        AND ju.test_session COLLATE utf8mb4_unicode_ci = tq.test_session COLLATE utf8mb4_unicode_ci
+        AND ju.section COLLATE utf8mb4_unicode_ci = tq.section COLLATE utf8mb4_unicode_ci
+    WHERE tq.test_session = '{$session_esc}' AND tq.section = 'listening'
+    ORDER BY tq.question_order ASC
 ");
 
-$structure_answers = safeQuery($conn, "
-    SELECT ju.*, ss.pertanyaan, ss.opsi_a, ss.opsi_b, ss.opsi_c, ss.opsi_d, ss.jawaban_benar, ss.nomor_soal, ss.part
-    FROM jawaban_user ju
-    JOIN soal_structure ss ON ju.id_soal = ss.id_soal
-    WHERE ju.test_session = '{$result['test_session']}' AND ju.section = 'structure'
-    ORDER BY ss.nomor_soal
+$reading_rows = viewFetchRows($conn, "
+    SELECT tq.question_order, ju.jawaban, ju.answered_at,
+           q.question_text AS pertanyaan, q.option_a AS opsi_a, q.option_b AS opsi_b,
+           q.option_c AS opsi_c, q.option_d AS opsi_d, q.correct_answer AS jawaban_benar,
+           q.id AS id_soal, COALESCE(p.title, 'Unknown Passage') AS passage_title
+    FROM test_questions tq
+    JOIN ielts_reading_questions q ON tq.question_id = q.id
+    LEFT JOIN ielts_passages p ON q.passage_id = p.id
+    LEFT JOIN jawaban_user ju ON ju.id_soal = tq.question_id
+        AND ju.test_session COLLATE utf8mb4_unicode_ci = tq.test_session COLLATE utf8mb4_unicode_ci
+        AND ju.section COLLATE utf8mb4_unicode_ci = tq.section COLLATE utf8mb4_unicode_ci
+    WHERE tq.test_session = '{$session_esc}' AND tq.section = 'reading'
+    ORDER BY tq.question_order ASC
 ");
 
-$reading_answers = safeQuery($conn, "
-    SELECT ju.*, sr.pertanyaan, sr.opsi_a, sr.opsi_b, sr.opsi_c, sr.opsi_d, sr.jawaban_benar, sr.id_soal,
-           COALESCE(tb.judul, 'Unknown Passage') as passage_title
-    FROM jawaban_user ju
-    JOIN soal_reading sr ON ju.id_soal = sr.id_soal
-    LEFT JOIN teks_bacaan tb ON sr.id_teks = tb.id_teks
-    WHERE ju.test_session = '{$result['test_session']}' AND ju.section = 'reading'
-    ORDER BY sr.id_soal
-");
+$listening_correct_count = viewCountCorrect($listening_rows);
+$reading_correct_count = viewCountCorrect($reading_rows);
+$listening_total_count = count($listening_rows);
+$reading_total_count = count($reading_rows);
 
-
-$level = getScoreLevel($result['total_score']);
+$level = viewBandLevel($overall_band);
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -426,7 +504,7 @@ $level = getScoreLevel($result['total_score']);
                                     </div>
                                     <div class="info-row">
                                         <span class="info-label">Duration</span>
-                                        <span class="info-value"><?php echo gmdate('H:i:s', $result['duration_seconds']); ?></span>
+                                        <span class="info-value"><?php echo gmdate('H:i:s', (int)($result['duration_seconds'] ?? 0)); ?></span>
                                     </div>
                                     <div class="info-row">
                                         <span class="info-label">Level</span>
@@ -440,9 +518,9 @@ $level = getScoreLevel($result['total_score']);
                     </div>
                     <div class="col-lg-4">
                         <div class="score-hero">
-                            <div class="score-number"><?php echo $result['total_score']; ?></div>
-                            <div class="score-label">Total Score</div>
-                            <div class="score-range">Range: 310 – 677</div>
+                            <div class="score-number"><?php echo number_format($overall_band, 1); ?></div>
+                            <div class="score-label">Overall Band</div>
+                            <div class="score-range">IELTS Band Scale: 0.0 – 9.0</div>
                             <div class="mt-3 d-flex flex-column gap-2">
                                 <a href="../user/export_pdf.php?session=<?php echo $result['test_session']; ?>"
                                     target="_blank" class="btn-action">
@@ -465,48 +543,63 @@ $level = getScoreLevel($result['total_score']);
 
                 <!-- Section Scores -->
                 <div class="row g-3 mb-4">
-                    <div class="col-md-4">
+                    <div class="col-md-6 col-lg-3">
                         <div class="section-score-card">
                             <div class="section-icon" style="background: #dbeafe; color: #2563eb;">
                                 <i class="fas fa-headphones"></i>
                             </div>
                             <div class="section-name">Listening</div>
                             <div class="d-flex justify-content-between align-items-end mt-1">
-                                <span class="score-val"><?php echo $result['listening_score']; ?></span>
-                                <span class="correct-val"><?php echo $result['listening_correct']; ?>/48 correct</span>
+                                <span class="score-val"><?php echo number_format($listening_band, 1); ?></span>
+                                <span class="correct-val"><?php echo $listening_correct_count; ?>/<?php echo $listening_total_count; ?> correct</span>
                             </div>
                             <div class="progress-thin">
-                                <div class="bar" style="width: <?php echo round(($result['listening_correct'] / 48) * 100); ?>%; background: #3b82f6;"></div>
+                                <div class="bar" style="width: <?php echo round(min(1, max(0, $listening_band / 9)) * 100); ?>%; background: #3b82f6;"></div>
                             </div>
                         </div>
                     </div>
-                    <div class="col-md-4">
-                        <div class="section-score-card">
-                            <div class="section-icon" style="background: #dcfce7; color: #16a34a;">
-                                <i class="fas fa-spell-check"></i>
-                            </div>
-                            <div class="section-name">Structure</div>
-                            <div class="d-flex justify-content-between align-items-end mt-1">
-                                <span class="score-val"><?php echo $result['structure_score']; ?></span>
-                                <span class="correct-val"><?php echo $result['structure_correct']; ?>/40 correct</span>
-                            </div>
-                            <div class="progress-thin">
-                                <div class="bar" style="width: <?php echo round(($result['structure_correct'] / 40) * 100); ?>%; background: #22c55e;"></div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col-md-4">
+                    <div class="col-md-6 col-lg-3">
                         <div class="section-score-card">
                             <div class="section-icon" style="background: #fef3c7; color: #d97706;">
                                 <i class="fas fa-book-open"></i>
                             </div>
                             <div class="section-name">Reading</div>
                             <div class="d-flex justify-content-between align-items-end mt-1">
-                                <span class="score-val"><?php echo $result['reading_score']; ?></span>
-                                <span class="correct-val"><?php echo $result['reading_correct']; ?>/50 correct</span>
+                                <span class="score-val"><?php echo number_format($reading_band, 1); ?></span>
+                                <span class="correct-val"><?php echo $reading_correct_count; ?>/<?php echo $reading_total_count; ?> correct</span>
                             </div>
                             <div class="progress-thin">
-                                <div class="bar" style="width: <?php echo round(($result['reading_correct'] / 50) * 100); ?>%; background: #f59e0b;"></div>
+                                <div class="bar" style="width: <?php echo round(min(1, max(0, $reading_band / 9)) * 100); ?>%; background: #f59e0b;"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6 col-lg-3">
+                        <div class="section-score-card">
+                            <div class="section-icon" style="background: #ede9fe; color: #7c3aed;">
+                                <i class="fas fa-pen-nib"></i>
+                            </div>
+                            <div class="section-name">Writing</div>
+                            <div class="d-flex justify-content-between align-items-end mt-1">
+                                <span class="score-val"><?php echo number_format($writing_band, 1); ?></span>
+                                <span class="correct-val">Band score</span>
+                            </div>
+                            <div class="progress-thin">
+                                <div class="bar" style="width: <?php echo round(min(1, max(0, $writing_band / 9)) * 100); ?>%; background: #8b5cf6;"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6 col-lg-3">
+                        <div class="section-score-card">
+                            <div class="section-icon" style="background: #dcfce7; color: #16a34a;">
+                                <i class="fas fa-microphone"></i>
+                            </div>
+                            <div class="section-name">Speaking</div>
+                            <div class="d-flex justify-content-between align-items-end mt-1">
+                                <span class="score-val"><?php echo number_format($speaking_band, 1); ?></span>
+                                <span class="correct-val">Band score</span>
+                            </div>
+                            <div class="progress-thin">
+                                <div class="bar" style="width: <?php echo round(min(1, max(0, $speaking_band / 9)) * 100); ?>%; background: #22c55e;"></div>
                             </div>
                         </div>
                     </div>
@@ -519,7 +612,7 @@ $level = getScoreLevel($result['total_score']);
                     <div class="answer-section-header">
                         <i class="fas fa-headphones"></i>
                         Listening Comprehension
-                        <span class="ms-auto text-muted" style="font-size: 0.78rem; font-weight: 500;"><?php echo $listening_answers->num_rows; ?> questions</span>
+                        <span class="ms-auto text-muted" style="font-size: 0.78rem; font-weight: 500;"><?php echo count($listening_rows); ?> questions</span>
                     </div>
                     <div class="table-responsive">
                         <table class="table-custom">
@@ -536,23 +629,23 @@ $level = getScoreLevel($result['total_score']);
                             <tbody>
                                 <?php
                                 $i = 1;
-                                while ($answer = $listening_answers->fetch_assoc()):
-                                    $is_correct = $answer['jawaban'] == $answer['jawaban_benar'];
+                                foreach ($listening_rows as $answer):
                                     $is_answered = !empty($answer['jawaban']);
+                                    $is_correct = $is_answered && strtoupper(trim((string)$answer['jawaban'])) === strtoupper(trim((string)($answer['jawaban_benar'] ?? '')));
                                     $row_class = $is_answered ? ($is_correct ? 'row-correct' : 'row-incorrect') : 'row-unanswered';
                                     ?>
                                     <tr class="<?php echo $row_class; ?>">
                                         <td class="fw-bold text-muted"><?php echo $i++; ?></td>
-                                        <td><span class="text-muted" style="font-size: 0.78rem;"><?php echo htmlspecialchars($answer['audio_title']); ?></span></td>
-                                        <td style="font-size: 0.8rem;"><?php echo $answer['pertanyaan']; ?></td>
+                                        <td><span class="text-muted" style="font-size: 0.78rem;"><?php echo htmlspecialchars($answer['audio_title'] ?? ''); ?></span></td>
+                                        <td style="font-size: 0.8rem;"><?php echo htmlspecialchars($answer['pertanyaan'] ?? ''); ?></td>
                                         <td>
                                             <?php if ($is_answered): ?>
-                                                <strong><?php echo $answer['jawaban']; ?></strong>
+                                                <strong><?php echo htmlspecialchars($answer['jawaban']); ?></strong>
                                             <?php else: ?>
                                                 <span class="text-muted" style="font-size: 0.75rem;">—</span>
                                             <?php endif; ?>
                                         </td>
-                                        <td><strong class="text-success"><?php echo $answer['jawaban_benar']; ?></strong></td>
+                                        <td><strong class="text-success"><?php echo htmlspecialchars($answer['jawaban_benar'] ?? ''); ?></strong></td>
                                         <td>
                                             <?php if (!$is_answered): ?>
                                                 <span class="result-icon unanswered"><i class="fas fa-minus"></i></span>
@@ -563,60 +656,7 @@ $level = getScoreLevel($result['total_score']);
                                             <?php endif; ?>
                                         </td>
                                     </tr>
-                                <?php endwhile; ?>
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-
-                <!-- Structure Answers -->
-                <div class="content-card p-0 overflow-hidden">
-                    <div class="answer-section-header">
-                        <i class="fas fa-spell-check"></i>
-                        Structure & Written Expression
-                        <span class="ms-auto text-muted" style="font-size: 0.78rem; font-weight: 500;"><?php echo $structure_answers->num_rows; ?> questions</span>
-                    </div>
-                    <div class="table-responsive">
-                        <table class="table-custom">
-                            <thead>
-                                <tr>
-                                    <th style="width: 45px;">Q#</th>
-                                    <th style="width: 86px;">Part</th>
-                                    <th>Question</th>
-                                    <th style="width: 80px;">Answer</th>
-                                    <th style="width: 80px;">Correct</th>
-                                    <th style="width: 55px;">Result</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <?php while ($answer = $structure_answers->fetch_assoc()):
-                                    $is_correct = $answer['jawaban'] == $answer['jawaban_benar'];
-                                    $is_answered = !empty($answer['jawaban']);
-                                    $row_class = $is_answered ? ($is_correct ? 'row-correct' : 'row-incorrect') : 'row-unanswered';
-                                    ?>
-                                    <tr class="<?php echo $row_class; ?>">
-                                        <td class="fw-bold text-muted"><?php echo $answer['nomor_soal']; ?></td>
-                                        <td><span class="part-badge">Part <?php echo $answer['part']; ?></span></td>
-                                        <td style="font-size: 0.8rem;"><?php echo $answer['pertanyaan']; ?></td>
-                                        <td>
-                                            <?php if ($is_answered): ?>
-                                                <strong><?php echo $answer['jawaban']; ?></strong>
-                                            <?php else: ?>
-                                                <span class="text-muted" style="font-size: 0.75rem;">—</span>
-                                            <?php endif; ?>
-                                        </td>
-                                        <td><strong class="text-success"><?php echo $answer['jawaban_benar']; ?></strong></td>
-                                        <td>
-                                            <?php if (!$is_answered): ?>
-                                                <span class="result-icon unanswered"><i class="fas fa-minus"></i></span>
-                                            <?php elseif ($is_correct): ?>
-                                                <span class="result-icon correct"><i class="fas fa-check"></i></span>
-                                            <?php else: ?>
-                                                <span class="result-icon incorrect"><i class="fas fa-times"></i></span>
-                                            <?php endif; ?>
-                                        </td>
-                                    </tr>
-                                <?php endwhile; ?>
+                                <?php endforeach; ?>
                             </tbody>
                         </table>
                     </div>
@@ -627,7 +667,7 @@ $level = getScoreLevel($result['total_score']);
                     <div class="answer-section-header">
                         <i class="fas fa-book-open"></i>
                         Reading Comprehension
-                        <span class="ms-auto text-muted" style="font-size: 0.78rem; font-weight: 500;"><?php echo $reading_answers->num_rows; ?> questions</span>
+                        <span class="ms-auto text-muted" style="font-size: 0.78rem; font-weight: 500;"><?php echo count($reading_rows); ?> questions</span>
                     </div>
                     <div class="table-responsive">
                         <table class="table-custom">
@@ -644,23 +684,23 @@ $level = getScoreLevel($result['total_score']);
                             <tbody>
                                 <?php
                                 $i = 1;
-                                while ($answer = $reading_answers->fetch_assoc()):
-                                    $is_correct = $answer['jawaban'] == $answer['jawaban_benar'];
+                                foreach ($reading_rows as $answer):
                                     $is_answered = !empty($answer['jawaban']);
+                                    $is_correct = $is_answered && strtoupper(trim((string)$answer['jawaban'])) === strtoupper(trim((string)($answer['jawaban_benar'] ?? '')));
                                     $row_class = $is_answered ? ($is_correct ? 'row-correct' : 'row-incorrect') : 'row-unanswered';
                                     ?>
                                     <tr class="<?php echo $row_class; ?>">
                                         <td class="fw-bold text-muted"><?php echo $i++; ?></td>
-                                        <td><span class="text-muted" style="font-size: 0.78rem;"><?php echo htmlspecialchars($answer['passage_title']); ?></span></td>
-                                        <td style="font-size: 0.8rem;"><?php echo $answer['pertanyaan']; ?></td>
+                                        <td><span class="text-muted" style="font-size: 0.78rem;"><?php echo htmlspecialchars($answer['passage_title'] ?? ''); ?></span></td>
+                                        <td style="font-size: 0.8rem;"><?php echo htmlspecialchars($answer['pertanyaan'] ?? ''); ?></td>
                                         <td>
                                             <?php if ($is_answered): ?>
-                                                <strong><?php echo $answer['jawaban']; ?></strong>
+                                                <strong><?php echo htmlspecialchars($answer['jawaban']); ?></strong>
                                             <?php else: ?>
                                                 <span class="text-muted" style="font-size: 0.75rem;">—</span>
                                             <?php endif; ?>
                                         </td>
-                                        <td><strong class="text-success"><?php echo $answer['jawaban_benar']; ?></strong></td>
+                                        <td><strong class="text-success"><?php echo htmlspecialchars($answer['jawaban_benar'] ?? ''); ?></strong></td>
                                         <td>
                                             <?php if (!$is_answered): ?>
                                                 <span class="result-icon unanswered"><i class="fas fa-minus"></i></span>
@@ -671,7 +711,7 @@ $level = getScoreLevel($result['total_score']);
                                             <?php endif; ?>
                                         </td>
                                     </tr>
-                                <?php endwhile; ?>
+                                <?php endforeach; ?>
                             </tbody>
                         </table>
                     </div>

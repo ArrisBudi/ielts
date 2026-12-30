@@ -12,6 +12,13 @@ $website_title = getWebsiteTitle();
 $message = '';
 $message_type = '';
 
+// Optional test_type support (only if the column exists)
+$has_test_type = false;
+$tt_col_res = $conn->query("SHOW COLUMNS FROM ielts_writing_prompts LIKE 'test_type'");
+if ($tt_col_res && $tt_col_res->num_rows > 0) {
+    $has_test_type = true;
+}
+
 // Handle form submissions
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = $_POST['action'] ?? '';
@@ -23,10 +30,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $model_answer = trim($_POST['model_answer'] ?? '');
         $min_words = $task_number === 1 ? 150 : 250;
         $difficulty = $_POST['difficulty'] ?? 'medium';
+        $test_type = in_array($_POST['test_type'] ?? 'academic', ['academic', 'general'], true) ? $_POST['test_type'] : 'academic';
         
         if (!empty($prompt_text)) {
-            $stmt = $conn->prepare("INSERT INTO ielts_writing_prompts (task_number, prompt_text, topic_category, model_answer, min_words, difficulty) VALUES (?, ?, ?, ?, ?, ?)");
-            $stmt->bind_param("isssis", $task_number, $prompt_text, $topic_category, $model_answer, $min_words, $difficulty);
+            if ($has_test_type) {
+                $stmt = $conn->prepare("INSERT INTO ielts_writing_prompts (task_number, prompt_text, topic_category, model_answer, min_words, difficulty, test_type) VALUES (?, ?, ?, ?, ?, ?, ?)");
+                $stmt->bind_param("isssiss", $task_number, $prompt_text, $topic_category, $model_answer, $min_words, $difficulty, $test_type);
+            } else {
+                $stmt = $conn->prepare("INSERT INTO ielts_writing_prompts (task_number, prompt_text, topic_category, model_answer, min_words, difficulty) VALUES (?, ?, ?, ?, ?, ?)");
+                $stmt->bind_param("isssis", $task_number, $prompt_text, $topic_category, $model_answer, $min_words, $difficulty);
+            }
             if ($stmt->execute()) {
                 $message = 'Writing prompt added successfully.';
                 $message_type = 'success';
@@ -168,18 +181,18 @@ $prompts = $conn->query("SELECT * FROM ielts_writing_prompts $where ORDER BY tas
                     <input type="hidden" name="action" value="add">
                     <div class="modal-body" style="padding:1.5rem;">
                         <div class="row g-3">
-                            <div class="col-md-4">
+                            <div class="col-md-3">
                                 <label class="form-label fw-bold" style="font-size:0.85rem;">Task Number</label>
                                 <select name="task_number" class="form-select" required>
                                     <option value="1">Task 1 — Data Description (150+ words)</option>
                                     <option value="2">Task 2 — Essay (250+ words)</option>
                                 </select>
                             </div>
-                            <div class="col-md-4">
+                            <div class="col-md-3">
                                 <label class="form-label fw-bold" style="font-size:0.85rem;">Topic Category</label>
                                 <input type="text" name="topic_category" class="form-control" placeholder="e.g. Education, Technology">
                             </div>
-                            <div class="col-md-4">
+                            <div class="col-md-3">
                                 <label class="form-label fw-bold" style="font-size:0.85rem;">Difficulty</label>
                                 <select name="difficulty" class="form-select">
                                     <option value="easy">Easy</option>
@@ -187,6 +200,15 @@ $prompts = $conn->query("SELECT * FROM ielts_writing_prompts $where ORDER BY tas
                                     <option value="hard">Hard</option>
                                 </select>
                             </div>
+                            <?php if ($has_test_type): ?>
+                            <div class="col-md-3">
+                                <label class="form-label fw-bold" style="font-size:0.85rem;">Test Type</label>
+                                <select name="test_type" class="form-select">
+                                    <option value="academic" selected>Academic</option>
+                                    <option value="general">General Training</option>
+                                </select>
+                            </div>
+                            <?php endif; ?>
                             <div class="col-12">
                                 <label class="form-label fw-bold" style="font-size:0.85rem;">Prompt Text</label>
                                 <textarea name="prompt_text" class="form-control" rows="5" required placeholder="Enter the writing prompt..."></textarea>

@@ -1,5 +1,6 @@
 <?php
-session_start();
+require_once '../includes/security.php';
+start_secure_session();
 require_once '../includes/config.php';
 require_once '../includes/settings.php';
 
@@ -8,31 +9,41 @@ $website_title = getWebsiteTitle();
 $website_logo = getWebsiteLogo();
 
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
-    $username = $_POST['username'];
-    $password = $_POST['password'];
+    if (!csrf_verify()) {
+        $error = "Invalid session token. Please refresh the page and try again.";
+    } elseif (login_throttle_is_locked()) {
+        $error = "Too many failed attempts. Please try again later.";
+    } else {
+        $username = $_POST['username'] ?? '';
+        $password = $_POST['password'] ?? '';
 
-    $stmt = $conn->prepare("SELECT id_user as id, username, password, full_name, role FROM users WHERE username = ? AND role = 'admin'");
-    $stmt->bind_param("s", $username);
-    $stmt->execute();
-    $result = $stmt->get_result();
+        $stmt = $conn->prepare("SELECT id_user as id, username, password, full_name, role FROM users WHERE username = ? AND role = 'admin'");
+        $stmt->bind_param("s", $username);
+        $stmt->execute();
+        $result = $stmt->get_result();
 
-    if ($result->num_rows === 1) {
-        $user = $result->fetch_assoc();
-        if (password_verify($password, $user['password'])) {
-            $_SESSION['user_id'] = $user['id'];
-            $_SESSION['username'] = $user['username'];
-            $_SESSION['full_name'] = $user['full_name'];
-            $_SESSION['role'] = $user['role'];
+        if ($result->num_rows === 1) {
+            $user = $result->fetch_assoc();
+            if (password_verify($password, $user['password'])) {
+                session_regenerate_id(true);
+                login_throttle_clear();
+                $_SESSION['user_id'] = $user['id'];
+                $_SESSION['username'] = $user['username'];
+                $_SESSION['full_name'] = $user['full_name'];
+                $_SESSION['role'] = $user['role'];
 
-            header("Location: index.php");
-            exit();
+                header("Location: index.php");
+                exit();
+            } else {
+                login_throttle_record_failure();
+                $error = "Invalid admin credentials.";
+            }
         } else {
+            login_throttle_record_failure();
             $error = "Invalid admin credentials.";
         }
-    } else {
-        $error = "Invalid admin credentials.";
+        $stmt->close();
     }
-    $stmt->close();
 }
 ?>
 <!DOCTYPE html>
@@ -183,11 +194,12 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 
         <?php if (isset($error)): ?>
             <div class="ielts-alert error" style="margin-bottom:1.5rem;">
-                <i class="fas fa-lock"></i><?php echo $error; ?>
+                <i class="fas fa-lock"></i><?php echo htmlspecialchars($error); ?>
             </div>
         <?php endif; ?>
 
         <form action="login.php" method="POST">
+            <?php echo csrf_field(); ?>
             <div class="form-group">
                 <i class="fas fa-user-tag form-icon"></i>
                 <input type="text" class="ielts-form-control" name="username" placeholder="Admin Username" required>

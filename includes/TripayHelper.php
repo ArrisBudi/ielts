@@ -234,10 +234,24 @@ class TripayHelper
      */
     public function verifyCallbackSignature($jsonBody)
     {
+        // Fail closed when Tripay credentials are missing or dummy/unconfigured
+        if (
+            empty($this->apiKey) ||
+            $this->apiKey === 'dummy' ||
+            empty($this->privateKey) ||
+            empty($this->merchantCode)
+        ) {
+            return false;
+        }
+
         $data = json_decode($jsonBody, true);
         if (!$data) return false;
 
         $callbackSignature = $_SERVER['HTTP_X_CALLBACK_SIGNATURE'] ?? '';
+        if (!is_string($callbackSignature) || $callbackSignature === '') {
+            return false;
+        }
+
         $expectedSignature = hash_hmac('sha256', $jsonBody, $this->privateKey);
 
         return hash_equals($expectedSignature, $callbackSignature);

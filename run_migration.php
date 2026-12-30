@@ -1,4 +1,5 @@
 <?php
+if (php_sapi_name() !== 'cli') { http_response_code(403); exit('Forbidden'); }
 require_once __DIR__ . '/includes/config.php';
 
 echo "Starting Structure Classification Migration...\n";
