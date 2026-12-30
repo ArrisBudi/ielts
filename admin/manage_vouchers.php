@@ -4,6 +4,7 @@ require_once '../includes/config.php';
 require_once 'includes/admin_config.php';
 require_once '../includes/settings.php';
 require_once '../includes/VoucherHelper.php';
+require_once '../includes/security.php';
 
 // Check Authentication
 if (!isset($_SESSION['user_id']) || !isset($_SESSION['role']) || $_SESSION['role'] !== 'admin') {
@@ -40,6 +41,11 @@ $hasAvailableTypes = !empty($availableTypes);
 
 // Handle POST actions
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    if (!csrf_verify()) {
+        $message = "Invalid security token. Please refresh the page and try again.";
+        $messageType = "danger";
+        $action = null;
+    } else {
     $action = $_POST['action'] ?? '';
 
     if ($action === 'generate') {
@@ -91,6 +97,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $conn->query("DELETE FROM voucher_batches WHERE id = $batchId");
         $message = "Batch dan semua voucher di dalamnya berhasil dihapus permanen.";
         $messageType = 'success';
+    }
     }
 }
 
@@ -281,6 +288,7 @@ if ($detailBatchId > 0) {
                                     <td class="text-end">
                                         <?php if ($v['status'] === 'used'): ?>
                                         <form method="POST" class="d-inline" onsubmit="return confirm('Reset voucher ini ke available? Gunakan hanya jika voucher terbakar karena gagal bayar.')">
+                                            <?php echo csrf_field(); ?>
                                             <input type="hidden" name="action" value="reset_voucher">
                                             <input type="hidden" name="voucher_id" value="<?php echo (int)$v['id']; ?>">
                                             <button type="submit" class="btn btn-sm btn-outline-warning rounded-2" title="Reset ke Available"><i class="fas fa-undo"></i></button>
@@ -335,12 +343,14 @@ if ($detailBatchId > 0) {
                                             </a>
                                             <?php if ($b['status'] === 'active'): ?>
                                             <form method="POST" class="d-inline" onsubmit="return confirm('Nonaktifkan batch ini? Semua voucher yang belum terpakai akan diexpire.')">
+                                                <?php echo csrf_field(); ?>
                                                 <input type="hidden" name="action" value="deactivate_batch">
                                                 <input type="hidden" name="batch_id" value="<?php echo $b['id']; ?>">
                                                 <button type="submit" class="btn btn-sm btn-outline-warning me-1 rounded-2" title="Nonaktifkan"><i class="fas fa-ban"></i></button>
                                             </form>
                                             <?php endif; ?>
                                             <form method="POST" class="d-inline" onsubmit="return confirm('HAPUS PERMANEN batch ini beserta semua voucher di dalamnya? Tindakan ini tidak bisa dibatalkan!')">
+                                                <?php echo csrf_field(); ?>
                                                 <input type="hidden" name="action" value="delete_batch">
                                                 <input type="hidden" name="batch_id" value="<?php echo $b['id']; ?>">
                                                 <button type="submit" class="btn btn-sm btn-outline-danger rounded-2" title="Hapus Permanen"><i class="fas fa-trash"></i></button>
@@ -363,6 +373,7 @@ if ($detailBatchId > 0) {
         <div class="modal-dialog modal-lg">
             <div class="modal-content">
                 <form method="POST">
+                    <?php echo csrf_field(); ?>
                     <div class="modal-header">
                         <h5 class="modal-title"><i class="fas fa-magic me-2"></i>Generate Voucher Batch</h5>
                         <button type="button" class="btn-close" data-bs-dismiss="modal"></button>

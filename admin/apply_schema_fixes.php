@@ -148,7 +148,92 @@ function sfBuildPlan($conn)
         $notes[] = "Table test_package_questions not found; skipped section enum cleanup.";
     }
 
-    // 4. Composite indexes
+    // 4. contact_messages table
+    if (!sfTableExists($conn, 'contact_messages')) {
+        $actions[] = [
+            'label' => "Create table contact_messages",
+            'sql' => "CREATE TABLE IF NOT EXISTS `contact_messages` (
+                `id` INT AUTO_INCREMENT PRIMARY KEY,
+                `name` VARCHAR(255) NOT NULL,
+                `email` VARCHAR(255) NOT NULL,
+                `subject` VARCHAR(255) NOT NULL,
+                `message` TEXT NOT NULL,
+                `created_at` DATETIME DEFAULT CURRENT_TIMESTAMP
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+        ];
+    } else {
+        $notes[] = "Table contact_messages already exists.";
+    }
+
+    // 5. ielts_writing_responses table
+    if (!sfTableExists($conn, 'ielts_writing_responses')) {
+        $writingFk = sfTableExists($conn, 'ielts_writing_prompts')
+            ? ",\n                FOREIGN KEY (`prompt_id`) REFERENCES `ielts_writing_prompts`(`id`)"
+            : "";
+        $actions[] = [
+            'label' => "Create table ielts_writing_responses",
+            'sql' => "CREATE TABLE IF NOT EXISTS `ielts_writing_responses` (
+                `id` INT AUTO_INCREMENT PRIMARY KEY,
+                `user_id` INT NOT NULL,
+                `test_session` VARCHAR(100) NOT NULL,
+                `prompt_id` INT NOT NULL,
+                `task_number` TINYINT NOT NULL,
+                `response_text` TEXT NOT NULL,
+                `word_count` INT DEFAULT 0,
+                `band_score` DECIMAL(2,1) DEFAULT NULL,
+                `task_achievement` DECIMAL(2,1) DEFAULT NULL,
+                `coherence_cohesion` DECIMAL(2,1) DEFAULT NULL,
+                `lexical_resource` DECIMAL(2,1) DEFAULT NULL,
+                `grammatical_range` DECIMAL(2,1) DEFAULT NULL,
+                `ai_feedback` TEXT,
+                `submitted_at` DATETIME DEFAULT CURRENT_TIMESTAMP,
+                INDEX `idx_user` (`user_id`),
+                INDEX `idx_session` (`test_session`){$writingFk}
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+        ];
+    } else {
+        $notes[] = "Table ielts_writing_responses already exists.";
+    }
+
+    // 6. ielts_speaking_responses table
+    if (!sfTableExists($conn, 'ielts_speaking_responses')) {
+        $speakingFk = sfTableExists($conn, 'ielts_speaking_prompts')
+            ? ",\n                FOREIGN KEY (`prompt_id`) REFERENCES `ielts_speaking_prompts`(`id`)"
+            : "";
+        $actions[] = [
+            'label' => "Create table ielts_speaking_responses",
+            'sql' => "CREATE TABLE IF NOT EXISTS `ielts_speaking_responses` (
+                `id` INT AUTO_INCREMENT PRIMARY KEY,
+                `user_id` INT NOT NULL,
+                `test_session` VARCHAR(100) NOT NULL,
+                `prompt_id` INT NOT NULL,
+                `part_number` TINYINT NOT NULL,
+                `response_text` TEXT,
+                `audio_path` VARCHAR(255) NULL,
+                `band_score` DECIMAL(2,1) DEFAULT NULL,
+                `fluency_coherence` DECIMAL(2,1) DEFAULT NULL,
+                `lexical_resource` DECIMAL(2,1) DEFAULT NULL,
+                `grammatical_range` DECIMAL(2,1) DEFAULT NULL,
+                `pronunciation` DECIMAL(2,1) DEFAULT NULL,
+                `ai_feedback` TEXT,
+                `submitted_at` DATETIME DEFAULT CURRENT_TIMESTAMP,
+                INDEX `idx_user` (`user_id`),
+                INDEX `idx_session` (`test_session`){$speakingFk}
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+        ];
+    } else {
+        $notes[] = "Table ielts_speaking_responses already exists.";
+        if (!sfColumnInfo($conn, 'ielts_speaking_responses', 'audio_path')) {
+            $actions[] = [
+                'label' => "Add column ielts_speaking_responses.audio_path (VARCHAR(255) NULL)",
+                'sql' => "ALTER TABLE `ielts_speaking_responses` ADD COLUMN `audio_path` VARCHAR(255) NULL"
+            ];
+        } else {
+            $notes[] = "Column ielts_speaking_responses.audio_path already exists.";
+        }
+    }
+
+    // 7. Composite indexes
     $indexSpecs = [
         ['table' => 'test_results', 'name' => 'idx_tr_user_completed', 'columns' => ['id_user', 'completed_at']],
         ['table' => 'test_questions', 'name' => 'idx_tq_session_section_order', 'columns' => ['test_session', 'section', 'question_order']],

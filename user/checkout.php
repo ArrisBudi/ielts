@@ -5,12 +5,17 @@ require_once '../includes/settings.php';
 require_once '../includes/TripayHelper.php';
 require_once '../includes/PackageHelper.php';
 require_once '../includes/VoucherHelper.php';
+require_once '../includes/security.php';
 
 // AJAX: Validate voucher code
 if (isset($_GET['ajax']) && $_GET['ajax'] === 'validate_voucher') {
     header('Content-Type: application/json');
     if (!isset($_SESSION['user_id'])) {
         echo json_encode(['valid' => false, 'message' => 'Not logged in']);
+        exit();
+    }
+    if (!csrf_verify($_GET['csrf_token'] ?? '')) {
+        echo json_encode(['valid' => false, 'message' => 'Invalid security token. Please refresh the page.']);
         exit();
     }
     $vCode = $_GET['code'] ?? '';
@@ -96,6 +101,9 @@ if (!$gatewayReady) {
 
 // Handle form submit
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    if (!csrf_verify()) {
+        $error = 'Invalid security token. Please refresh the page and try again.';
+    } else {
     $method = $_POST['method'] ?? '';
     $voucherCode = trim($_POST['voucher_code'] ?? '');
     $amount = (int)$package['price'];
@@ -270,6 +278,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         }
     }
+    }
 }
 
 // Group channels by type
@@ -310,6 +319,7 @@ include '../includes/user_header.php';
         <?php endif; ?>
 
         <form method="POST" id="checkoutForm">
+            <?php echo csrf_field(); ?>
             <div class="row g-4">
                 <!-- Payment Methods -->
                 <div class="col-lg-7">
@@ -485,7 +495,7 @@ include '../includes/user_header.php';
             btn.disabled = true;
             btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
 
-            fetch('checkout.php?ajax=validate_voucher&code=' + encodeURIComponent(code) + '&package=<?php echo urlencode($packageId); ?>')
+            fetch('checkout.php?ajax=validate_voucher&code=' + encodeURIComponent(code) + '&package=<?php echo urlencode($packageId); ?>&csrf_token=' + encodeURIComponent(document.querySelector('#checkoutForm input[name=csrf_token]').value))
                 .then(r => r.json())
                 .then(data => {
                     btn.disabled = false;

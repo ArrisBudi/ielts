@@ -33,14 +33,17 @@ if (in_array($section, ['writing', 'speaking'])) {
 }
 
 $table_map = [
-    'listening' => 'soal_listening',
-    'reading' => 'soal_reading'
+    'listening' => 'ielts_listening_questions',
+    'reading' => 'ielts_reading_questions'
 ];
-$table = $table_map[$section];
-
+$table = $table_map[$section] ?? null;
+if (!$table) {
+    echo json_encode(['success' => false, 'error' => 'Invalid section']);
+    exit();
+}
 
 // Check if explanation already exists
-$stmt = $conn->prepare("SELECT pertanyaan, opsi_a, opsi_b, opsi_c, opsi_d, jawaban_benar, explanation FROM $table WHERE id_soal = ?");
+$stmt = $conn->prepare("SELECT question_text, option_a, option_b, option_c, option_d, correct_answer, explanation FROM $table WHERE id = ?");
 $stmt->bind_param("i", $question_id);
 $stmt->execute();
 $question = $stmt->get_result()->fetch_assoc();
@@ -50,59 +53,64 @@ if (!$question) {
     exit();
 }
 
-// If explanation already cached, return it
 if (!empty($question['explanation'])) {
     echo json_encode(['success' => true, 'explanation' => $question['explanation']]);
     exit();
 }
 
+$correct = (string)($question['correct_answer'] ?? '');
+$options = [
+    'A' => (string)($question['option_a'] ?? ''),
+    'B' => (string)($question['option_b'] ?? ''),
+    'C' => (string)($question['option_c'] ?? ''),
+    'D' => (string)($question['option_d'] ?? ''),
+];
+$correct_key = strtoupper(trim($correct));
+$correct_text = $options[$correct_key] ?? '';
+
+$saveExplanation = function ($text) use ($conn, $table, $question_id) {
+    try {
+        $upd = $conn->prepare("UPDATE $table SET explanation = ? WHERE id = ?");
+        if ($upd) {
+            $upd->bind_param("si", $text, $question_id);
+            $upd->execute();
+            $upd->close();
+        }
+    } catch (Throwable $e) {
+        error_log('save explanation failed: ' . $e->getMessage());
+    }
+};
+
 // Generate via AI
 try {
     $config = getActiveAIProvider();
     if (!$config || empty($config['api_key'])) {
-        // Fallback: generate a basic explanation without AI
-        $correct = $question['jawaban_benar'];
-        $correct_text = $question['opsi_' . strtolower($correct)] ?? '';
-        $explanation = "The correct answer is $correct ($correct_text). This is a $section question that tests your understanding of the topic presented.";
-        
-        // Save to DB
-        $upd = $conn->prepare("UPDATE $table SET explanation = ? WHERE id_soal = ?");
-        $upd->bind_param("si", $explanation, $question_id);
-        $upd->execute();
-        
+        $explanation = "The correct answer is $correct" . ($correct_text !== '' ? " ($correct_text)" : "") . ". This is a $section question that tests your understanding of the topic presented.";
+        $saveExplanation($explanation);
         echo json_encode(['success' => true, 'explanation' => $explanation]);
         exit();
     }
 
     $prompt = "You are a IELTS Academic expert tutor. Explain why the correct answer is correct for this question. Be concise (2-3 sentences max). Use simple English.\n\n";
     $prompt .= "Section: " . ucfirst($section) . "\n";
-    $prompt .= "Question: " . $question['pertanyaan'] . "\n";
-    $prompt .= "A) " . $question['opsi_a'] . "\n";
-    $prompt .= "B) " . $question['opsi_b'] . "\n";
-    $prompt .= "C) " . $question['opsi_c'] . "\n";
-    $prompt .= "D) " . $question['opsi_d'] . "\n";
-    $prompt .= "Correct Answer: " . $question['jawaban_benar'] . "\n\n";
-    $prompt .= "Provide a clear, educational explanation of why " . $question['jawaban_benar'] . " is correct and why the other options are wrong.";
+    $prompt .= "Question: " . ($question['question_text'] ?? '') . "\n";
+    $prompt .= "A) " . $options['A'] . "\n";
+    $prompt .= "B) " . $options['B'] . "\n";
+    $prompt .= "C) " . $options['C'] . "\n";
+    $prompt .= "D) " . $options['D'] . "\n";
+    $prompt .= "Correct Answer: " . $correct . "\n\n";
+    $prompt .= "Provide a clear, educational explanation of why " . $correct . " is correct and why the other options are wrong.";
 
     $response = callAI($prompt, $config, 300);
-    
+
     if (!empty($response)) {
-        // Save to DB for caching
-        $upd = $conn->prepare("UPDATE $table SET explanation = ? WHERE id_soal = ?");
-        $upd->bind_param("si", $response, $question_id);
-        $upd->execute();
-        
+        $saveExplanation($response);
         echo json_encode(['success' => true, 'explanation' => $response]);
     } else {
-        // Fallback
-        $correct = $question['jawaban_benar'];
-        $correct_text = $question['opsi_' . strtolower($correct)] ?? '';
-        $explanation = "The correct answer is $correct ($correct_text).";
+        $explanation = "The correct answer is $correct" . ($correct_text !== '' ? " ($correct_text)" : "") . ".";
         echo json_encode(['success' => true, 'explanation' => $explanation]);
     }
-} catch (Exception $e) {
-    $correct = $question['jawaban_benar'];
-    $correct_text = $question['opsi_' . strtolower($correct)] ?? '';
+} catch (Throwable $e) {
     $explanation = "The correct answer is $correct ($correct_text).";
     echo json_encode(['success' => true, 'explanation' => $explanation]);
 }

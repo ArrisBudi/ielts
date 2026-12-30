@@ -1,0 +1,5 @@
+Options -Indexes
+
+<FilesMatch "(^error_log$|\.(sql|log|md|py|txt|bin)$)">
+    Require all denied
+</FilesMatch>

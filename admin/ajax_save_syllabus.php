@@ -45,8 +45,18 @@ if (isset($_POST['weeks']) && is_array($_POST['weeks'])) {
 
 $json_content = json_encode($syllabus_data);
 
+// Detect user_syllabus content column (supports both schema variants)
+$syllabus_cols = [];
+$cols_res = $conn->query("SHOW COLUMNS FROM user_syllabus");
+if ($cols_res) {
+    while ($c = $cols_res->fetch_assoc()) {
+        $syllabus_cols[$c['Field']] = true;
+    }
+}
+$content_col = isset($syllabus_cols['syllabus_content']) ? 'syllabus_content' : (isset($syllabus_cols['syllabus_data']) ? 'syllabus_data' : 'syllabus_content');
+
 // Update database
-$stmt = $conn->prepare("UPDATE user_syllabus SET syllabus_content = ? WHERE id = ?");
+$stmt = $conn->prepare("UPDATE user_syllabus SET {$content_col} = ? WHERE id = ?");
 $stmt->bind_param("si", $json_content, $syllabus_id);
 
 if ($stmt->execute()) {

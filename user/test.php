@@ -538,6 +538,7 @@ foreach ($part_structure as $p => $info) {
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link href="../includes/ielts-theme.css" rel="stylesheet">
+    <?php include __DIR__ . "/../includes/theme_loader.php"; ?>
     <style>
         * { box-sizing: border-box; }
         body { 
@@ -870,6 +871,20 @@ foreach ($part_structure as $p => $info) {
                         <textarea name="answer" id="textAnswer" class="writing-textarea" placeholder="Type your response notes here (for self-review)..." oninput="autoSaveText()"><?php echo htmlspecialchars($user_answer); ?></textarea>
                         <div class="word-count" id="wordCount">Words: 0</div>
 
+                        <div id="speakingRecorder" style="margin-top:1rem; padding:1rem; border:1px solid #e2e8f0; border-radius:12px; background:#f8fafc;">
+                            <div style="display:flex; align-items:center; gap:0.75rem; flex-wrap:wrap;">
+                                <button type="button" id="recordBtn" class="iot-btn-turnin" style="padding:0.5rem 1.15rem;">
+                                    <i class="fas fa-microphone"></i> Record Answer
+                                </button>
+                                <button type="button" id="stopRecordBtn" class="iot-btn-turnin" style="padding:0.5rem 1.15rem; display:none; background:#dc2626; border-color:#dc2626;">
+                                    <i class="fas fa-stop"></i> Stop Recording
+                                </button>
+                                <span id="recordStatus" style="font-size:0.85rem; color:#475569;">Record your spoken answer (optional).</span>
+                            </div>
+                            <audio id="recordedAudio" controls style="display:none; width:100%; margin-top:0.75rem;"></audio>
+                            <div id="uploadStatus" style="font-size:0.82rem; color:#475569; margin-top:0.35rem;"></div>
+                        </div>
+
                     <?php elseif ($section == 'writing'): ?>
                         <!-- IELTS Writing -->
                         <div class="iot-q-text">
@@ -1052,6 +1067,102 @@ foreach ($part_structure as $p => $info) {
             saveTimeout = setTimeout(() => { if (val.trim() !== '') { saveAnswer(val); } }, 1000);
         }
         if (document.getElementById('textAnswer')) autoSaveText();
+
+        <?php if ($section == 'speaking'): ?>
+        // ==================================================
+        // SPEAKING AUDIO RECORDING
+        // ==================================================
+        const speakingPromptId = <?php echo (int)($question['id'] ?? 0); ?>;
+        const speakingPartNumber = <?php echo (int)($question['part_number'] ?? 1); ?>;
+        const speakingTestSession = <?php echo json_encode($_SESSION['test_session'] ?? ''); ?>;
+
+        (function initSpeakingRecorder() {
+            const recordBtn = document.getElementById('recordBtn');
+            const stopBtn = document.getElementById('stopRecordBtn');
+            const statusEl = document.getElementById('recordStatus');
+            const audioEl = document.getElementById('recordedAudio');
+            const uploadEl = document.getElementById('uploadStatus');
+            if (!recordBtn || !stopBtn) return;
+
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') {
+                recordBtn.disabled = true;
+                recordBtn.style.opacity = '0.5';
+                statusEl.textContent = 'Recording is not supported in this browser. Please type your notes instead.';
+                return;
+            }
+
+            let mediaRecorder = null;
+            let recordedChunks = [];
+
+            function uploadSpeakingRecording(blob) {
+                if (speakingPromptId <= 0) {
+                    uploadEl.textContent = 'Unable to upload: missing prompt id.';
+                    return;
+                }
+                uploadEl.style.color = '#475569';
+                uploadEl.textContent = 'Uploading recording...';
+                const type = blob.type || 'audio/webm';
+                const ext = type.includes('ogg') ? 'ogg' : 'webm';
+                const fd = new FormData();
+                fd.append('audio', blob, 'speaking.' + ext);
+                fd.append('test_session', speakingTestSession);
+                fd.append('prompt_id', String(speakingPromptId));
+                fd.append('part_number', String(speakingPartNumber));
+                fetch('upload_speaking.php', { method: 'POST', body: fd })
+                    .then(r => r.json())
+                    .then(d => {
+                        if (d && d.success) {
+                            uploadEl.style.color = '#16a34a';
+                            uploadEl.textContent = 'Recording uploaded.';
+                        } else {
+                            uploadEl.style.color = '#dc2626';
+                            uploadEl.textContent = 'Upload failed: ' + ((d && d.error) || 'unknown error');
+                        }
+                    })
+                    .catch(() => {
+                        uploadEl.style.color = '#dc2626';
+                        uploadEl.textContent = 'Upload failed. Please try again.';
+                    });
+            }
+
+            recordBtn.addEventListener('click', async () => {
+                try {
+                    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                    recordedChunks = [];
+                    const candidates = ['audio/webm', 'audio/ogg'];
+                    const preferred = candidates.find(t => typeof MediaRecorder.isTypeSupported === 'function' && MediaRecorder.isTypeSupported(t));
+                    mediaRecorder = preferred ? new MediaRecorder(stream, { mimeType: preferred }) : new MediaRecorder(stream);
+                    mediaRecorder.ondataavailable = (e) => {
+                        if (e.data && e.data.size > 0) recordedChunks.push(e.data);
+                    };
+                    mediaRecorder.onstop = () => {
+                        stream.getTracks().forEach(t => t.stop());
+                        const blob = new Blob(recordedChunks, { type: mediaRecorder.mimeType || 'audio/webm' });
+                        audioEl.src = URL.createObjectURL(blob);
+                        audioEl.style.display = 'block';
+                        statusEl.textContent = 'Recording ready.';
+                        recordBtn.style.display = '';
+                        stopBtn.style.display = 'none';
+                        uploadSpeakingRecording(blob);
+                    };
+                    mediaRecorder.start();
+                    recordBtn.style.display = 'none';
+                    stopBtn.style.display = '';
+                    uploadEl.textContent = '';
+                    statusEl.textContent = 'Recording... speak now.';
+                } catch (err) {
+                    statusEl.textContent = 'Microphone unavailable: ' + (err && err.message ? err.message : 'permission denied');
+                }
+            });
+
+            stopBtn.addEventListener('click', () => {
+                if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+                    statusEl.textContent = 'Processing recording...';
+                    mediaRecorder.stop();
+                }
+            });
+        })();
+        <?php endif; ?>
 
         // ==================================================
         // TURN IN / SUBMIT

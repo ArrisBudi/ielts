@@ -3,6 +3,7 @@ session_start();
 require_once '../includes/config.php';
 require_once 'includes/admin_config.php';
 require_once '../includes/settings.php';
+require_once '../includes/security.php';
 
 // Check Authentication
 if (!isset($_SESSION['user_id']) || !isset($_SESSION['role']) || $_SESSION['role'] !== 'admin') {
@@ -33,6 +34,10 @@ $package = $pkg_res->fetch_assoc();
 
 // Handle Form Submission (Saving selected questions)
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'save_questions') {
+    if (!csrf_verify()) {
+        $message = "Invalid security token. Please refresh the page and try again.";
+        $messageType = "danger";
+    } else {
     $section = $_POST['section'] ?? '';
     // Format: array of question_ids passed as questions[]
     $selected_questions = $_POST['questions'] ?? [];
@@ -64,6 +69,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
             $message = "Failed to update " . $section . " questions: " . $e->getMessage();
             $messageType = "danger";
         }
+    }
     }
 }
 
@@ -226,6 +232,7 @@ if (!in_array($active_tab, ['listening', 'reading', 'writing', 'speaking'])) {
                         <!-- LISTENING TAB -->
                         <div id="tab-listening" class="tab-pane" style="display: <?php echo $active_tab === 'listening' ? 'block' : 'none'; ?>;">
                             <form method="POST">
+                                <?php echo csrf_field(); ?>
                                 <input type="hidden" name="action" value="save_questions">
                                 <input type="hidden" name="section" value="listening">
                                 
@@ -262,6 +269,7 @@ if (!in_array($active_tab, ['listening', 'reading', 'writing', 'speaking'])) {
                         <!-- READING TAB -->
                         <div id="tab-reading" class="tab-pane" style="display: <?php echo $active_tab === 'reading' ? 'block' : 'none'; ?>;">
                             <form method="POST">
+                                <?php echo csrf_field(); ?>
                                 <input type="hidden" name="action" value="save_questions">
                                 <input type="hidden" name="section" value="reading">
                                 
@@ -298,6 +306,7 @@ if (!in_array($active_tab, ['listening', 'reading', 'writing', 'speaking'])) {
                         <!-- WRITING TAB -->
                         <div id="tab-writing" class="tab-pane" style="display: <?php echo $active_tab === 'writing' ? 'block' : 'none'; ?>;">
                             <form method="POST">
+                                <?php echo csrf_field(); ?>
                                 <input type="hidden" name="action" value="save_questions">
                                 <input type="hidden" name="section" value="writing">
                                 
@@ -335,6 +344,7 @@ if (!in_array($active_tab, ['listening', 'reading', 'writing', 'speaking'])) {
                         <!-- SPEAKING TAB -->
                         <div id="tab-speaking" class="tab-pane" style="display: <?php echo $active_tab === 'speaking' ? 'block' : 'none'; ?>;">
                             <form method="POST">
+                                <?php echo csrf_field(); ?>
                                 <input type="hidden" name="action" value="save_questions">
                                 <input type="hidden" name="section" value="speaking">
                                 

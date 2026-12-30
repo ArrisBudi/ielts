@@ -5,6 +5,7 @@ session_start();
 require_once '../includes/config.php';
 require_once '../includes/settings.php';
 require_once '../includes/skill_taxonomy.php';
+require_once '../includes/security.php';
 
 // Get website settings
 $website_title = getWebsiteTitle();
@@ -20,7 +21,9 @@ $success = '';
 
 // Handle form submissions
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
-    if (isset($_POST['action'])) {
+    if (!csrf_verify()) {
+        $error = "Invalid security token. Please refresh the page and try again.";
+    } elseif (isset($_POST['action'])) {
         if ($_POST['action'] == 'add_audio') {
             $judul = trim($_POST['judul']);
             $tipe_part = $_POST['tipe_part'];
@@ -38,7 +41,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                 $file_extension = strtolower(pathinfo($_FILES['audio_file']['name'], PATHINFO_EXTENSION));
                 $allowed_extensions = ['mp3', 'wav', 'ogg'];
 
-                if (in_array($file_extension, $allowed_extensions)) {
+                if (in_array($file_extension, $allowed_extensions) && is_valid_audio_upload($_FILES['audio_file']['tmp_name'], $file_extension)) {
                     $file_name = uniqid() . '.' . $file_extension;
                     $file_path = $file_name;
 
@@ -91,7 +94,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                 $file_extension = strtolower(pathinfo($_FILES['audio_file']['name'], PATHINFO_EXTENSION));
                 $allowed_extensions = ['mp3', 'wav', 'ogg'];
 
-                if (in_array($file_extension, $allowed_extensions)) {
+                if (in_array($file_extension, $allowed_extensions) && is_valid_audio_upload($_FILES['audio_file']['tmp_name'], $file_extension)) {
                     $file_name = uniqid() . '.' . $file_extension;
 
                     if (move_uploaded_file($_FILES['audio_file']['tmp_name'], $upload_dir . $file_name)) {
@@ -163,7 +166,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                 $file_extension = strtolower(pathinfo($_FILES['audio_file']['name'], PATHINFO_EXTENSION));
                 $allowed_extensions = ['mp3', 'wav', 'ogg'];
 
-                if (in_array($file_extension, $allowed_extensions)) {
+                if (in_array($file_extension, $allowed_extensions) && is_valid_audio_upload($_FILES['audio_file']['tmp_name'], $file_extension)) {
                     $file_name = uniqid() . '.' . $file_extension;
                     $file_path = $file_name;
 
@@ -235,6 +238,9 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 
 // Handle delete operations
 if (isset($_GET['delete_audio'])) {
+    if (!csrf_verify($_GET['csrf_token'] ?? '')) {
+        $error = "Invalid security token. Please try again.";
+    } else {
     $id = (int) $_GET['delete_audio'];
 
     // Get file path before deleting
@@ -254,15 +260,20 @@ if (isset($_GET['delete_audio'])) {
     } else {
         $error = "Failed to delete audio: " . $conn->error;
     }
+    }
 }
 
 if (isset($_GET['delete_question'])) {
+    if (!csrf_verify($_GET['csrf_token'] ?? '')) {
+        $error = "Invalid security token. Please try again.";
+    } else {
     $id = (int) $_GET['delete_question'];
 
     if ($conn->query("DELETE FROM soal_listening WHERE id_soal = $id")) {
         $success = "Question deleted successfully!";
     } else {
         $error = "Failed to delete question: " . $conn->error;
+    }
     }
 }
 
@@ -508,6 +519,7 @@ $total_questions = $total_questions_query->fetch_assoc()['total'];
                     <div class="content-card">
                         <div class="section-title text-primary"><i class="fas fa-edit me-2"></i>Edit Audio</div>
                         <form method="POST" enctype="multipart/form-data">
+                            <?php echo csrf_field(); ?>
                             <input type="hidden" name="action" value="edit_audio">
                             <input type="hidden" name="id_audio" value="<?php echo $edit_audio['id_audio']; ?>">
                             
@@ -554,6 +566,7 @@ $total_questions = $total_questions_query->fetch_assoc()['total'];
                     <div class="content-card">
                         <div class="section-title text-primary"><i class="fas fa-edit me-2"></i>Edit Question</div>
                         <form method="POST">
+                            <?php echo csrf_field(); ?>
                             <input type="hidden" name="action" value="edit_question">
                             <input type="hidden" name="id_soal" value="<?php echo $edit_question['id_soal']; ?>">
                             
@@ -685,7 +698,7 @@ $total_questions = $total_questions_query->fetch_assoc()['total'];
                                         <a href="?edit_audio=<?php echo $manage_audio_id; ?>" class="btn btn-light btn-sm py-2 rounded-pill text-start px-3 border">
                                             <i class="fas fa-pencil-alt me-2 text-warning"></i>Edit Information
                                         </a>
-                                        <a href="?delete_audio=<?php echo $manage_audio_id; ?>" class="btn btn-light btn-sm py-2 rounded-pill text-start px-3 border text-danger" onclick="return confirm('Delete this audio and all its questions?')">
+                                        <a href="?delete_audio=<?php echo $manage_audio_id; ?>&amp;csrf_token=<?php echo urlencode(csrf_token()); ?>" class="btn btn-light btn-sm py-2 rounded-pill text-start px-3 border text-danger" onclick="return confirm('Delete this audio and all its questions?')">
                                             <i class="fas fa-trash me-2"></i>Delete Entire Set
                                         </a>
                                     </div>
@@ -697,6 +710,7 @@ $total_questions = $total_questions_query->fetch_assoc()['total'];
                         <div id="addQuestionForm" class="mt-4 p-4 border rounded-3 bg-light" style="display: none;">
                             <h5 class="mb-3 section-title border-0 pb-0 text-success"><i class="fas fa-plus-circle me-2"></i>Add New Question</h5>
                             <form method="POST">
+                            <?php echo csrf_field(); ?>
                                 <input type="hidden" name="action" value="add_question">
                                 <input type="hidden" name="id_audio" value="<?php echo $manage_audio_id; ?>">
                                 
@@ -749,6 +763,7 @@ $total_questions = $total_questions_query->fetch_assoc()['total'];
                         <p class="text-muted small mb-4">Upload a new audio file and add its first question to get started.</p>
                         
                         <form method="POST" enctype="multipart/form-data">
+                            <?php echo csrf_field(); ?>
                             <input type="hidden" name="action" value="add_audio_with_question">
                             
                             <div class="row g-4">
@@ -868,7 +883,7 @@ $total_questions = $total_questions_query->fetch_assoc()['total'];
                                             <a href="?edit_audio=<?php echo $row['id_audio']; ?>" class="btn-icon" title="Edit">
                                                 <i class="fas fa-pencil-alt"></i>
                                             </a>
-                                            <a href="?delete_audio=<?php echo $row['id_audio']; ?>" class="btn-icon delete" onclick="return confirm('Are you sure? This will delete the audio and ALL its questions.')" title="Delete">
+                                            <a href="?delete_audio=<?php echo $row['id_audio']; ?>&amp;csrf_token=<?php echo urlencode(csrf_token()); ?>" class="btn-icon delete" onclick="return confirm('Are you sure? This will delete the audio and ALL its questions.')" title="Delete">
                                                 <i class="fas fa-trash"></i>
                                             </a>
                                         </td>

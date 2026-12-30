@@ -3,6 +3,7 @@ session_start();
 require_once '../includes/config.php';
 require_once 'includes/admin_config.php';
 require_once '../includes/settings.php';
+require_once '../includes/security.php';
 
 // Check Authentication
 if (!isset($_SESSION['user_id']) || !isset($_SESSION['role']) || $_SESSION['role'] !== 'admin') {
@@ -16,6 +17,11 @@ $messageType = '';
 
 // Handle CRUD Operations
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    if (!csrf_verify()) {
+        $message = "Invalid security token. Please refresh the page and try again.";
+        $messageType = "danger";
+        $action = null;
+    } else {
     $action = $_POST['action'] ?? '';
 
     if ($action === 'add') {
@@ -86,6 +92,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $message = "Failed to delete package: " . $conn->error;
             $messageType = "danger";
         }
+    }
     }
 }
 
@@ -315,6 +322,7 @@ if ($res) {
         <div class="modal-dialog modal-lg">
             <div class="modal-content">
                 <form method="POST" id="packageForm">
+                    <?php echo csrf_field(); ?>
                     <div class="modal-header">
                         <h5 class="modal-title" id="modalTitle">Add New Package</h5>
                         <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
@@ -400,6 +408,7 @@ if ($res) {
 
     <!-- Delete Form (Hidden) -->
     <form method="POST" id="deleteForm" class="d-none">
+        <?php echo csrf_field(); ?>
         <input type="hidden" name="action" value="delete">
         <input type="hidden" name="id" id="deleteId">
     </form>

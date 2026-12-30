@@ -3,6 +3,7 @@ session_start();
 require_once '../includes/config.php';
 require_once '../includes/settings.php';
 require_once '../includes/TripayHelper.php';
+require_once '../includes/security.php';
 
 $website_title = getWebsiteTitle();
 
@@ -60,7 +61,9 @@ function savePaymentSetting($key, $value) {
 
 // Handle form submission
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    if (isset($_POST['action'])) {
+    if (!csrf_verify()) {
+        $error = 'Invalid security token. Please refresh the page and try again.';
+    } elseif (isset($_POST['action'])) {
         if ($_POST['action'] === 'save_tripay_config') {
             $keys = ['tripay_api_key', 'tripay_private_key', 'tripay_merchant_code'];
             foreach ($keys as $k) {
@@ -202,6 +205,7 @@ try {
                             </div>
 
                             <form method="POST">
+                                <?php echo csrf_field(); ?>
                                 <input type="hidden" name="action" value="save_tripay_config">
                                 
                                 <div class="mb-3">
@@ -247,6 +251,7 @@ try {
                             <hr class="my-4">
 
                             <form method="POST" class="d-inline">
+                                <?php echo csrf_field(); ?>
                                 <input type="hidden" name="action" value="test_connection">
                                 <button type="submit" class="btn btn-outline-success px-4">
                                     <i class="fas fa-plug me-2"></i>Test Connection
@@ -287,6 +292,7 @@ try {
                                                     </td>
                                                     <td>
                                                         <form method="POST" class="d-flex gap-2 align-items-center">
+                                                            <?php echo csrf_field(); ?>
                                                             <input type="hidden" name="action" value="save_package_price">
                                                             <input type="hidden" name="package_id" value="<?php echo htmlspecialchars($pkg['id']); ?>">
                                                             <input type="number" class="form-control form-control-sm price-input" name="price" 

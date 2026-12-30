@@ -5,6 +5,7 @@ session_start();
 require_once '../includes/config.php';
 require_once '../includes/settings.php';
 require_once '../includes/skill_taxonomy.php';
+require_once '../includes/security.php';
 
 // Get website settings
 $website_title = getWebsiteTitle();
@@ -20,7 +21,9 @@ $success = '';
 
 // Handle form submissions
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
-    if (isset($_POST['action'])) {
+    if (!csrf_verify()) {
+        $error = "Invalid security token. Please refresh the page and try again.";
+    } elseif (isset($_POST['action'])) {
         if ($_POST['action'] == 'add_passage') {
             $judul = trim($_POST['judul']);
             $isi_teks = trim($_POST['isi_teks']);
@@ -100,6 +103,9 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 
 // Handle delete operations
 if (isset($_GET['delete_passage'])) {
+    if (!csrf_verify($_GET['csrf_token'] ?? '')) {
+        $error = "Invalid security token. Please try again.";
+    } else {
     $id = (int) $_GET['delete_passage'];
     // Delete related questions first
     $conn->query("DELETE FROM soal_reading WHERE id_teks = $id");
@@ -109,14 +115,19 @@ if (isset($_GET['delete_passage'])) {
     } else {
         $error = "Failed to delete passage: " . $conn->error;
     }
+    }
 }
 
 if (isset($_GET['delete_question'])) {
+    if (!csrf_verify($_GET['csrf_token'] ?? '')) {
+        $error = "Invalid security token. Please try again.";
+    } else {
     $id = (int) $_GET['delete_question'];
     if ($conn->query("DELETE FROM soal_reading WHERE id_soal = $id")) {
         $success = "Question deleted successfully!";
     } else {
         $error = "Failed to delete question: " . $conn->error;
+    }
     }
 }
 
@@ -373,6 +384,7 @@ $questions = $conn->query($questions_query);
                     <div class="content-card">
                         <div class="section-title text-warning"><i class="fas fa-edit me-2"></i>Edit Question</div>
                         <form method="POST">
+                                    <?php echo csrf_field(); ?>
                             <input type="hidden" name="action" value="edit_question">
                             <input type="hidden" name="id_soal" value="<?php echo $edit_question['id_soal']; ?>">
                             
@@ -470,6 +482,7 @@ $questions = $conn->query($questions_query);
                             <div class="content-card h-100">
                                 <div class="section-title"><i class="fas fa-plus-circle me-2 text-primary"></i>Add Passage</div>
                                 <form method="POST">
+                                    <?php echo csrf_field(); ?>
                                     <input type="hidden" name="action" value="add_passage">
                                     <div class="row g-3 mb-3">
                                         <div class="col-md-8">
@@ -499,6 +512,7 @@ $questions = $conn->query($questions_query);
                             <div class="content-card h-100">
                                 <div class="section-title"><i class="fas fa-plus-circle me-2 text-success"></i>Add Question</div>
                                 <form method="POST">
+                                    <?php echo csrf_field(); ?>
                                     <input type="hidden" name="action" value="add_question">
                                     
                                     <div class="row g-3 mb-3">
@@ -595,7 +609,7 @@ $questions = $conn->query($questions_query);
                                                     <small class="text-muted"><?php echo substr(strip_tags($passage['isi_teks']), 0, 80); ?>...</small>
                                                 </td>
                                                 <td class="text-end">
-                                                    <a href="?delete_passage=<?php echo $passage['id_teks']; ?>" class="btn-icon delete" onclick="return confirm('Delete this passage and all related questions?')" title="Delete">
+                                                    <a href="?delete_passage=<?php echo $passage['id_teks']; ?>&amp;csrf_token=<?php echo urlencode(csrf_token()); ?>" class="btn-icon delete" onclick="return confirm('Delete this passage and all related questions?')" title="Delete">
                                                         <i class="fas fa-trash"></i>
                                                     </a>
                                                 </td>
@@ -655,7 +669,7 @@ $questions = $conn->query($questions_query);
                                                     <a href="?edit_question=<?php echo $question['id_soal']; ?>" class="btn-icon" title="Edit">
                                                         <i class="fas fa-pencil-alt"></i>
                                                     </a>
-                                                    <a href="?delete_question=<?php echo $question['id_soal']; ?>" class="btn-icon delete" onclick="return confirm('Delete this question?')" title="Delete">
+                                                    <a href="?delete_question=<?php echo $question['id_soal']; ?>&amp;csrf_token=<?php echo urlencode(csrf_token()); ?>" class="btn-icon delete" onclick="return confirm('Delete this question?')" title="Delete">
                                                         <i class="fas fa-trash"></i>
                                                     </a>
                                                 </td>

@@ -2,6 +2,7 @@
 session_start();
 require_once '../includes/config.php';
 require_once '../includes/settings.php';
+require_once '../includes/security.php';
 
 // Get website settings
 $website_title = getWebsiteTitle();
@@ -49,7 +50,9 @@ function saveSetting($key, $value)
 
 // Handle form submission
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
-    if (isset($_POST['action'])) {
+    if (!csrf_verify()) {
+        $error = "Invalid security token. Please refresh the page and try again.";
+    } elseif (isset($_POST['action'])) {
         if ($_POST['action'] == 'update_settings') {
             $website_title = trim($_POST['website_title']);
 
@@ -72,13 +75,13 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 
                     // Create directory if it doesn't exist
                     if (!file_exists($upload_dir)) {
-                        mkdir($upload_dir, 0777, true);
+                        mkdir($upload_dir, 0755, true);
                     }
 
                     $file_extension = strtolower(pathinfo($_FILES['logo']['name'], PATHINFO_EXTENSION));
-                    $allowed_extensions = ['jpg', 'jpeg', 'png', 'gif', 'svg'];
+                    $allowed_extensions = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'ico'];
 
-                    if (in_array($file_extension, $allowed_extensions)) {
+                    if (in_array($file_extension, $allowed_extensions) && is_valid_image_upload($_FILES['logo']['tmp_name'], $file_extension, $allowed_extensions)) {
                         // Check file size (max 2MB)
                         if ($_FILES['logo']['size'] <= 2 * 1024 * 1024) {
                             $file_name = 'logo.' . $file_extension;
@@ -104,7 +107,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                             $error = "Logo file size must be less than 2MB. Current size: " . round($_FILES['logo']['size'] / 1024 / 1024, 2) . "MB";
                         }
                     } else {
-                        $error = "Invalid file type: .$file_extension. Only JPG, JPEG, PNG, GIF, and SVG files are allowed.";
+                        $error = "Invalid file type: .$file_extension. Only JPG, JPEG, PNG, GIF, WEBP, and ICO files are allowed.";
                     }
                 } else {
                     $upload_errors = [
@@ -130,13 +133,13 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 
                     // Create directory if it doesn't exist
                     if (!file_exists($upload_dir)) {
-                        mkdir($upload_dir, 0777, true);
+                        mkdir($upload_dir, 0755, true);
                     }
 
                     $file_extension = strtolower(pathinfo($_FILES['favicon']['name'], PATHINFO_EXTENSION));
-                    $allowed_extensions = ['ico', 'png', 'jpg', 'jpeg', 'gif'];
+                    $allowed_extensions = ['ico', 'png', 'jpg', 'jpeg', 'gif', 'webp'];
 
-                    if (in_array($file_extension, $allowed_extensions)) {
+                    if (in_array($file_extension, $allowed_extensions) && is_valid_image_upload($_FILES['favicon']['tmp_name'], $file_extension, $allowed_extensions)) {
                         // Check file size (max 1MB)
                         if ($_FILES['favicon']['size'] <= 1024 * 1024) {
                             $file_name = 'favicon.' . $file_extension;
@@ -162,7 +165,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                             $error = "Favicon file size must be less than 1MB. Current size: " . round($_FILES['favicon']['size'] / 1024 / 1024, 2) . "MB";
                         }
                     } else {
-                        $error = "Invalid file type: .$file_extension. Only ICO, PNG, JPG, JPEG, and GIF files are allowed.";
+                        $error = "Invalid file type: .$file_extension. Only ICO, PNG, JPG, JPEG, GIF, and WEBP files are allowed.";
                     }
                 } else {
                     $upload_errors = [
@@ -462,6 +465,7 @@ $theme = getThemeColors();
                             </div>
                             <p class="text-muted small mb-3">Set the main title that appears in browser tabs and page headers.</p>
                             <form method="POST">
+                                <?php echo csrf_field(); ?>
                                 <input type="hidden" name="action" value="update_settings">
                                 <div class="input-group">
                                     <input type="text" class="form-control" id="website_title" name="website_title"
@@ -498,14 +502,15 @@ $theme = getThemeColors();
                             <?php endif; ?>
 
                             <form method="POST" enctype="multipart/form-data" id="logoForm">
+                                <?php echo csrf_field(); ?>
                                 <input type="hidden" name="action" value="upload_logo">
                                 <div class="upload-area" onclick="document.getElementById('logoFile').click()">
                                     <div class="upload-icon" style="background: #faf5ff; color: #7c3aed;">
                                         <i class="fas fa-cloud-upload-alt"></i>
                                     </div>
                                     <p class="mb-1 fw-semibold text-dark" style="font-size: 0.9rem;">Click to upload or drag and drop</p>
-                                    <p class="mb-0 text-muted" style="font-size: 0.78rem;">JPG, PNG, GIF, SVG — Max 2MB</p>
-                                    <input type="file" id="logoFile" name="logo" accept=".jpg,.jpeg,.png,.gif,.svg"
+                                    <p class="mb-0 text-muted" style="font-size: 0.78rem;">JPG, PNG, GIF, WEBP, ICO — Max 2MB</p>
+                                    <input type="file" id="logoFile" name="logo" accept=".jpg,.jpeg,.png,.gif,.webp,.ico"
                                         style="display: none;" onchange="previewLogo(this)">
                                 </div>
                                 <div id="logoPreview" class="mt-3" style="display: none;">
@@ -544,6 +549,7 @@ $theme = getThemeColors();
                             <?php endif; ?>
 
                             <form method="POST" enctype="multipart/form-data" id="faviconForm">
+                                <?php echo csrf_field(); ?>
                                 <input type="hidden" name="action" value="upload_favicon">
                                 <div class="upload-area" onclick="document.getElementById('faviconFile').click()">
                                     <div class="upload-icon" style="background: #fef3c7; color: #d97706;">
@@ -552,7 +558,7 @@ $theme = getThemeColors();
                                     <p class="mb-1 fw-semibold text-dark" style="font-size: 0.9rem;">Click to upload or drag and drop</p>
                                     <p class="mb-0 text-muted" style="font-size: 0.78rem;">ICO, PNG, JPG, GIF — Max 1MB</p>
                                     <input type="file" id="faviconFile" name="favicon"
-                                        accept=".ico,.png,.jpg,.jpeg,.gif" style="display: none;"
+                                        accept=".ico,.png,.jpg,.jpeg,.gif,.webp" style="display: none;"
                                         onchange="previewFavicon(this)">
                                 </div>
                                 <div id="faviconPreview" class="mt-3" style="display: none;">
@@ -581,6 +587,7 @@ $theme = getThemeColors();
                             <p class="text-muted small mb-3">Customize the color scheme of your website. Changes apply to all pages instantly.</p>
 
                             <form method="POST" id="themeForm">
+                                <?php echo csrf_field(); ?>
                                 <input type="hidden" name="action" value="update_theme">
 
                                 <div class="row g-3 mb-3">
@@ -702,6 +709,7 @@ $theme = getThemeColors();
                                 </div>
                             </form>
                             <form method="POST" id="resetThemeForm" style="display:none;">
+                                <?php echo csrf_field(); ?>
                                 <input type="hidden" name="action" value="reset_theme">
                             </form>
                         </div>

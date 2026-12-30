@@ -2,6 +2,7 @@
 session_start();
 require_once 'includes/config.php';
 require_once 'includes/settings.php';
+require_once 'includes/security.php';
 
 $website_title = getWebsiteTitle();
 $website_logo = getWebsiteLogo();
@@ -13,6 +14,9 @@ $is_user = isset($_SESSION['role']) && $_SESSION['role'] === 'student';
 $form_submitted = false;
 $form_error = false;
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    if (!csrf_verify()) {
+        $form_error = 'Sesi keamanan tidak valid. Silakan muat ulang halaman dan coba lagi.';
+    } else {
     $name = trim($_POST['name'] ?? '');
     $email = trim($_POST['email'] ?? '');
     $subject = trim($_POST['subject'] ?? '');
@@ -20,6 +24,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if (!empty($name) && !empty($email) && !empty($subject) && !empty($message)) {
         try {
+            $conn->query("CREATE TABLE IF NOT EXISTS `contact_messages` (
+                `id` INT AUTO_INCREMENT PRIMARY KEY,
+                `name` VARCHAR(255) NOT NULL,
+                `email` VARCHAR(255) NOT NULL,
+                `subject` VARCHAR(255) NOT NULL,
+                `message` TEXT NOT NULL,
+                `created_at` DATETIME DEFAULT CURRENT_TIMESTAMP
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
             $stmt = $conn->prepare("INSERT INTO contact_messages (name, email, subject, message) VALUES (?, ?, ?, ?)");
             if ($stmt) {
                 $stmt->bind_param("ssss", $name, $email, $subject, $message);
@@ -36,6 +48,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     } else {
         $form_error = 'Harap lengkapi semua field yang diperlukan.';
+    }
     }
 }
 ?>
@@ -323,6 +336,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <?php endif; ?>
 
                 <form method="POST" action="contact.php">
+                    <?php echo csrf_field(); ?>
                     <div class="form-group">
                         <label>Nama Lengkap <span class="required">*</span></label>
                         <input type="text" name="name" class="tg-form-control" placeholder="Masukkan nama lengkap Anda"

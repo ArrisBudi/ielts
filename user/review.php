@@ -62,6 +62,13 @@ $question_num = min($question_num, $total_questions);
 $current = $review_data[$question_num - 1];
 
 // For writing/speaking, answers are free-text so comparison is different
+$speaking_audio_path = null;
+if ($section === 'speaking') {
+    $speaking_audio_path = getSpeakingResponseAudioPath($_SESSION['user_id'], $test_session, $current['id'] ?? 0);
+    if (!empty($speaking_audio_path) && strpos($speaking_audio_path, 'http') !== 0 && strpos($speaking_audio_path, 'uploads/') === 0) {
+        $speaking_audio_path = '../' . $speaking_audio_path;
+    }
+}
 $is_free_text = in_array($section, ['writing', 'speaking']);
 $user_answer = trim($current['user_answer'] ?? '');
 $correct_answer = trim($current['correct_answer'] ?? '');
@@ -444,6 +451,16 @@ foreach (['listening', 'reading', 'writing', 'speaking'] as $sec) {
                             $word_count = count(array_filter(explode(' ', trim($user_answer)), function($w) { return strlen($w) > 0; }));
                             ?>
                             <div style="text-align:right; color:#94a3b8; font-size:0.8rem; margin-top:0.5rem;">Words: <?php echo $word_count; ?></div>
+                        </div>
+                    <?php endif; ?>
+
+                    <?php if ($section === 'speaking' && !empty($speaking_audio_path)): ?>
+                        <div class="writing-review-box" style="margin-top:0.75rem;">
+                            <h6 style="color:#475569; font-weight:700; margin-bottom:0.75rem;"><i class="fas fa-microphone me-1"></i> Recorded Answer</h6>
+                            <audio controls style="width:100%;">
+                                <source src="<?php echo htmlspecialchars($speaking_audio_path, ENT_QUOTES, 'UTF-8'); ?>">
+                                Your browser does not support audio playback.
+                            </audio>
                         </div>
                     <?php endif; ?>
 

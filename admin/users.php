@@ -2,6 +2,7 @@
 session_start();
 require_once '../includes/config.php';
 require_once '../includes/settings.php';
+require_once '../includes/security.php';
 
 // Get website settings
 $website_title = getWebsiteTitle();
@@ -17,7 +18,9 @@ $success = '';
 
 // Handle form submissions
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
-    if (isset($_POST['action'])) {
+    if (!csrf_verify()) {
+        $error = "Invalid security token. Please refresh the page and try again.";
+    } elseif (isset($_POST['action'])) {
         if ($_POST['action'] == 'add_user') {
             $username = trim($_POST['username']);
             $password = $_POST['password'];
@@ -84,6 +87,9 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 
 // Handle delete
 if (isset($_GET['delete'])) {
+    if (!csrf_verify($_GET['csrf_token'] ?? '')) {
+        $error = "Invalid security token. Please try again.";
+    } else {
     $id = (int) $_GET['delete'];
 
     // Don't allow deleting current admin
@@ -100,6 +106,7 @@ if (isset($_GET['delete'])) {
         } else {
             $error = "Failed to delete user: " . $conn->error;
         }
+    }
     }
 }
 
@@ -510,6 +517,7 @@ $stats = $conn->query("
                             Edit User — <?php echo htmlspecialchars($edit_user['full_name']); ?>
                         </div>
                         <form method="POST">
+                            <?php echo csrf_field(); ?>
                             <input type="hidden" name="action" value="edit_user">
                             <input type="hidden" name="id" value="<?php echo $edit_user['id']; ?>">
                             <div class="row g-3">
@@ -555,6 +563,7 @@ $stats = $conn->query("
                             Add New User
                         </div>
                         <form method="POST">
+                            <?php echo csrf_field(); ?>
                             <input type="hidden" name="action" value="add_user">
                             <div class="row g-3">
                                 <div class="col-md-3">
@@ -686,7 +695,7 @@ $stats = $conn->query("
                                                     <i class="fas fa-edit"></i>
                                                 </a>
                                                 <?php if ($user['id'] != $_SESSION['user_id']): ?>
-                                                    <a href="?delete=<?php echo $user['id']; ?>" class="btn-icon delete"
+                                                    <a href="?delete=<?php echo $user['id']; ?>&amp;csrf_token=<?php echo urlencode(csrf_token()); ?>" class="btn-icon delete"
                                                         onclick="return confirm('Delete this user and all their data?')" title="Delete">
                                                         <i class="fas fa-trash"></i>
                                                     </a>

@@ -2,22 +2,34 @@
 require_once __DIR__ . '/config.php';
 
 function packagesTableExists() {
+    static $exists = null;
+    if ($exists !== null) {
+        return $exists;
+    }
     global $conn;
     try {
         $res = $conn->query("SHOW TABLES LIKE 'test_packages'");
-        return $res && $res->num_rows > 0;
+        $exists = $res && $res->num_rows > 0;
+        return $exists;
     } catch (Exception $e) {
-        return false;
+        $exists = false;
+        return $exists;
     }
 }
 
 function packageQuestionsTableExists() {
+    static $exists = null;
+    if ($exists !== null) {
+        return $exists;
+    }
     global $conn;
     try {
         $res = $conn->query("SHOW TABLES LIKE 'test_package_questions'");
-        return $res && $res->num_rows > 0;
+        $exists = $res && $res->num_rows > 0;
+        return $exists;
     } catch (Exception $e) {
-        return false;
+        $exists = false;
+        return $exists;
     }
 }
 

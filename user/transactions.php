@@ -13,20 +13,34 @@ $website_title = getWebsiteTitle();
 $full_name = $_SESSION['full_name'] ?? 'Student';
 $user_id = $_SESSION['user_id'];
 
-$query = "SELECT p.*, tp.name AS package_name FROM payments p LEFT JOIN test_packages tp ON p.package_id = tp.id WHERE p.user_id = ? ORDER BY p.created_at DESC";
-$stmt = $conn->prepare($query);
-$stmt->bind_param("i", $user_id);
-$stmt->execute();
-$transactions = $stmt->get_result();
+$per_page = 20;
+$page = max(1, (int)($_GET['page'] ?? 1));
+$offset = ($page - 1) * $per_page;
 
 $total_tx = 0; $total_paid = 0; $total_unpaid = 0; $total_amount = 0;
-$transactions->data_seek(0);
-while ($r = $transactions->fetch_assoc()) {
-    $total_tx++;
-    if ($r['status'] === 'PAID') { $total_paid++; $total_amount += (int)$r['amount']; }
-    if ($r['status'] === 'UNPAID') { $total_unpaid++; }
+$stats_stmt = $conn->prepare("SELECT COUNT(*) AS total_tx, COALESCE(SUM(CASE WHEN status = 'PAID' THEN 1 ELSE 0 END), 0) AS total_paid, COALESCE(SUM(CASE WHEN status = 'UNPAID' THEN 1 ELSE 0 END), 0) AS total_unpaid, COALESCE(SUM(CASE WHEN status = 'PAID' THEN amount ELSE 0 END), 0) AS total_amount FROM payments WHERE user_id = ?");
+if ($stats_stmt) {
+    $stats_stmt->bind_param("i", $user_id);
+    $stats_stmt->execute();
+    $stats = $stats_stmt->get_result()->fetch_assoc();
+    $total_tx = (int)($stats['total_tx'] ?? 0);
+    $total_paid = (int)($stats['total_paid'] ?? 0);
+    $total_unpaid = (int)($stats['total_unpaid'] ?? 0);
+    $total_amount = (int)($stats['total_amount'] ?? 0);
+    $stats_stmt->close();
 }
-$transactions->data_seek(0);
+
+$total_pages = max(1, (int)ceil($total_tx / $per_page));
+if ($page > $total_pages) {
+    $page = $total_pages;
+    $offset = ($page - 1) * $per_page;
+}
+
+$query = "SELECT p.*, tp.name AS package_name FROM payments p LEFT JOIN test_packages tp ON p.package_id = tp.id WHERE p.user_id = ? ORDER BY p.created_at DESC LIMIT ? OFFSET ?";
+$stmt = $conn->prepare($query);
+$stmt->bind_param("iii", $user_id, $per_page, $offset);
+$stmt->execute();
+$transactions = $stmt->get_result();
 
 $page_title = 'Transactions';
 $active_page = 'wallet';
@@ -152,6 +166,23 @@ include '../includes/user_header.php';
             </div>
         </div>
     <?php endwhile; ?>
+    <?php if ($total_pages > 1): ?>
+        <nav aria-label="Transaction pagination" class="mt-3">
+            <ul class="pagination justify-content-center mb-0">
+                <li class="page-item <?php echo $page <= 1 ? 'disabled' : ''; ?>">
+                    <a class="page-link" href="?page=<?php echo $page - 1; ?>">&laquo; Prev</a>
+                </li>
+                <?php for ($p = 1; $p <= $total_pages; $p++): ?>
+                    <li class="page-item <?php echo $p === $page ? 'active' : ''; ?>">
+                        <a class="page-link" href="?page=<?php echo $p; ?>"><?php echo $p; ?></a>
+                    </li>
+                <?php endfor; ?>
+                <li class="page-item <?php echo $page >= $total_pages ? 'disabled' : ''; ?>">
+                    <a class="page-link" href="?page=<?php echo $page + 1; ?>">Next &raquo;</a>
+                </li>
+            </ul>
+        </nav>
+    <?php endif; ?>
 <?php else: ?>
     <div class="iot-empty-state" style="padding: 3rem 2rem;">
         <p>No transactions yet.</p>

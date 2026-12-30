@@ -3,6 +3,7 @@ session_start();
 require_once '../includes/config.php';
 require_once '../includes/settings.php';
 require_once '../includes/test_helper.php';
+require_once '../includes/security.php';
 
 if (!isset($_SESSION['user_id']) || !isset($_SESSION['role']) || $_SESSION['role'] !== 'student') {
     header("Location: ../login.php");
@@ -21,7 +22,9 @@ if (isset($_SESSION['checkout_warning'])) {
 
 // Handle profile update
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
-    if (isset($_POST['action'])) {
+    if (!csrf_verify()) {
+        $error = "Invalid security token. Please refresh the page and try again.";
+    } elseif (isset($_POST['action'])) {
         if ($_POST['action'] == 'update_profile') {
             $full_name_input = trim($_POST['full_name']);
             $username = trim($_POST['username']);
@@ -268,6 +271,7 @@ include '../includes/user_header.php';
                     </div>
                     <div id="tab-profile" class="profile-tab-content active">
                         <form method="POST">
+                            <?php echo csrf_field(); ?>
                             <input type="hidden" name="action" value="update_profile">
                             <div class="form-group"><label class="form-label-ielts">Full Name <span
                                         style="color:var(--iot-teal)">*</span></label><input type="text"
@@ -300,6 +304,7 @@ include '../includes/user_header.php';
                     </div>
                     <div id="tab-password" class="profile-tab-content">
                         <form method="POST">
+                            <?php echo csrf_field(); ?>
                             <input type="hidden" name="action" value="change_password">
                             <div class="form-group"><label class="form-label-ielts">Current Password <span
                                         style="color:var(--iot-teal)">*</span></label><input type="password"

@@ -2,6 +2,7 @@
 session_start();
 require_once '../includes/config.php';
 require_once '../includes/settings.php';
+require_once '../includes/security.php';
 
 if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'admin') {
     header("Location: login.php");
@@ -21,6 +22,11 @@ if ($tt_col_res && $tt_col_res->num_rows > 0) {
 
 // Handle form submissions
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    if (!csrf_verify()) {
+        $message = 'Invalid security token. Please refresh the page and try again.';
+        $message_type = 'error';
+        $action = null;
+    } else {
     $action = $_POST['action'] ?? '';
     
     if ($action === 'add') {
@@ -57,6 +63,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $message = 'Prompt archived.';
         $message_type = 'success';
         $stmt->close();
+    }
     }
 }
 
@@ -145,6 +152,7 @@ $prompts = $conn->query("SELECT * FROM ielts_writing_prompts $where ORDER BY tas
                                         <div class="d-flex gap-2">
                                             <span class="badge" style="background:var(--gray-100);color:var(--gray-600);font-size:0.7rem;"><?php echo ucfirst($p['difficulty']); ?></span>
                                             <form method="POST" style="display:inline;" onsubmit="return confirm('Archive this prompt?')">
+                                                <?php echo csrf_field(); ?>
                                                 <input type="hidden" name="action" value="delete">
                                                 <input type="hidden" name="id" value="<?php echo $p['id']; ?>">
                                                 <button type="submit" class="btn btn-sm btn-link text-danger p-0" style="font-size:0.8rem;"><i class="fas fa-trash-alt"></i></button>
@@ -178,6 +186,7 @@ $prompts = $conn->query("SELECT * FROM ielts_writing_prompts $where ORDER BY tas
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
                 <form method="POST">
+                    <?php echo csrf_field(); ?>
                     <input type="hidden" name="action" value="add">
                     <div class="modal-body" style="padding:1.5rem;">
                         <div class="row g-3">
@@ -310,6 +319,7 @@ $prompts = $conn->query("SELECT * FROM ielts_writing_prompts $where ORDER BY tas
                             <div class="card bg-light border">
                                 <div class="card-body p-3">
                                     <form method="POST" action="manage_writing.php" class="mb-0">
+                                        <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars(csrf_token(), ENT_QUOTES, 'UTF-8'); ?>">
                                         <input type="hidden" name="action" value="add">
                                         <input type="hidden" name="task_number" value="${taskNum}">
                                         <input type="hidden" name="topic_category" value="${prompt.topic_category}">

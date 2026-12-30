@@ -2,6 +2,7 @@
 session_start();
 require_once '../includes/config.php';
 require_once '../includes/settings.php';
+require_once '../includes/security.php';
 
 // Check admin login
 if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'admin') {
@@ -13,6 +14,10 @@ if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'admin') {
 $message = '';
 $msg_type = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    if (!csrf_verify()) {
+        $message = 'Invalid security token. Please refresh the page and try again.';
+        $msg_type = 'danger';
+    } else {
     $settings = [
         'cert_title' => $_POST['cert_title'],
         'cert_subtitle' => $_POST['cert_subtitle'],
@@ -34,6 +39,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } catch (Exception $e) {
         $message = 'Error saving settings: ' . $e->getMessage();
         $msg_type = 'danger';
+    }
     }
 }
 
@@ -227,6 +233,7 @@ $website_title = getWebsiteTitle();
                     <!-- Settings Form (Left) -->
                     <div class="col-lg-6">
                         <form method="POST" id="certForm">
+                            <?php echo csrf_field(); ?>
                             <!-- Content Settings -->
                             <div class="content-card">
                                 <div class="section-title">

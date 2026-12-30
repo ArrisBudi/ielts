@@ -73,6 +73,61 @@ if (!function_exists('csrf_verify')) {
     }
 }
 
+if (!function_exists('is_valid_audio_upload')) {
+    function is_valid_audio_upload($tmp_name, $extension)
+    {
+        $extension = strtolower((string)$extension);
+        $allowed_mimes = [
+            'mp3' => ['audio/mpeg', 'audio/mp3', 'audio/x-mpeg'],
+            'wav' => ['audio/wav', 'audio/x-wav', 'audio/wave', 'audio/vnd.wave'],
+            'ogg' => ['audio/ogg', 'application/ogg'],
+        ];
+        if (!isset($allowed_mimes[$extension])) {
+            return false;
+        }
+        if (!is_string($tmp_name) || $tmp_name === '' || !is_uploaded_file($tmp_name)) {
+            return false;
+        }
+        $finfo = new finfo(FILEINFO_MIME_TYPE);
+        $mime = $finfo->file($tmp_name);
+        return is_string($mime) && in_array($mime, $allowed_mimes[$extension], true);
+    }
+}
+
+if (!function_exists('is_valid_image_upload')) {
+    function is_valid_image_upload($tmp_name, $extension, $allowed_extensions)
+    {
+        if (!is_string($tmp_name) || $tmp_name === '' || !is_uploaded_file($tmp_name)) {
+            return false;
+        }
+        $extension = strtolower((string)$extension);
+        if (!in_array($extension, $allowed_extensions, true)) {
+            return false;
+        }
+        $mime_map = [
+            'jpg' => ['image/jpeg'],
+            'jpeg' => ['image/jpeg'],
+            'png' => ['image/png'],
+            'gif' => ['image/gif'],
+            'webp' => ['image/webp'],
+            'ico' => ['image/vnd.microsoft.icon', 'image/x-icon', 'image/ico', 'image/icon'],
+        ];
+        if (!isset($mime_map[$extension])) {
+            return false;
+        }
+        $finfo = new finfo(FILEINFO_MIME_TYPE);
+        $mime = $finfo->file($tmp_name);
+        if (!is_string($mime) || !in_array($mime, $mime_map[$extension], true)) {
+            return false;
+        }
+        if ($extension === 'ico') {
+            return true;
+        }
+        $info = @getimagesize($tmp_name);
+        return is_array($info) && !empty($info[0]) && !empty($info[1]);
+    }
+}
+
 if (!function_exists('login_throttle_key')) {
     function login_throttle_key()
     {

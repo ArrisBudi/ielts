@@ -15,11 +15,22 @@ if (!$syllabus_id) {
     exit();
 }
 
+// Detect user_syllabus columns (supports both setup-db and legacy schema)
+$syllabus_cols = [];
+$cols_res = $conn->query("SHOW COLUMNS FROM user_syllabus");
+if ($cols_res) {
+    while ($c = $cols_res->fetch_assoc()) {
+        $syllabus_cols[$c['Field']] = true;
+    }
+}
+$user_col = isset($syllabus_cols['user_id']) ? 'user_id' : (isset($syllabus_cols['id_user']) ? 'id_user' : 'user_id');
+$content_col = isset($syllabus_cols['syllabus_content']) ? 'syllabus_content' : (isset($syllabus_cols['syllabus_data']) ? 'syllabus_data' : 'syllabus_content');
+
 // Fetch syllabus and student info
 $stmt = $conn->prepare("
     SELECT us.*, u.full_name, u.username, tr.listening_score, tr.structure_score, tr.reading_score, tr.total_score
     FROM user_syllabus us
-    JOIN users u ON us.user_id = u.id_user
+    JOIN users u ON us.{$user_col} = u.id_user
     JOIN test_results tr ON us.test_session = tr.test_session
     WHERE us.id = ?
 ");
@@ -31,7 +42,11 @@ if (!$syllabus_row) {
     die("Syllabus not found.");
 }
 
-$syllabus = json_decode($syllabus_row['syllabus_content'], true);
+$raw_syllabus = $syllabus_row[$content_col] ?? ($syllabus_row['syllabus_content'] ?? $syllabus_row['syllabus_data'] ?? '');
+$syllabus = json_decode($raw_syllabus, true);
+if (!is_array($syllabus)) {
+    $syllabus = [];
+}
 $website_title = getWebsiteTitle();
 ?>
 <!DOCTYPE html>
@@ -75,7 +90,7 @@ $website_title = getWebsiteTitle();
             <div class="col-md-9 col-lg-10 p-4">
                 <div class="d-flex justify-content-between align-items-center mb-4">
                     <h2><i class="fas fa-edit me-2"></i>Edit Study Plan</h2>
-                    <a href="view_result.php?id=<?php echo $syllabus_row['user_id']; // This might be wrong, logic check later ?>"
+                    <a href="view_result.php?id=<?php echo (int)($syllabus_row[$user_col] ?? 0); ?>"
                         class="btn btn-secondary">Back to Result</a>
                 </div>
 

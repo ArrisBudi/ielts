@@ -558,6 +558,159 @@ if (!function_exists('getRandomizedQuestion')) {
     }
 }
 
+if (!function_exists('ieltsTableExists')) {
+    function ieltsTableExists($table)
+    {
+        global $conn;
+        static $cache = [];
+        if (isset($cache[$table])) {
+            return $cache[$table];
+        }
+        try {
+            $stmt = $conn->prepare("SHOW TABLES LIKE ?");
+            if (!$stmt) {
+                $cache[$table] = false;
+                return false;
+            }
+            $stmt->bind_param("s", $table);
+            $stmt->execute();
+            $exists = $stmt->get_result()->num_rows > 0;
+            $stmt->close();
+        } catch (Throwable $e) {
+            error_log('ieltsTableExists failed: ' . $e->getMessage());
+            $exists = false;
+        }
+        $cache[$table] = $exists;
+        return $exists;
+    }
+}
+
+if (!function_exists('saveIeltsFreeTextResponse')) {
+    /**
+     * Persist IELTS writing/speaking free-text responses into their dedicated tables.
+     * Never throws; returns false on missing tables/prompts or DB errors.
+     */
+    function saveIeltsFreeTextResponse($user_id, $test_session, $section, $prompt_id, $answer)
+    {
+        global $conn;
+
+        $user_id = (int)$user_id;
+        $prompt_id = (int)$prompt_id;
+        $answer = ($answer === null) ? '' : (string)$answer;
+
+        if ($user_id <= 0 || $prompt_id <= 0 || empty($test_session) || trim($answer) === '') {
+            return false;
+        }
+
+        $configs = [
+            'writing' => [
+                'table' => 'ielts_writing_responses',
+                'prompt_table' => 'ielts_writing_prompts',
+                'number_col' => 'task_number',
+            ],
+            'speaking' => [
+                'table' => 'ielts_speaking_responses',
+                'prompt_table' => 'ielts_speaking_prompts',
+                'number_col' => 'part_number',
+            ],
+        ];
+
+        if (!isset($configs[$section])) {
+            return false;
+        }
+        $cfg = $configs[$section];
+
+        try {
+            if (!ieltsTableExists($cfg['table']) || !ieltsTableExists($cfg['prompt_table'])) {
+                return false;
+            }
+
+            $number_col = $cfg['number_col'];
+            $prompt_table = $cfg['prompt_table'];
+            $pstmt = $conn->prepare("SELECT $number_col AS number_value FROM $prompt_table WHERE id = ?");
+            if (!$pstmt) {
+                return false;
+            }
+            $pstmt->bind_param("i", $prompt_id);
+            $pstmt->execute();
+            $prow = $pstmt->get_result()->fetch_assoc();
+            $pstmt->close();
+
+            if (!$prow || $prow['number_value'] === null) {
+                error_log("saveIeltsFreeTextResponse: prompt $prompt_id not found in $prompt_table");
+                return false;
+            }
+            $number_value = (int)$prow['number_value'];
+            $word_count = str_word_count($answer);
+            $table = $cfg['table'];
+
+            $check = $conn->prepare("SELECT id FROM $table WHERE user_id = ? AND test_session = ? AND prompt_id = ?");
+            if (!$check) {
+                return false;
+            }
+            $check->bind_param("iss", $user_id, $test_session, $prompt_id);
+            $check->execute();
+            $existing = $check->get_result()->fetch_assoc();
+            $check->close();
+
+            if ($existing) {
+                $upd = $conn->prepare("UPDATE $table SET response_text = ?, word_count = ?, submitted_at = NOW() WHERE id = ?");
+                if (!$upd) {
+                    return false;
+                }
+                $upd->bind_param("sii", $answer, $word_count, $existing['id']);
+                $ok = $upd->execute();
+                $upd->close();
+                return (bool)$ok;
+            }
+
+            $ins = $conn->prepare("INSERT INTO $table (user_id, test_session, prompt_id, $number_col, response_text, word_count) VALUES (?, ?, ?, ?, ?, ?)");
+            if (!$ins) {
+                return false;
+            }
+            $ins->bind_param("isisii", $user_id, $test_session, $prompt_id, $number_value, $answer, $word_count);
+            $ok = $ins->execute();
+            $ins->close();
+            return (bool)$ok;
+        } catch (Throwable $e) {
+            error_log('saveIeltsFreeTextResponse failed: ' . $e->getMessage());
+            return false;
+        }
+    }
+}
+
+if (!function_exists('getSpeakingResponseAudioPath')) {
+    function getSpeakingResponseAudioPath($user_id, $test_session, $prompt_id)
+    {
+        global $conn;
+        try {
+            if (!ieltsTableExists('ielts_speaking_responses')) {
+                return null;
+            }
+            static $has_audio_col = null;
+            if ($has_audio_col === null) {
+                $col = $conn->query("SHOW COLUMNS FROM ielts_speaking_responses LIKE 'audio_path'");
+                $has_audio_col = ($col && $col->num_rows > 0);
+            }
+            if (!$has_audio_col) {
+                return null;
+            }
+            $stmt = $conn->prepare("SELECT audio_path FROM ielts_speaking_responses WHERE user_id = ? AND test_session = ? AND prompt_id = ? ORDER BY id DESC LIMIT 1");
+            if (!$stmt) {
+                return null;
+            }
+            $stmt->bind_param("iss", $user_id, $test_session, $prompt_id);
+            $stmt->execute();
+            $row = $stmt->get_result()->fetch_assoc();
+            $stmt->close();
+            return $row['audio_path'] ?? null;
+        } catch (Throwable $e) {
+            error_log('getSpeakingResponseAudioPath failed: ' . $e->getMessage());
+            return null;
+        }
+    }
+}
+
 if (!function_exists('saveUserAnswer')) {
     /**
      * Centralized function to save or update user's answer
@@ -609,6 +762,15 @@ if (!function_exists('saveUserAnswer')) {
         }
         
         $check_stmt->close();
+
+        if ($success && in_array($section, ['writing', 'speaking']) && trim($answer) !== '') {
+            try {
+                saveIeltsFreeTextResponse($user_id, $test_session, $section, $question_id, $answer);
+            } catch (Throwable $e) {
+                error_log('saveUserAnswer: free-text persistence failed: ' . $e->getMessage());
+            }
+        }
+
         return $success;
     }
 }
@@ -1355,18 +1517,37 @@ if (!function_exists('getReviewData')) {
         global $conn;
         $table_map = [
             'listening' => 'ielts_listening_questions',
-            'reading' => 'ielts_reading_questions'
+            'reading' => 'ielts_reading_questions',
+            'writing' => 'ielts_writing_prompts',
+            'speaking' => 'ielts_speaking_prompts',
         ];
         $table = $table_map[$section] ?? null;
         if (!$table) return [];
 
+        if (in_array($section, ['writing', 'speaking'])) {
+            $stmt = $conn->prepare("
+                SELECT tq.question_order, s.*,
+                       COALESCE(ju.jawaban, '') as user_answer,
+                       '' as correct_answer
+                FROM test_questions tq
+                JOIN $table s ON tq.question_id = s.id
+                LEFT JOIN jawaban_user ju ON ju.id_soal = tq.question_id
+                    AND ju.test_session = tq.test_session AND ju.section = tq.section
+                WHERE tq.test_session = ? AND tq.section = ? AND tq.user_id = ?
+                ORDER BY tq.question_order ASC
+            ");
+            $stmt->bind_param("ssi", $test_session, $section, $user_id);
+            $stmt->execute();
+            return $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+        }
+
         $stmt = $conn->prepare("
-            SELECT tq.question_order, s.*, 
+            SELECT tq.question_order, s.*,
                    COALESCE(ju.jawaban, '') as user_answer,
                    s.correct_answer as correct_answer
             FROM test_questions tq
             JOIN $table s ON tq.question_id = s.id
-            LEFT JOIN jawaban_user ju ON ju.id_soal = tq.question_id 
+            LEFT JOIN jawaban_user ju ON ju.id_soal = tq.question_id
                 AND ju.test_session = tq.test_session AND ju.section = tq.section
             WHERE tq.test_session = ? AND tq.section = ? AND tq.user_id = ?
             ORDER BY tq.question_order ASC

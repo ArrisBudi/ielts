@@ -2,6 +2,7 @@
 session_start();
 require_once '../includes/config.php';
 require_once '../includes/settings.php';
+require_once '../includes/security.php';
 
 $website_title = getWebsiteTitle();
 
@@ -47,6 +48,9 @@ $defaults = [
 
 // Handle Form Submission
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
+    if (!csrf_verify()) {
+        $error = "Invalid security token. Please refresh the page and try again.";
+    } else {
     $active_provider = $_POST['active_provider'] ?? 'groq';
     $allowed_providers = ['groq', 'openai', 'gemini', 'openrouter'];
     if (!in_array($active_provider, $allowed_providers, true)) {
@@ -77,6 +81,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             'llm' => $model,
         ];
         saveSetting('ai_config_' . $provider, json_encode($config));
+    }
     }
 }
 
@@ -353,6 +358,7 @@ $provider_meta = [
                 <?php endif; ?>
 
                 <form method="POST">
+                    <?php echo csrf_field(); ?>
                     <!-- Active Provider Selection -->
                     <div class="content-card">
                         <div class="section-title">
