@@ -1204,6 +1204,11 @@ foreach ($part_structure as $p => $info) {
                         <div class="iot-q-text">
                             <?php echo nl2br(htmlspecialchars($question['prompt_text'] ?? $question['topic'] ?? '')); ?>
                         </div>
+                        <?php if (!empty($question['image_url'])): ?>
+                        <div style="margin: 1rem 0;">
+                            <img src="../<?php echo htmlspecialchars(ltrim($question['image_url'], '/')); ?>" alt="Writing Task 1 image" style="max-width:100%; height:auto; border-radius:12px; border:1px solid var(--gray-200, #e2e8f0);">
+                        </div>
+                        <?php endif; ?>
                         <?php
                         $min_words = $question['min_words'] ?? 150;
                         ?>
@@ -1449,10 +1454,44 @@ foreach ($part_structure as $p => $info) {
                     });
             }
 
+            // Optional live transcription (Web Speech API) to fill the notes/answer text
+            const answerEl = document.getElementById('textAnswer');
+            const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+            let recognition = null;
+            let finalTranscript = '';
+            function startTranscription() {
+                if (!SpeechRec || !answerEl) return;
+                try {
+                    recognition = new SpeechRec();
+                    recognition.lang = 'en-US';
+                    recognition.continuous = true;
+                    recognition.interimResults = true;
+                    recognition.onresult = (ev) => {
+                        let interim = '';
+                        for (let i = ev.resultIndex; i < ev.results.length; i++) {
+                            const res = ev.results[i];
+                            if (res.isFinal) finalTranscript += res[0].transcript + ' ';
+                            else interim += res[0].transcript;
+                        }
+                        answerEl.value = (finalTranscript + interim).trim();
+                        if (typeof autoSaveText === 'function') autoSaveText();
+                    };
+                    recognition.onerror = () => {};
+                    recognition.start();
+                } catch (e) {}
+            }
+            function stopTranscription() {
+                if (recognition) {
+                    try { recognition.stop(); } catch (e) {}
+                    recognition = null;
+                }
+            }
+
             recordBtn.addEventListener('click', async () => {
                 try {
                     const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
                     recordedChunks = [];
+                    finalTranscript = '';
                     const candidates = ['audio/webm', 'audio/ogg'];
                     const preferred = candidates.find(t => typeof MediaRecorder.isTypeSupported === 'function' && MediaRecorder.isTypeSupported(t));
                     mediaRecorder = preferred ? new MediaRecorder(stream, { mimeType: preferred }) : new MediaRecorder(stream);
@@ -1460,6 +1499,7 @@ foreach ($part_structure as $p => $info) {
                         if (e.data && e.data.size > 0) recordedChunks.push(e.data);
                     };
                     mediaRecorder.onstop = () => {
+                        stopTranscription();
                         stream.getTracks().forEach(t => t.stop());
                         const blob = new Blob(recordedChunks, { type: mediaRecorder.mimeType || 'audio/webm' });
                         audioEl.src = URL.createObjectURL(blob);
@@ -1470,6 +1510,7 @@ foreach ($part_structure as $p => $info) {
                         uploadSpeakingRecording(blob);
                     };
                     mediaRecorder.start();
+                    startTranscription();
                     recordBtn.style.display = 'none';
                     stopBtn.style.display = '';
                     setUploadStatus('', '');

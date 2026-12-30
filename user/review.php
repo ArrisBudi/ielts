@@ -494,6 +494,11 @@ $review_csrf_token = function_exists('csrf_token') ? csrf_token() : '';
                     <p style="font-size:1.15rem; font-weight:500; color:#1e293b; line-height:1.6; margin-bottom:1.5rem;">
                         <?php echo nl2br(htmlspecialchars($current['prompt_text'] ?? $current['topic'] ?? '')); ?>
                     </p>
+                    <?php if ($section === 'writing' && !empty($current['image_url'])): ?>
+                        <div style="margin: 0 0 1.25rem;">
+                            <img src="../<?php echo htmlspecialchars(ltrim($current['image_url'], '/')); ?>" alt="Writing Task 1 image" style="max-width:100%; height:auto; border-radius:12px; border:1px solid #e2e8f0;">
+                        </div>
+                    <?php endif; ?>
 
                     <?php if ($section === 'speaking' && !empty($current['cue_card_points'])): ?>
                         <?php $cue_points = decodePromptList($current['cue_card_points']); ?>
