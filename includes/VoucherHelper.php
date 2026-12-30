@@ -282,10 +282,20 @@ class VoucherHelper
         $quantity = (int)($params['quantity'] ?? 10);
         $validityDays = (int)($params['validity_days'] ?? 30);
         $createdBy = (int)($params['created_by'] ?? 0);
-        $discountPrice = (int)($params['discount_price'] ?? 0);
 
-        // Validate minimum quantity per tier
-        $minQty = match($tier) {
+        // discount_price may be explicitly 0 (free voucher).
+        // Only auto-suggest when the price is omitted/empty.
+        $rawPrice = $params['discount_price'] ?? '';
+        $hasExplicitPrice = ($rawPrice !== '' && $rawPrice !== null);
+        $discountPrice = $hasExplicitPrice ? (int)$rawPrice : null;
+        $isFree = ($discountPrice === 0);
+
+        if ($discountPrice !== null && $discountPrice < 0) {
+            return ['success' => false, 'message' => 'Harga voucher tidak boleh negatif.'];
+        }
+
+        // Validate minimum quantity per tier (free vouchers may be created in smaller quantity)
+        $minQty = $isFree ? 1 : match($tier) {
             'min10' => 10,
             'bundling50' => 50,
             'bundling75' => 75,
@@ -293,17 +303,19 @@ class VoucherHelper
         };
 
         if ($quantity < $minQty) {
+            if ($isFree) {
+                return ['success' => false, 'message' => 'Jumlah voucher minimal 1 buah.'];
+            }
             return ['success' => false, 'message' => "Minimum pembuatan voucher tier " . self::getTierLabel($tier) . " adalah $minQty buah."];
         }
 
         // If no discount price given, auto-calculate from DB
-        if ($discountPrice <= 0) {
+        if ($discountPrice === null) {
             $normalPrice = self::getPackagePriceByType($conn, $packageType);
             $discountPrice = self::getSuggestedPrice($normalPrice, $tier);
-        }
-
-        if ($discountPrice <= 0) {
-            return ['success' => false, 'message' => 'Harga voucher tidak valid. Pastikan paket sudah memiliki harga di database.'];
+            if ($discountPrice <= 0) {
+                return ['success' => false, 'message' => 'Harga voucher tidak valid. Pastikan paket sudah memiliki harga di database.'];
+            }
         }
 
         $expiresAt = date('Y-m-d H:i:s', strtotime("+{$validityDays} days"));

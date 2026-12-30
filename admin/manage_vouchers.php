@@ -48,7 +48,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'tier' => $_POST['tier'] ?? 'min10',
             'package_type' => $_POST['package_type'] ?? 'full',
             'quantity' => (int)($_POST['quantity'] ?? 10),
-            'discount_price' => (int)($_POST['discount_price'] ?? 0),
+            'discount_price' => $_POST['discount_price'] ?? '',
             'validity_days' => (int)($_POST['validity_days'] ?? 30),
             'created_by' => $_SESSION['user_id']
         ]);
@@ -402,10 +402,11 @@ if ($detailBatchId > 0) {
 
                         <div class="mb-3">
                             <label class="form-label fw-semibold">Harga per Voucher (Rp)</label>
-                            <input type="number" class="form-control" name="discount_price" id="discountPriceInput" value="0" min="0" required>
+                            <input type="number" class="form-control" name="discount_price" id="discountPriceInput" value="" min="0" placeholder="0 = voucher gratis" required>
                             <small class="text-muted" id="suggestedPriceHint">
                                 <i class="fas fa-lightbulb me-1 text-warning"></i>Saran: <strong id="suggestedAmount">-</strong>
                                 <a href="#" onclick="applySuggestedPrice(); return false;" class="ms-2 text-primary"><i class="fas fa-check me-1"></i>Gunakan saran</a>
+                                <span class="d-block mt-1"><i class="fas fa-gift me-1 text-success"></i>Isi <strong>0</strong> untuk membuat voucher <strong>GRATIS</strong> (peserta tidak perlu membayar).</span>
                             </small>
                         </div>
 
@@ -445,11 +446,19 @@ if ($detailBatchId > 0) {
             el.classList.add('selected');
             el.querySelector('input[type=radio]').checked = true;
             currentTier = tier;
-            document.getElementById('voucherQty').min = minQty[tier];
-            if (parseInt(document.getElementById('voucherQty').value) < minQty[tier]) {
-                document.getElementById('voucherQty').value = minQty[tier];
-            }
+            syncMinQty();
             updateSuggestedPrice();
+        }
+
+        function syncMinQty() {
+            const voucherPrice = parseInt(document.getElementById('discountPriceInput').value);
+            const isFree = voucherPrice === 0;
+            const qtyInput = document.getElementById('voucherQty');
+            const min = isFree ? 1 : minQty[currentTier];
+            qtyInput.min = min;
+            if (parseInt(qtyInput.value) < min) {
+                qtyInput.value = min;
+            }
         }
 
         function updateSuggestedPrice() {
@@ -476,7 +485,7 @@ if ($detailBatchId > 0) {
             
             document.getElementById('voucherPriceDisplay').textContent = 'Rp ' + voucherPrice.toLocaleString('id-ID');
             
-            if (normalPrice > 0 && voucherPrice > 0) {
+            if (normalPrice > 0) {
                 const pct = Math.round((1 - voucherPrice / normalPrice) * 100);
                 document.getElementById('discountPercentDisplay').textContent = pct + '%';
             } else {
@@ -484,10 +493,14 @@ if ($detailBatchId > 0) {
             }
         }
 
-        document.getElementById('discountPriceInput').addEventListener('input', updateDiscountDisplay);
+        document.getElementById('discountPriceInput').addEventListener('input', function() {
+            updateDiscountDisplay();
+            syncMinQty();
+        });
 
         // Initialize
         updateSuggestedPrice();
+        applySuggestedPrice();
     </script>
 </body>
 </html>

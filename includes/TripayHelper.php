@@ -310,16 +310,17 @@ class TripayHelper
     {
 
 
-        $sql = "INSERT INTO payments (user_id, package_id, reference, tripay_reference, method, method_name, amount, fee, total_amount, status, pay_url, checkout_url, pay_code, qr_url, instructions, expired_time, voucher_code) 
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+        $sql = "INSERT INTO payments (user_id, package_id, reference, tripay_reference, method, method_name, amount, fee, total_amount, status, pay_url, checkout_url, pay_code, qr_url, instructions, expired_time, voucher_code, paid_at) 
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
 
         $stmt = $conn->prepare($sql);
         if (!$stmt) return false;
 
         $voucherCode = $data['voucher_code'] ?? null;
+        $paidAt = $data['paid_at'] ?? null;
 
         $stmt->bind_param(
-            "isssssiiissssssss",
+            "isssssiiisssssssss",
             $data['user_id'],
             $data['package_id'],
             $data['reference'],
@@ -336,7 +337,8 @@ class TripayHelper
             $data['qr_url'],
             $data['instructions'],
             $data['expired_time'],
-            $voucherCode
+            $voucherCode,
+            $paidAt
         );
 
         return $stmt->execute();

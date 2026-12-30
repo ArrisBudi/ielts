@@ -80,117 +80,158 @@ if ($existingPayment && $existingPayment['status'] === 'UNPAID' && strtotime($ex
 }
 
 $tripay = new TripayHelper();
-if (!$tripay->isConfigured()) {
-    $error = 'Payment system is not configured. Please contact admin.';
-}
+$gatewayReady = $tripay->isConfigured();
 
 // Get channels
 $channels = [];
-if (empty($error)) {
+if ($gatewayReady) {
     $channels = $tripay->getPaymentChannels();
-    if (empty($channels)) {
-        $error = 'Unable to load payment methods. Please try again.';
-    }
+}
+
+if (!$gatewayReady) {
+    $error = 'Payment system is not configured. Please contact admin.';
+} elseif (empty($channels)) {
+    $error = 'Unable to load payment methods. Please try again.';
 }
 
 // Handle form submit
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && empty($error)) {
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $method = $_POST['method'] ?? '';
     $voucherCode = trim($_POST['voucher_code'] ?? '');
-    if (empty($method)) {
-        $error = 'Please select a payment method.';
-    } else {
+    $amount = (int)$package['price'];
+    $appliedVoucher = null;
+
+    // Apply voucher first so a free voucher can bypass the payment gateway
+    if (!empty($voucherCode)) {
+        $vResult = VoucherHelper::applyVoucher($conn, $voucherCode, $_SESSION['user_id'], $packageId);
+        if ($vResult['valid']) {
+            $amount = (int)$vResult['discount_price'];
+            $appliedVoucher = $vResult['voucher'];
+            $error = ''; // voucher valid — ignore earlier gateway/channel warning
+        } else {
+            $error = $vResult['message'];
+        }
+    } elseif (!$gatewayReady) {
+        $error = 'Payment system is not configured. Please contact admin.';
+    }
+
+    if (empty($error) && $amount <= 0 && $appliedVoucher) {
+        // FREE checkout — voucher covers the full price. Skip Tripay and grant access directly.
         $merchantRef = TripayHelper::generateMerchantRef();
-        $amount = (int)$package['price'];
+        $paymentData = [
+            'user_id' => $_SESSION['user_id'],
+            'package_id' => $packageId,
+            'reference' => $merchantRef,
+            'tripay_reference' => '',
+            'method' => 'voucher',
+            'method_name' => 'Voucher Gratis',
+            'amount' => 0,
+            'fee' => 0,
+            'total_amount' => 0,
+            'status' => 'PAID',
+            'pay_url' => '',
+            'checkout_url' => '',
+            'pay_code' => '',
+            'qr_url' => '',
+            'instructions' => '',
+            'expired_time' => date('Y-m-d H:i:s', time() + 86400),
+            'voucher_code' => $voucherCode ?: null,
+            'paid_at' => date('Y-m-d H:i:s'),
+        ];
 
-        // Apply voucher if provided
-        $appliedVoucher = null;
-        if (!empty($voucherCode)) {
-            $vResult = VoucherHelper::applyVoucher($conn, $voucherCode, $_SESSION['user_id'], $packageId);
-            if ($vResult['valid']) {
-                $amount = (int)$vResult['discount_price'];
-                $appliedVoucher = $vResult['voucher'];
-            } else {
-                $error = $vResult['message'];
-            }
+        if (TripayHelper::savePayment($conn, $paymentData)) {
+            header("Location: payment_status.php?ref=" . urlencode($merchantRef));
+            exit();
         }
-
-        if (!empty($error)) {
-            // Voucher invalid, don't proceed
+        VoucherHelper::rollbackVoucher($conn, $voucherCode);
+        $error = 'Failed to save payment. Please try again.';
+    } elseif (empty($error) && $amount > 0) {
+        if (!$gatewayReady) {
+            if ($appliedVoucher) VoucherHelper::rollbackVoucher($conn, $voucherCode);
+            $error = 'Payment system is not configured. Please contact admin.';
+        } elseif (empty($method)) {
+            if ($appliedVoucher) VoucherHelper::rollbackVoucher($conn, $voucherCode);
+            $error = 'Please select a payment method.';
         } else {
+            $merchantRef = TripayHelper::generateMerchantRef();
+            $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
+            $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
+            $basePath = dirname($_SERVER['SCRIPT_NAME']);
 
-        $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
-        $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
-        $basePath = dirname($_SERVER['SCRIPT_NAME']);
-
-        // Fetch user email and phone from database
-        $userEmail = '';
-        $userPhone = '';
-        try {
-            $uStmt = $conn->prepare("SELECT email, phone FROM users WHERE id_user = ?");
-            if ($uStmt) {
-                $uStmt->bind_param("i", $_SESSION['user_id']);
-                $uStmt->execute();
-                $uRes = $uStmt->get_result()->fetch_assoc();
-                if ($uRes) {
-                    $userEmail = !empty($uRes['email']) ? $uRes['email'] : '';
-                    $userPhone = !empty($uRes['phone']) ? $uRes['phone'] : '';
+            // Fetch user email and phone from database
+            $userEmail = '';
+            $userPhone = '';
+            try {
+                $uStmt = $conn->prepare("SELECT email, phone FROM users WHERE id_user = ?");
+                if ($uStmt) {
+                    $uStmt->bind_param("i", $_SESSION['user_id']);
+                    $uStmt->execute();
+                    $uRes = $uStmt->get_result()->fetch_assoc();
+                    if ($uRes) {
+                        $userEmail = !empty($uRes['email']) ? $uRes['email'] : '';
+                        $userPhone = !empty($uRes['phone']) ? $uRes['phone'] : '';
+                    }
                 }
-            }
-        } catch (Exception $e) {}
-        // Fallback if user has no email/phone
-        if (empty($userEmail)) $userEmail = ($_SESSION['username'] ?? 'user') . '@example.com';
-        if (empty($userPhone)) $userPhone = '08000000000';
+            } catch (Exception $e) {}
+            // Fallback if user has no email/phone
+            if (empty($userEmail)) $userEmail = ($_SESSION['username'] ?? 'user') . '@example.com';
+            if (empty($userPhone)) $userPhone = '08000000000';
 
-        $result = $tripay->createTransaction([
-            'method' => $method,
-            'merchant_ref' => $merchantRef,
-            'amount' => $amount,
-            'customer_name' => $_SESSION['full_name'] ?? 'Student',
-            'customer_email' => $userEmail,
-            'customer_phone' => $userPhone,
-            'item_name' => $package['name'] . ' - IELTS Academic',
-            'return_url' => $scheme . '://' . $host . $basePath . '/payment_status.php?ref=' . urlencode($merchantRef),
-        ]);
-
-        if ($result && ($result['success'] ?? false)) {
-            $txData = $result['data'];
-
-            $instructions = '';
-            if (isset($txData['instructions'])) {
-                $instructions = json_encode($txData['instructions']);
-            }
-
-            $paymentData = [
-                'user_id' => $_SESSION['user_id'],
-                'package_id' => $packageId,
-                'reference' => $merchantRef,
-                'tripay_reference' => $txData['reference'] ?? '',
+            $result = $tripay->createTransaction([
                 'method' => $method,
-                'method_name' => $txData['payment_name'] ?? $method,
+                'merchant_ref' => $merchantRef,
                 'amount' => $amount,
-                'fee' => (int)($txData['total_fee'] ?? 0),
-                'total_amount' => (int)($txData['amount'] ?? $amount),
-                'status' => 'UNPAID',
-                'pay_url' => $txData['pay_url'] ?? '',
-                'checkout_url' => $txData['checkout_url'] ?? '',
-                'pay_code' => $txData['pay_code'] ?? '',
-                'qr_url' => $txData['qr_url'] ?? '',
-                'instructions' => $instructions,
-                'expired_time' => date('Y-m-d H:i:s', $txData['expired_time'] ?? (time() + 86400)),
-                'voucher_code' => $voucherCode ?: null,
-            ];
+                'customer_name' => $_SESSION['full_name'] ?? 'Student',
+                'customer_email' => $userEmail,
+                'customer_phone' => $userPhone,
+                'item_name' => $package['name'] . ' - IELTS Academic',
+                'return_url' => $scheme . '://' . $host . $basePath . '/payment_status.php?ref=' . urlencode($merchantRef),
+            ]);
 
-            if (TripayHelper::savePayment($conn, $paymentData)) {
-                header("Location: payment_status.php?ref=" . urlencode($merchantRef));
-                exit();
-            } else {
+            if ($result && ($result['success'] ?? false)) {
+                $txData = $result['data'];
+
+                $instructions = '';
+                if (isset($txData['instructions'])) {
+                    $instructions = json_encode($txData['instructions']);
+                }
+
+                $paymentData = [
+                    'user_id' => $_SESSION['user_id'],
+                    'package_id' => $packageId,
+                    'reference' => $merchantRef,
+                    'tripay_reference' => $txData['reference'] ?? '',
+                    'method' => $method,
+                    'method_name' => $txData['payment_name'] ?? $method,
+                    'amount' => $amount,
+                    'fee' => (int)($txData['total_fee'] ?? 0),
+                    'total_amount' => (int)($txData['amount'] ?? $amount),
+                    'status' => 'UNPAID',
+                    'pay_url' => $txData['pay_url'] ?? '',
+                    'checkout_url' => $txData['checkout_url'] ?? '',
+                    'pay_code' => $txData['pay_code'] ?? '',
+                    'qr_url' => $txData['qr_url'] ?? '',
+                    'instructions' => $instructions,
+                    'expired_time' => date('Y-m-d H:i:s', $txData['expired_time'] ?? (time() + 86400)),
+                    'voucher_code' => $voucherCode ?: null,
+                ];
+
+                if (TripayHelper::savePayment($conn, $paymentData)) {
+                    header("Location: payment_status.php?ref=" . urlencode($merchantRef));
+                    exit();
+                }
+                if ($appliedVoucher) {
+                    VoucherHelper::rollbackVoucher($conn, $voucherCode);
+                }
                 $error = 'Failed to save payment. Please try again.';
+            } else {
+                // Payment creation failed — restore the voucher so it is not burned
+                if ($appliedVoucher) {
+                    VoucherHelper::rollbackVoucher($conn, $voucherCode);
+                }
+                $error = 'Failed to create transaction: ' . ($result['message'] ?? 'Unknown error');
             }
-        } else {
-            $error = 'Failed to create transaction: ' . ($result['message'] ?? 'Unknown error');
         }
-        } // end voucher else
     }
 }
 
@@ -357,9 +398,11 @@ include '../includes/user_header.php';
             document.getElementById('payBtn').disabled = false;
         }
 
+        let voucherMakesFree = false;
+
         document.getElementById('checkoutForm').addEventListener('submit', function(e) {
             const selected = document.querySelector('input[name=method]:checked');
-            if (!selected) {
+            if (!selected && !voucherMakesFree) {
                 e.preventDefault();
                 alert('Pilih metode pembayaran terlebih dahulu');
                 return;
@@ -414,6 +457,14 @@ include '../includes/user_header.php';
                         // Show savings badge
                         savingsBadge.style.display = 'block';
                         savingsAmount.textContent = 'Rp ' + discount.toLocaleString('id-ID');
+
+                        // Free voucher: no payment channel needed, enable the claim button
+                        voucherMakesFree = (data.discount_price <= 0);
+                        if (voucherMakesFree) {
+                            feedback.innerHTML = '<i class="fas fa-gift me-1"></i>Voucher GRATIS! Klik tombol di bawah untuk mengaktifkan akses.';
+                            document.getElementById('payBtn').disabled = false;
+                            document.getElementById('payBtn').innerHTML = '<i class="fas fa-gift me-2"></i>Klaim Akses Gratis';
+                        }
                     } else {
                         feedback.style.background = '#fef2f2';
                         feedback.style.color = '#dc2626';
@@ -421,6 +472,9 @@ include '../includes/user_header.php';
                         discountRow.style.display = 'none';
                         totalPrice.textContent = 'Rp ' + originalPrice.toLocaleString('id-ID');
                         savingsBadge.style.display = 'none';
+                        voucherMakesFree = false;
+                        document.getElementById('payBtn').innerHTML = '<i class="fas fa-lock me-2"></i>Bayar Sekarang';
+                        document.getElementById('payBtn').disabled = !document.querySelector('input[name=method]:checked');
                     }
                 })
                 .catch(() => {
