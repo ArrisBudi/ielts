@@ -66,6 +66,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $conn->query("UPDATE vouchers SET status = 'expired' WHERE batch_id = $batchId AND status = 'available'");
         $message = "Batch berhasil dinonaktifkan.";
         $messageType = 'success';
+    } elseif ($action === 'reset_voucher') {
+        $voucherId = (int)($_POST['voucher_id'] ?? 0);
+        $vStmt = $conn->prepare("SELECT batch_id FROM vouchers WHERE id = ? AND status = 'used' LIMIT 1");
+        $vStmt->bind_param("i", $voucherId);
+        $vStmt->execute();
+        $vRow = $vStmt->get_result()->fetch_assoc();
+        if ($vRow) {
+            $resetStmt = $conn->prepare("UPDATE vouchers SET status = 'available', used_by = NULL, used_at = NULL, package_id = NULL WHERE id = ?");
+            $resetStmt->bind_param("i", $voucherId);
+            $resetStmt->execute();
+            $batchId = (int)$vRow['batch_id'];
+            $conn->query("UPDATE voucher_batches SET used_vouchers = GREATEST(used_vouchers - 1, 0) WHERE id = $batchId");
+            $message = "Voucher berhasil direset ke status available.";
+            $messageType = 'success';
+        } else {
+            $message = "Voucher tidak ditemukan atau tidak berstatus used.";
+            $messageType = 'danger';
+        }
     } elseif ($action === 'delete_batch') {
         $batchId = (int)$_POST['batch_id'];
         // Delete vouchers first (or rely on CASCADE), then batch
@@ -252,7 +270,7 @@ if ($detailBatchId > 0) {
                     </div>
                     <div class="table-responsive">
                         <table class="table-custom">
-                            <thead><tr><th>Kode</th><th>Status</th><th>Digunakan Oleh</th><th>Tanggal Pakai</th></tr></thead>
+                            <thead><tr><th>Kode</th><th>Status</th><th>Digunakan Oleh</th><th>Tanggal Pakai</th><th class="text-end">Aksi</th></tr></thead>
                             <tbody>
                                 <?php foreach ($detailVouchers as $v): ?>
                                 <tr>
@@ -260,6 +278,15 @@ if ($detailBatchId > 0) {
                                     <td><span class="status-badge status-<?php echo $v['status']; ?>"><?php echo strtoupper($v['status']); ?></span></td>
                                     <td><?php echo $v['used_by_name'] ? htmlspecialchars($v['used_by_name']) . ' (' . htmlspecialchars($v['used_by_username']) . ')' : '-'; ?></td>
                                     <td><?php echo $v['used_at'] ? date('d M Y H:i', strtotime($v['used_at'])) : '-'; ?></td>
+                                    <td class="text-end">
+                                        <?php if ($v['status'] === 'used'): ?>
+                                        <form method="POST" class="d-inline" onsubmit="return confirm('Reset voucher ini ke available? Gunakan hanya jika voucher terbakar karena gagal bayar.')">
+                                            <input type="hidden" name="action" value="reset_voucher">
+                                            <input type="hidden" name="voucher_id" value="<?php echo (int)$v['id']; ?>">
+                                            <button type="submit" class="btn btn-sm btn-outline-warning rounded-2" title="Reset ke Available"><i class="fas fa-undo"></i></button>
+                                        </form>
+                                        <?php endif; ?>
+                                    </td>
                                 </tr>
                                 <?php endforeach; ?>
                             </tbody>
