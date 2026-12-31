@@ -1051,21 +1051,14 @@ if (!function_exists('calculateListeningBand')) {
     function calculateListeningBand($correct)
     {
         $correct = max(0, min(40, (int)$correct));
-        if ($correct >= 39) return 9.0;
-        if ($correct >= 37) return 8.5;
-        if ($correct >= 35) return 8.0;
-        if ($correct >= 33) return 7.5;
-        if ($correct >= 30) return 7.0;
-        if ($correct >= 27) return 6.5;
-        if ($correct >= 23) return 6.0;
-        if ($correct >= 19) return 5.5;
-        if ($correct >= 15) return 5.0;
-        if ($correct >= 13) return 4.5;
-        if ($correct >= 10) return 4.0;
-        if ($correct >= 6)  return 3.5;
-        if ($correct >= 4)  return 3.0;
-        if ($correct >= 2)  return 2.5;
-        if ($correct >= 1)  return 2.0;
+        $table = [
+            [0, 3, 2.0], [4, 5, 2.5], [6, 7, 3.0], [8, 10, 3.5], [11, 12, 4.0],
+            [13, 15, 4.5], [16, 17, 5.0], [18, 22, 5.5], [23, 25, 6.0], [26, 29, 6.5],
+            [30, 31, 7.0], [32, 34, 7.5], [35, 36, 8.0], [37, 38, 8.5], [39, 40, 9.0],
+        ];
+        foreach ($table as $row) {
+            if ($correct >= $row[0] && $correct <= $row[1]) return (float)$row[2];
+        }
         return 0.0;
     }
 }
@@ -1077,21 +1070,14 @@ if (!function_exists('calculateReadingBand')) {
     function calculateReadingBand($correct)
     {
         $correct = max(0, min(40, (int)$correct));
-        if ($correct >= 39) return 9.0;
-        if ($correct >= 37) return 8.5;
-        if ($correct >= 35) return 8.0;
-        if ($correct >= 33) return 7.5;
-        if ($correct >= 30) return 7.0;
-        if ($correct >= 27) return 6.5;
-        if ($correct >= 23) return 6.0;
-        if ($correct >= 19) return 5.5;
-        if ($correct >= 15) return 5.0;
-        if ($correct >= 13) return 4.5;
-        if ($correct >= 10) return 4.0;
-        if ($correct >= 6)  return 3.5;
-        if ($correct >= 4)  return 3.0;
-        if ($correct >= 2)  return 2.5;
-        if ($correct >= 1)  return 2.0;
+        $table = [
+            [0, 3, 2.0], [4, 5, 2.5], [6, 7, 3.0], [8, 9, 3.5], [10, 12, 4.0],
+            [13, 14, 4.5], [15, 18, 5.0], [19, 22, 5.5], [23, 26, 6.0], [27, 29, 6.5],
+            [30, 32, 7.0], [33, 34, 7.5], [35, 36, 8.0], [37, 38, 8.5], [39, 40, 9.0],
+        ];
+        foreach ($table as $row) {
+            if ($correct >= $row[0] && $correct <= $row[1]) return (float)$row[2];
+        }
         return 0.0;
     }
 }
@@ -1406,7 +1392,7 @@ if (!function_exists('getIeltsQuestionOptions')) {
         }
 
         $mcq = [];
-        foreach (['A', 'B', 'C', 'D'] as $letter) {
+        foreach (['A', 'B', 'C', 'D', 'E', 'F'] as $letter) {
             $key = 'option_' . strtolower($letter);
             if (isset($question[$key]) && trim((string)$question[$key]) !== '') {
                 $mcq[] = [
