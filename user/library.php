@@ -32,12 +32,12 @@ if (!function_exists('lib_table_exists')) {
         if (isset($cache[$table])) return $cache[$table];
         $exists = false;
         try {
-            $stmt = $conn->prepare("SHOW TABLES LIKE ?");
+            $stmt = $conn->prepare("SELECT COUNT(*) AS c FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?");
             if ($stmt) {
                 $stmt->bind_param('s', $table);
                 $stmt->execute();
-                $res = $stmt->get_result();
-                $exists = $res && $res->num_rows > 0;
+                $row = $stmt->get_result()->fetch_assoc();
+                $exists = ((int)($row['c'] ?? 0)) > 0;
                 $stmt->close();
             }
         } catch (Throwable $e) {
