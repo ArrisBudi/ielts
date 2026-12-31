@@ -55,6 +55,96 @@ function getAvailablePackages($limit = 12) {
     ];
 }
 
+function contentSetTablesExist() {
+    static $exists = null;
+    if ($exists !== null) {
+        return $exists;
+    }
+    global $conn;
+    try {
+        foreach (['content_sets', 'content_set_questions', 'package_content_schedule'] as $table) {
+            $res = $conn->query("SHOW TABLES LIKE '" . $conn->real_escape_string($table) . "'");
+            if (!$res || $res->num_rows === 0) {
+                $exists = false;
+                return $exists;
+            }
+        }
+        $exists = true;
+        return $exists;
+    } catch (Exception $e) {
+        $exists = false;
+        return $exists;
+    }
+}
+
+function testSessionsSetColumnExists() {
+    static $exists = null;
+    if ($exists !== null) {
+        return $exists;
+    }
+    global $conn;
+    try {
+        $res = $conn->query("SHOW COLUMNS FROM test_sessions LIKE 'set_id'");
+        $exists = $res && $res->num_rows > 0;
+        return $exists;
+    } catch (Exception $e) {
+        $exists = false;
+        return $exists;
+    }
+}
+
+function getActiveScheduledSetId($package_id) {
+    global $conn;
+    if (!contentSetTablesExist()) return null;
+    try {
+        $stmt = $conn->prepare("SELECT pcs.set_id FROM package_content_schedule pcs JOIN content_sets cs ON cs.id = pcs.set_id WHERE pcs.package_id = ? AND cs.status = 'active' AND CURDATE() BETWEEN pcs.period_start AND pcs.period_end ORDER BY pcs.priority DESC, pcs.id DESC LIMIT 1");
+        $stmt->bind_param("s", $package_id);
+        $stmt->execute();
+        $row = $stmt->get_result()->fetch_assoc();
+        return $row ? (int)$row['set_id'] : null;
+    } catch (Exception $e) {
+        return null;
+    }
+}
+
+function getContentSetQuestions($set_id) {
+    global $conn;
+    if (!contentSetTablesExist()) return null;
+    try {
+        $stmt = $conn->prepare("SELECT section, question_id FROM content_set_questions WHERE set_id = ? ORDER BY sequence_num ASC, id ASC");
+        $stmt->bind_param("i", $set_id);
+        $stmt->execute();
+        $res = $stmt->get_result();
+        $bySection = ['listening' => [], 'reading' => [], 'writing' => [], 'speaking' => []];
+        while ($row = $res->fetch_assoc()) {
+            $sec = $row['section'];
+            if (!isset($bySection[$sec])) $bySection[$sec] = [];
+            $bySection[$sec][] = (int)$row['question_id'];
+        }
+        return $bySection;
+    } catch (Exception $e) {
+        return null;
+    }
+}
+
+function applyContentSetIdToSession($test_session, $set_id) {
+    global $conn;
+    if (!testSessionsSetColumnExists()) return false;
+    try {
+        $setId = $set_id !== null ? (int)$set_id : null;
+        if ($setId !== null && $setId > 0) {
+            $stmt = $conn->prepare("UPDATE test_sessions SET set_id = ? WHERE test_session = ?");
+            $stmt->bind_param("is", $setId, $test_session);
+        } else {
+            $stmt = $conn->prepare("UPDATE test_sessions SET set_id = NULL WHERE test_session = ?");
+            $stmt->bind_param("s", $test_session);
+        }
+        return $stmt->execute();
+    } catch (Exception $e) {
+        return false;
+    }
+}
+
 function getPackageQuestions($package_id) {
     global $conn;
     if (!packageQuestionsTableExists()) return null;
@@ -77,7 +167,30 @@ function getPackageQuestions($package_id) {
 
 function seedTestFromPackage($test_session, $user_id, $package_id) {
     global $conn;
-    $pkg = getPackageQuestions($package_id);
+
+    $usedSetId = null;
+    $pkg = null;
+
+    if (contentSetTablesExist()) {
+        $scheduledSetId = getActiveScheduledSetId($package_id);
+        if ($scheduledSetId) {
+            $candidate = getContentSetQuestions($scheduledSetId);
+            if ($candidate) {
+                $total = 0;
+                foreach ($candidate as $list) {
+                    $total += count($list);
+                }
+                if ($total > 0) {
+                    $pkg = $candidate;
+                    $usedSetId = $scheduledSetId;
+                }
+            }
+        }
+    }
+
+    if (!$pkg) {
+        $pkg = getPackageQuestions($package_id);
+    }
     if (!$pkg) return false;
 
     // For listening: re-sort questions by audio_id to ensure audio grouping
@@ -146,7 +259,16 @@ function seedTestFromPackage($test_session, $user_id, $package_id) {
     $sql = "INSERT INTO test_questions (test_session, user_id, question_id, section, question_order) VALUES " . implode(', ', $values);
     $stmt = $conn->prepare($sql);
     $stmt->bind_param($types, ...$params);
-    return $stmt->execute();
+    $ok = $stmt->execute();
+    if ($ok) {
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            $_SESSION['test_content_set_id'] = $usedSetId;
+        }
+        if (testSessionsSetColumnExists()) {
+            applyContentSetIdToSession($test_session, $usedSetId);
+        }
+    }
+    return $ok;
 }
 
 function getLatestUserTestSession($user_id) {

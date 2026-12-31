@@ -115,110 +115,143 @@ if ($res) {
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-    <link href="../includes/tg-theme.css" rel="stylesheet">
+    <link href="../includes/ielts-theme.css" rel="stylesheet">
     <?php include __DIR__ . "/../includes/theme_loader.php"; ?>
     <style>
-        body {
-            background-color: #f1f5f9;
-            font-family: 'Inter', sans-serif;
-        }
-
-        .main-content {
-            margin-left: 16.66667%; /* 2/12 columns */
-            padding: 2rem;
-            min-height: 100vh;
-        }
-
+        html, body { overflow-x: clip; }
+        body.packages-page { background-color: var(--bg-body); font-family: var(--font-primary); }
+        .packages-page .main-content { margin-left: 16.66667%; padding: 2rem 2.25rem 2.75rem; min-height: 100vh; }
         @media (max-width: 768px) {
-            .main-content {
-                margin-left: 0;
-                padding: 1rem;
-                padding-top: 5rem;
-            }
+            .packages-page .main-content { margin-left: 0; padding: 1rem; padding-top: 5rem; }
         }
 
-        /* Stats Badge */
-        .stats-badge {
-            background: white;
-            border: 1px solid #e2e8f0;
-            border-radius: 9999px;
-            padding: 0.5rem 1rem;
-            font-size: 0.85rem;
-            font-weight: 600;
-            color: #64748b;
-            display: inline-flex;
-            align-items: center;
-            gap: 0.5rem;
-            box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+        .packages-page {
+            --adm-surface: var(--bg-card);
+            --adm-line: var(--border-color);
+            --adm-line-soft: var(--border-light);
+            --adm-ink: var(--gray-900);
+            --adm-ink-2: var(--gray-600);
+            --adm-muted: var(--gray-500);
+            --adm-faint: var(--gray-400);
+            --adm-accent: var(--ielts-primary-strong);
+            --adm-accent-hover: var(--ielts-primary-strong-hover);
+            --adm-on-accent: var(--bg-card);
+            --adm-radius: var(--radius-lg);
+            --adm-danger-bg: #FEF2F2;
+            --adm-danger-ink: #B91C1C;
+            --adm-success-bg: #ECFDF5;
+            --adm-success-ink: #047857;
+            --adm-warn-bg: #FFFBEB;
+            --adm-warn-ink: #92400E;
+            max-width: 100%;
         }
 
-        /* Content Card */
-        .content-card {
-            background: white;
-            border-radius: 16px;
-            border: 1px solid #e2e8f0;
-            padding: 2rem;
-            margin-bottom: 2rem;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
-        }
+        .packages-page .adm-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 1.25rem; flex-wrap: wrap; margin-bottom: 1.4rem; }
+        .packages-page .adm-eyebrow { margin: 0 0 0.35rem; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--adm-accent); }
+        .packages-page .adm-title { margin: 0; font-family: var(--font-display); font-size: clamp(1.6rem, 2.8vw, 2rem); font-weight: 800; letter-spacing: -0.02em; line-height: 1.05; color: var(--adm-ink); }
+        .packages-page .adm-sub { margin: 0.5rem 0 0; color: var(--adm-muted); font-size: 0.9rem; }
+        .packages-page .adm-head-actions { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
 
-        /* Table */
-        .table-custom {
-            width: 100%;
-            border-collapse: separate;
-            border-spacing: 0;
-        }
-        .table-custom th {
-            background: #f8fafc;
-            color: #64748b;
-            font-weight: 600;
-            font-size: 0.75rem;
-            text-transform: uppercase;
-            letter-spacing: 0.05em;
-            padding: 1rem;
-            border-bottom: 1px solid #e2e8f0;
-        }
-        .table-custom td {
-            padding: 1rem;
-            border-bottom: 1px solid #f1f5f9;
-            vertical-align: middle;
-            color: #334155;
-            font-size: 0.9rem;
-        }
-        .table-custom tr:last-child td {
-            border-bottom: none;
-        }
-        .table-custom tr:hover td {
-            background-color: #f8fafc;
-        }
+        .packages-page .stats-badge { background: var(--adm-surface); border: 1px solid var(--adm-line); border-radius: 10px; padding: 0.5rem 0.8rem; font-size: 0.78rem; font-weight: 600; color: var(--adm-ink-2); display: inline-flex; align-items: center; gap: 0.45rem; white-space: nowrap; }
+        .packages-page .stats-badge i { color: var(--adm-accent); }
 
-        .status-badge { padding: 0.25rem 0.6rem; border-radius: 6px; font-size: 0.75rem; font-weight: 600; }
-        .status-active { background-color: #ecfdf5; color: #059669; }
-        .status-inactive { background-color: #fef2f2; color: #dc2626; }
-        .price-free { color: #16a34a; font-weight: 700; }
-        .price-paid { color: #2563eb; font-weight: 700; }
+        .packages-page .content-card { background: var(--adm-surface); border: 1px solid var(--adm-line); border-radius: var(--adm-radius); padding: 1.5rem; margin-bottom: 1.25rem; box-shadow: var(--shadow-xs); }
+        .packages-page .content-card.p-0 { padding: 0; }
+
+        .packages-page .table-responsive { border-radius: var(--adm-radius); }
+        .packages-page .table-custom { width: 100%; border-collapse: collapse; margin: 0; }
+        .packages-page .table-custom th { background: transparent; color: var(--adm-faint); font-weight: 700; font-size: 0.66rem; text-transform: uppercase; letter-spacing: 0.09em; padding: 0.7rem 1rem; border-bottom: 1px solid var(--adm-line-soft); text-align: left; white-space: nowrap; }
+        .packages-page .table-custom td { padding: 0.85rem 1rem; border-bottom: 1px solid var(--adm-line-soft); vertical-align: middle; color: var(--adm-ink-2); font-size: 0.86rem; }
+        .packages-page .table-custom tbody tr:last-child td { border-bottom: none; }
+        .packages-page .table-custom tbody tr:hover td { background: var(--gray-50); }
+        .packages-page .table-custom .cell-strong { font-weight: 700; color: var(--adm-ink); }
+        .packages-page .table-custom .cell-sub { color: var(--adm-faint); font-size: 0.74rem; }
+        .packages-page .table-custom .cell-date { font-weight: 500; font-size: 0.82rem; color: var(--adm-ink); }
+        .packages-page .pkg-badge { display: inline-flex; align-items: center; padding: 0.2rem 0.5rem; border-radius: 6px; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.04em; text-transform: capitalize; background: var(--gray-100); color: var(--adm-ink-2); }
+
+        .packages-page .status-badge { display: inline-flex; align-items: center; padding: 0.25rem 0.6rem; border-radius: 6px; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.05em; }
+        .packages-page .status-active { background: var(--adm-success-bg); color: var(--adm-success-ink); }
+        .packages-page .status-inactive { background: var(--adm-danger-bg); color: var(--adm-danger-ink); }
+        .packages-page .price-free { color: var(--adm-success-ink); font-weight: 700; }
+        .packages-page .price-paid { color: var(--adm-accent); font-weight: 700; }
+
+        .packages-page .btn { border-radius: 10px; font-weight: 600; font-size: 0.84rem; transition: background 0.15s var(--ease-out), border-color 0.15s var(--ease-out), color 0.15s var(--ease-out); }
+        .packages-page .btn-primary, .packages-page .btn-success { background: var(--adm-accent); border-color: var(--adm-accent); color: var(--adm-on-accent); }
+        .packages-page .btn-primary:hover, .packages-page .btn-success:hover { background: var(--adm-accent-hover); border-color: var(--adm-accent-hover); color: var(--adm-on-accent); }
+        .packages-page .btn-secondary { background: var(--gray-100); border-color: var(--adm-line); color: var(--adm-ink-2); }
+        .packages-page .btn-secondary:hover { background: var(--gray-200); color: var(--adm-ink); border-color: var(--adm-line); }
+        .packages-page .btn-outline-success { color: var(--adm-accent); border-color: var(--adm-line); background: var(--adm-surface); }
+        .packages-page .btn-outline-success:hover { background: var(--adm-accent); border-color: var(--adm-accent); color: var(--adm-on-accent); }
+        .packages-page .btn-outline-primary,
+        .packages-page .btn-outline-danger { width: 32px; height: 32px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 9px; background: var(--gray-100); border-color: transparent; color: var(--adm-muted); font-size: 0.8rem; }
+        .packages-page .btn-outline-primary:hover { background: var(--adm-accent); border-color: var(--adm-accent); color: var(--adm-on-accent); }
+        .packages-page .btn-outline-danger:hover { background: var(--adm-danger-ink); border-color: var(--adm-danger-ink); color: var(--adm-on-accent); }
+        .packages-page .btn-sm { font-size: 0.8rem; }
+        .packages-page .btn:focus-visible,
+        .packages-page a:focus-visible { outline: 2px solid var(--adm-accent); outline-offset: 2px; }
+
+        .packages-page .form-control, .packages-page .form-select { border-radius: 10px; border: 1px solid var(--adm-line); color: var(--adm-ink); font-size: 0.88rem; padding: 0.55rem 0.75rem; }
+        .packages-page .form-control:focus, .packages-page .form-select:focus { border-color: var(--adm-accent); box-shadow: 0 0 0 3px var(--ielts-primary-subtle); }
+        .packages-page .form-label { color: var(--adm-ink-2); }
+        .packages-page .form-text { color: var(--adm-faint); font-size: 0.76rem; }
+        .packages-page .input-group-text { background: var(--gray-50); border: 1px solid var(--adm-line); color: var(--adm-muted); border-radius: 10px 0 0 10px; font-size: 0.86rem; }
+
+        .packages-page .alert { border-radius: 12px; border: 1px solid transparent; font-size: 0.86rem; }
+        .packages-page .alert-danger { background: var(--adm-danger-bg); color: var(--adm-danger-ink); }
+        .packages-page .alert-success { background: var(--adm-success-bg); color: var(--adm-success-ink); }
+
+        .packages-page .modal-content { border: 1px solid var(--adm-line); border-radius: var(--adm-radius); box-shadow: var(--shadow-lg); background: var(--adm-surface); }
+        .packages-page .modal-header { border-bottom: 1px solid var(--adm-line-soft); padding: 1.1rem 1.4rem; }
+        .packages-page .modal-title { font-family: var(--font-display); font-weight: 700; color: var(--adm-ink); font-size: 1.05rem; }
+        .packages-page .modal-body { padding: 1.4rem; }
+        .packages-page .modal-footer { border-top: 1px solid var(--adm-line-soft); padding: 1rem 1.4rem; background: var(--gray-50); }
+
+        .packages-page .adm-empty { text-align: center; padding: 3rem 1rem; color: var(--adm-muted); }
+
+        @media (max-width: 640px) {
+            .packages-page .content-card { padding: 1.1rem; }
+            .packages-page .content-card.p-0 { padding: 0; }
+            .packages-page .table-custom,
+            .packages-page .table-custom tbody,
+            .packages-page .table-custom tr,
+            .packages-page .table-custom td { display: block; width: 100%; }
+            .packages-page .table-custom thead { display: none; }
+            .packages-page .table-custom tr { padding: 0.9rem 1.1rem; border-top: 1px solid var(--adm-line-soft); }
+            .packages-page .table-custom tr:first-child { border-top: none; }
+            .packages-page .table-custom td { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; padding: 0.28rem 0; border: none; text-align: left; }
+            .packages-page .table-custom td::before { content: attr(data-label); font-size: 0.62rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--adm-faint); flex: 0 0 auto; padding-top: 0.15rem; }
+            .packages-page .table-custom td[data-label="ID / Name"] { display: block; margin-bottom: 0.3rem; }
+            .packages-page .table-custom td[data-label="ID / Name"]::before { content: none; }
+            .packages-page .table-custom td.adm-empty { display: block; text-align: center; padding: 1.5rem 0; }
+            .packages-page .table-custom td.adm-empty::before { content: none; }
+            .packages-page .table-custom td.text-end { justify-content: flex-start; gap: 0.4rem; flex-wrap: wrap; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .packages-page .btn { transition: none; }
+        }
     </style>
 </head>
-<body>
+<body class="packages-page">
     <div class="container-fluid p-0">
         <div class="row g-0">
             <!-- Sidebar -->
             <?php include 'sidebar.php'; ?>
             
             <!-- Main Content -->
-            <div class="col-md-10 offset-md-2 main-content">
+            <div class="col-md-10 offset-md-2 main-content packages-admin">
                 
-                <div class="d-flex justify-content-between align-items-center mb-5">
+                <div class="adm-head">
                     <div>
-                        <h1 class="fw-bold mb-1" style="color: #0f172a;">Manage Packages</h1>
-                        <p class="text-muted mb-0">Create and modify study packages for students</p>
+                        <p class="adm-eyebrow">Operations &middot; Packages</p>
+                        <h1 class="adm-title">Manage Packages</h1>
+                        <p class="adm-sub">Create and modify study packages for students</p>
                     </div>
-                    <div class="d-flex gap-2 align-items-center">
-                        <div class="stats-badge me-3">
-                            <i class="fas fa-box text-primary"></i>
+                    <div class="adm-head-actions">
+                        <div class="stats-badge">
+                            <i class="fas fa-box"></i>
                             <span><?php echo count($packages); ?> Packages</span>
                         </div>
-                        <button class="btn btn-primary rounded-pill px-4" data-bs-toggle="modal" data-bs-target="#packageModal" onclick="openAddModal()">
+                        <button class="btn btn-primary px-4" data-bs-toggle="modal" data-bs-target="#packageModal" onclick="openAddModal()">
                             <i class="fas fa-plus me-2"></i>Add New Package
                         </button>
                     </div>
@@ -250,26 +283,26 @@ if ($res) {
                             <tbody>
                                 <?php if (empty($packages)): ?>
                                     <tr>
-                                        <td colspan="6" class="text-center py-5 text-muted">No packages found. Click 'Add New Package' to create one.</td>
+                                        <td colspan="6" class="adm-empty">No packages found. Click 'Add New Package' to create one.</td>
                                     </tr>
                                 <?php else: ?>
                                     <?php foreach ($packages as $p): ?>
                                         <tr>
-                                            <td class="px-4">
-                                                <div class="fw-bold text-dark"><?php echo htmlspecialchars($p['name']); ?></div>
-                                                <div class="small text-muted font-monospace"><i class="fas fa-tag me-1"></i><?php echo htmlspecialchars($p['id']); ?></div>
+                                            <td class="px-4" data-label="ID / Name">
+                                                <div class="cell-strong"><?php echo htmlspecialchars($p['name']); ?></div>
+                                                <div class="cell-sub font-monospace"><i class="fas fa-tag me-1"></i><?php echo htmlspecialchars($p['id']); ?></div>
                                             </td>
-                                            <td>
-                                                <span class="badge bg-secondary text-capitalize fw-normal"><?php echo htmlspecialchars($p['difficulty'] ?? 'standard'); ?></span>
+                                            <td data-label="Difficulty">
+                                                <span class="pkg-badge"><?php echo htmlspecialchars($p['difficulty'] ?? 'standard'); ?></span>
                                             </td>
-                                            <td>
+                                            <td data-label="Price">
                                                 <?php if ((int)$p['price'] === 0): ?>
                                                     <span class="price-free">Rp 0 (Free)</span>
                                                 <?php else: ?>
                                                     <span class="price-paid">Rp <?php echo number_format($p['price'], 0, ',', '.'); ?></span>
                                                 <?php endif; ?>
                                             </td>
-                                            <td>
+                                            <td data-label="Retakes">
                                                 <?php $mr = (int)($p['max_retakes'] ?? 0); ?>
                                                 <?php if ($mr === 0): ?>
                                                     <span class="text-muted">Unlimited</span>
@@ -277,7 +310,7 @@ if ($res) {
                                                     <span class="fw-bold"><?php echo $mr; ?>x</span>
                                                 <?php endif; ?>
                                             </td>
-                                            <td>
+                                            <td data-label="Expiry">
                                                 <?php $ed = (int)($p['expiry_days'] ?? 0); ?>
                                                 <?php if ($ed === 0): ?>
                                                     <span class="text-muted">Never</span>
@@ -285,14 +318,14 @@ if ($res) {
                                                     <span class="fw-bold"><?php echo $ed; ?> hari</span>
                                                 <?php endif; ?>
                                             </td>
-                                            <td><?php echo (int)$p['priority']; ?></td>
-                                            <td>
+                                            <td data-label="Priority"><?php echo (int)$p['priority']; ?></td>
+                                            <td data-label="Status">
                                                 <span class="status-badge <?php echo $p['status'] === 'active' ? 'status-active' : 'status-inactive'; ?>">
                                                     <?php echo strtoupper($p['status']); ?>
                                                 </span>
                                             </td>
-                                            <td class="text-end px-4">
-                                                <a href="manage_package_questions.php?id=<?php echo urlencode($p['id']); ?>" class="btn btn-sm btn-outline-success me-2 rounded-2" title="Manage Questions">
+                                            <td class="text-end px-4" data-label="Actions">
+                                                <a href="manage_package_questions.php?id=<?php echo urlencode($p['id']); ?>" class="btn btn-sm btn-outline-success me-1" title="Manage Questions">
                                                     <i class="fas fa-list-ol"></i> Manage Questions
                                                 </a>
                                                 <button class="btn btn-sm btn-outline-primary me-2 rounded-2" 
@@ -397,7 +430,7 @@ if ($res) {
                             </div>
                         </div>
                     </div>
-                    <div class="modal-footer bg-light">
+                    <div class="modal-footer">
                         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
                         <button type="submit" class="btn btn-primary"><i class="fas fa-save me-2"></i>Save Package</button>
                     </div>

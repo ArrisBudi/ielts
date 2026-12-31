@@ -96,6 +96,7 @@ if ($start_new) {
     
     // Clear PHP session
     clearTestSessionFromPHP();
+    unset($_SESSION['test_content_set_id']);
 
     // Create fresh session
     $_SESSION['test_session'] = generateTestSession();
@@ -126,6 +127,10 @@ if ($start_new) {
         $_SESSION['section_start_time'],
         $package_id
     );
+
+    if (function_exists('applyContentSetIdToSession')) {
+        applyContentSetIdToSession($_SESSION['test_session'], $_SESSION['test_content_set_id'] ?? null);
+    }
 
     $start_package_param = $package_id ? "&package=" . urlencode($package_id) : "";
     header("Location: test.php?section=$section&q=1&type=$test_type$start_package_param");

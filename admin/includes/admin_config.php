@@ -38,6 +38,12 @@ function getAdminNavigation()
             'description' => 'Manage IELTS speaking topics (3 parts)',
             'group' => 'content'
         ],
+        'manage_content_sets.php' => [
+            'icon' => 'fa-layer-group',
+            'title' => 'Content Sets',
+            'description' => 'Manage rotatable question sets and package schedules',
+            'group' => 'content'
+        ],
         'bulk_question_import.php' => [
             'icon' => 'fa-file-upload',
             'title' => 'Bulk Import',

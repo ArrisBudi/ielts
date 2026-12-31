@@ -195,268 +195,194 @@ function getScoreLevel($band)
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-    <link href="../includes/tg-theme.css" rel="stylesheet">
+    <link href="../includes/ielts-theme.css" rel="stylesheet">
     <?php include __DIR__ . "/../includes/theme_loader.php"; ?>
     <style>
-        body {
-            background-color: #f1f5f9;
-            font-family: 'Inter', sans-serif;
-        }
-
-        .main-content {
-            margin-left: 16.66667%;
-            padding: 2rem;
-            min-height: 100vh;
-        }
-
+        html, body { overflow-x: clip; }
+        body.results-page { background-color: var(--bg-body); font-family: var(--font-primary); }
+        .results-page .main-content { margin-left: 16.66667%; padding: 2rem 2.25rem 2.75rem; min-height: 100vh; }
         @media (max-width: 768px) {
-            .main-content {
-                margin-left: 0;
-                padding: 1rem;
-                padding-top: 5rem;
-            }
+            .results-page .main-content { margin-left: 0; padding: 1rem; padding-top: 5rem; }
         }
 
-        /* Stat Cards */
-        .stat-card {
-            background: white;
-            border-radius: 16px;
-            border: 1px solid #e2e8f0;
-            padding: 1.5rem;
-            text-align: center;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
-            transition: all 0.2s;
-        }
-        .stat-card:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
-        }
-        .stat-card .stat-icon {
-            width: 44px;
-            height: 44px;
-            border-radius: 12px;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 1.1rem;
-            margin-bottom: 0.75rem;
-        }
-        .stat-card .stat-value {
-            font-size: 1.8rem;
-            font-weight: 800;
-            color: #0f172a;
-            line-height: 1;
-            margin-bottom: 0.25rem;
-        }
-        .stat-card .stat-label {
-            font-size: 0.78rem;
-            color: #94a3b8;
-            font-weight: 600;
-            text-transform: uppercase;
-            letter-spacing: 0.04em;
+        .results-page {
+            --adm-surface: var(--bg-card);
+            --adm-line: var(--border-color);
+            --adm-line-soft: var(--border-light);
+            --adm-ink: var(--gray-900);
+            --adm-ink-2: var(--gray-600);
+            --adm-muted: var(--gray-500);
+            --adm-faint: var(--gray-400);
+            --adm-accent: var(--ielts-primary-strong);
+            --adm-accent-hover: var(--ielts-primary-strong-hover);
+            --adm-on-accent: var(--bg-card);
+            --adm-radius: var(--radius-lg);
+            --adm-danger-bg: #FEF2F2;
+            --adm-danger-ink: #B91C1C;
+            --adm-success-bg: #ECFDF5;
+            --adm-success-ink: #047857;
+            --adm-excellent-bg: var(--section-reading-bg);
+            --adm-excellent-ink: var(--section-reading);
+            --adm-good-bg: var(--section-listening-bg);
+            --adm-good-ink: var(--section-listening);
+            --adm-fair-bg: var(--section-speaking-bg);
+            --adm-fair-ink: var(--section-speaking);
+            --adm-limited-bg: var(--ielts-primary-subtle);
+            --adm-limited-ink: var(--ielts-primary-strong);
+            --adm-weak-bg: var(--adm-danger-bg);
+            --adm-weak-ink: var(--adm-danger-ink);
+            max-width: 100%;
         }
 
-        /* Content Card */
-        .content-card {
-            background: white;
-            border-radius: 16px;
-            border: 1px solid #e2e8f0;
-            padding: 2rem;
-            margin-bottom: 1.5rem;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
-        }
+        .results-page .adm-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 1.25rem; flex-wrap: wrap; margin-bottom: 1.4rem; }
+        .results-page .adm-eyebrow { margin: 0 0 0.35rem; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--adm-accent); }
+        .results-page .adm-title { margin: 0; font-family: var(--font-display); font-size: clamp(1.6rem, 2.8vw, 2rem); font-weight: 800; letter-spacing: -0.02em; line-height: 1.05; color: var(--adm-ink); }
+        .results-page .adm-sub { margin: 0.5rem 0 0; color: var(--adm-muted); font-size: 0.9rem; }
+        .results-page .adm-head-actions { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
 
-        .section-title {
-            font-size: 1rem;
-            font-weight: 700;
-            color: #1e293b;
-            margin-bottom: 1.5rem;
-            padding-bottom: 1rem;
-            border-bottom: 1px solid #e2e8f0;
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
-        }
+        .results-page .stats-badge { background: var(--adm-surface); border: 1px solid var(--adm-line); border-radius: 10px; padding: 0.5rem 0.8rem; font-size: 0.78rem; font-weight: 600; color: var(--adm-ink-2); display: inline-flex; align-items: center; gap: 0.45rem; white-space: nowrap; }
+        .results-page .stats-badge i { color: var(--adm-accent); }
 
-        /* Distribution Bars */
-        .dist-item {
-            display: flex;
-            align-items: center;
-            gap: 1rem;
-            padding: 0.6rem 0;
-        }
-        .dist-item .dist-label {
-            min-width: 90px;
-            font-size: 0.82rem;
-            font-weight: 600;
-            color: #475569;
-        }
-        .dist-item .dist-range {
-            font-size: 0.72rem;
-            color: #94a3b8;
-            min-width: 60px;
-        }
-        .dist-item .dist-bar-wrap {
-            flex: 1;
-            background: #f1f5f9;
-            border-radius: 999px;
-            height: 8px;
-            overflow: hidden;
-        }
-        .dist-item .dist-bar {
-            height: 100%;
-            border-radius: 999px;
-            transition: width 0.5s ease;
-        }
-        .dist-item .dist-count {
-            font-size: 0.85rem;
-            font-weight: 700;
-            color: #0f172a;
-            min-width: 28px;
-            text-align: right;
-        }
+        .results-page .content-card { background: var(--adm-surface); border: 1px solid var(--adm-line); border-radius: var(--adm-radius); padding: 1.5rem; margin-bottom: 1.25rem; box-shadow: var(--shadow-xs); }
+        .results-page .content-card.p-0 { padding: 0; }
+        .results-page .section-title { display: flex; align-items: center; gap: 0.25rem; font-family: var(--font-display); font-size: 1.02rem; font-weight: 700; font-style: normal; color: var(--adm-ink); margin: 0 0 1.15rem; padding-bottom: 0.85rem; border-bottom: 1px solid var(--adm-line-soft); }
+        .results-page .section-title i { color: var(--adm-accent); }
 
-        /* Table */
-        .table-custom {
-            width: 100%;
-            border-collapse: separate;
-            border-spacing: 0;
-        }
-        .table-custom th {
-            background: #f8fafc;
-            color: #64748b;
-            font-weight: 600;
-            font-size: 0.72rem;
-            text-transform: uppercase;
-            letter-spacing: 0.05em;
-            padding: 0.85rem 1rem;
-            border-bottom: 1px solid #e2e8f0;
-            white-space: nowrap;
-        }
-        .table-custom td {
-            padding: 0.85rem 1rem;
-            border-bottom: 1px solid #f1f5f9;
-            vertical-align: middle;
-            color: #334155;
-            font-size: 0.85rem;
-        }
-        .table-custom tr:last-child td {
-            border-bottom: none;
-        }
-        .table-custom tr:hover td {
-            background-color: #f8fafc;
-        }
+        .results-page .stat-card { background: var(--adm-surface); border-radius: 12px; border: 1px solid var(--adm-line); padding: 1.25rem 1rem; text-align: center; box-shadow: var(--shadow-xs); transition: box-shadow 0.2s var(--ease-out), border-color 0.2s var(--ease-out); }
+        .results-page .stat-card:hover { box-shadow: var(--shadow-md); border-color: var(--adm-line); }
+        .results-page .stat-card .stat-icon { width: 44px; height: 44px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; font-size: 1.1rem; margin-bottom: 0.65rem; }
+        .results-page .stat-card .stat-value { font-size: 1.8rem; font-weight: 800; color: var(--adm-ink); line-height: 1; margin-bottom: 0.3rem; }
+        .results-page .stat-card .stat-label { font-size: 0.72rem; color: var(--adm-faint); font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
+        .results-page .stat-icon.blue { background: var(--section-listening-bg); color: var(--section-listening); }
+        .results-page .stat-icon.amber { background: var(--section-speaking-bg); color: var(--section-speaking); }
+        .results-page .stat-icon.green { background: var(--section-reading-bg); color: var(--section-reading); }
+        .results-page .stat-icon.violet { background: var(--section-writing-bg); color: var(--section-writing); }
 
-        /* Score badge */
-        .score-pill {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            font-weight: 700;
-            font-size: 0.85rem;
-            padding: 0.35rem 0.9rem;
-            border-radius: 999px;
-            min-width: 52px;
-        }
-        .score-pill.excellent { background: #dcfce7; color: #16a34a; }
-        .score-pill.good { background: #dbeafe; color: #2563eb; }
-        .score-pill.fair { background: #fef3c7; color: #d97706; }
-        .score-pill.limited { background: #e0f2fe; color: #0284c7; }
-        .score-pill.weak { background: #fee2e2; color: #dc2626; }
+        .results-page .dist-item { display: flex; align-items: center; gap: 1rem; padding: 0.55rem 0; }
+        .results-page .dist-item .dist-label { min-width: 90px; font-size: 0.82rem; font-weight: 600; color: var(--adm-ink-2); }
+        .results-page .dist-label.excellent { color: var(--adm-excellent-ink); }
+        .results-page .dist-label.good { color: var(--adm-good-ink); }
+        .results-page .dist-label.fair { color: var(--adm-fair-ink); }
+        .results-page .dist-label.limited { color: var(--adm-limited-ink); }
+        .results-page .dist-label.weak { color: var(--adm-weak-ink); }
+        .results-page .dist-item .dist-range { font-size: 0.72rem; color: var(--adm-faint); min-width: 60px; }
+        .results-page .dist-item .dist-bar-wrap { flex: 1; background: var(--gray-100); border-radius: 999px; height: 8px; overflow: hidden; }
+        .results-page .dist-item .dist-bar { height: 100%; border-radius: 999px; transition: width 0.5s ease; }
+        .results-page .dist-bar.excellent { background: var(--adm-excellent-ink); }
+        .results-page .dist-bar.good { background: var(--adm-good-ink); }
+        .results-page .dist-bar.fair { background: var(--adm-fair-ink); }
+        .results-page .dist-bar.limited { background: var(--adm-limited-ink); }
+        .results-page .dist-bar.weak { background: var(--adm-weak-ink); }
+        .results-page .dist-item .dist-count { font-size: 0.85rem; font-weight: 700; color: var(--adm-ink); min-width: 28px; text-align: right; }
 
-        .level-badge {
-            font-size: 0.7rem;
-            font-weight: 700;
-            padding: 0.2rem 0.6rem;
-            border-radius: 6px;
-            text-transform: uppercase;
-            letter-spacing: 0.04em;
-        }
+        .results-page .table-responsive { border-radius: 0 0 var(--adm-radius) var(--adm-radius); }
+        .results-page .table-custom { width: 100%; border-collapse: collapse; margin: 0; }
+        .results-page .table-custom th { background: transparent; color: var(--adm-faint); font-weight: 700; font-size: 0.66rem; text-transform: uppercase; letter-spacing: 0.09em; padding: 0.7rem 1rem; border-bottom: 1px solid var(--adm-line-soft); text-align: left; white-space: nowrap; }
+        .results-page .table-custom td { padding: 0.8rem 1rem; border-bottom: 1px solid var(--adm-line-soft); vertical-align: middle; color: var(--adm-ink-2); font-size: 0.86rem; }
+        .results-page .table-custom tbody tr:last-child td { border-bottom: none; }
+        .results-page .table-custom tbody tr:hover td { background: var(--gray-50); }
+        .results-page .table-custom .cell-strong { font-weight: 600; color: var(--adm-ink); }
+        .results-page .table-custom .cell-sub { color: var(--adm-faint); font-size: 0.74rem; }
+        .results-page .table-custom .cell-date { font-weight: 500; font-size: 0.82rem; color: var(--adm-ink); }
+        .results-page .session-code { font-size: 0.74rem; background: var(--gray-100); padding: 0.2rem 0.5rem; border-radius: 6px; color: var(--adm-ink-2); }
+        .results-page .table-head { padding: 0.9rem 1.25rem; display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; border-bottom: 1px solid var(--adm-line-soft); }
+        .results-page .table-head h6 { margin: 0; font-weight: 700; color: var(--adm-ink); font-size: 0.92rem; }
+        .results-page .table-head .table-count { color: var(--adm-faint); font-size: 0.78rem; }
 
-        .section-scores {
-            font-size: 0.78rem;
-            line-height: 1.6;
-        }
-        .section-scores .label {
-            font-weight: 700;
-            color: #64748b;
-            min-width: 14px;
-            display: inline-block;
-        }
+        .results-page .score-pill { display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.85rem; padding: 0.3rem 0.8rem; border-radius: 999px; min-width: 52px; }
+        .results-page .score-pill.excellent { background: var(--adm-excellent-bg); color: var(--adm-excellent-ink); }
+        .results-page .score-pill.good { background: var(--adm-good-bg); color: var(--adm-good-ink); }
+        .results-page .score-pill.fair { background: var(--adm-fair-bg); color: var(--adm-fair-ink); }
+        .results-page .score-pill.limited { background: var(--adm-limited-bg); color: var(--adm-limited-ink); }
+        .results-page .score-pill.weak { background: var(--adm-weak-bg); color: var(--adm-weak-ink); }
 
-        /* Action buttons */
-        .btn-icon {
-            width: 32px;
-            height: 32px;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            border-radius: 8px;
-            transition: all 0.2s;
-            color: #64748b;
-            background: #f1f5f9;
-            border: none;
-            font-size: 0.8rem;
-        }
-        .btn-icon:hover {
-            color: white;
-            background: #2563eb;
-        }
-        .btn-icon.delete:hover {
-            background: #ef4444;
-        }
+        .results-page .level-badge { font-size: 0.66rem; font-weight: 700; padding: 0.22rem 0.5rem; border-radius: 6px; text-transform: uppercase; letter-spacing: 0.05em; white-space: nowrap; }
 
-        /* Pagination */
-        .pagination .page-link {
-            border: 1px solid #e2e8f0;
-            color: #475569;
-            font-weight: 500;
-            font-size: 0.85rem;
-            border-radius: 8px !important;
-            margin: 0 2px;
-            padding: 0.4rem 0.75rem;
-        }
-        .pagination .page-item.active .page-link {
-            background: #0f172a;
-            border-color: #0f172a;
-            color: white;
-        }
-        .pagination .page-link:hover {
-            background: #f1f5f9;
-        }
+        .results-page .section-scores { font-size: 0.78rem; line-height: 1.6; color: var(--adm-ink-2); }
+        .results-page .section-scores .label { font-weight: 700; color: var(--adm-faint); min-width: 14px; display: inline-block; }
 
-        /* Filter form */
-        .filter-form .form-label {
-            font-size: 0.78rem;
-            font-weight: 600;
-            color: #64748b;
-            text-transform: uppercase;
-            letter-spacing: 0.04em;
+        .results-page .btn-icon { width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; border-radius: 9px; transition: background 0.15s var(--ease-out), color 0.15s var(--ease-out); color: var(--adm-muted); background: var(--gray-100); border: none; font-size: 0.8rem; text-decoration: none; }
+        .results-page .btn-icon:hover { color: var(--adm-on-accent); background: var(--adm-accent); }
+        .results-page .btn-icon.delete:hover { background: var(--adm-danger-ink); }
+
+        .results-page .btn { border-radius: 10px; font-weight: 600; font-size: 0.84rem; transition: background 0.15s var(--ease-out), border-color 0.15s var(--ease-out), color 0.15s var(--ease-out); }
+        .results-page .btn-primary, .results-page .btn-success, .results-page .btn-warning { background: var(--adm-accent); border-color: var(--adm-accent); color: var(--adm-on-accent); }
+        .results-page .btn-primary:hover, .results-page .btn-success:hover, .results-page .btn-warning:hover { background: var(--adm-accent-hover); border-color: var(--adm-accent-hover); color: var(--adm-on-accent); }
+        .results-page .btn-outline-secondary { color: var(--adm-ink-2); border-color: var(--adm-line); background: var(--adm-surface); }
+        .results-page .btn-outline-secondary:hover { background: var(--gray-100); color: var(--adm-ink); border-color: var(--adm-line); }
+        .results-page .btn:focus-visible,
+        .results-page .btn-icon:focus-visible,
+        .results-page a:focus-visible { outline: 2px solid var(--adm-accent); outline-offset: 2px; }
+
+        .results-page .form-control, .results-page .form-select { border-radius: 10px; border: 1px solid var(--adm-line); color: var(--adm-ink); font-size: 0.88rem; padding: 0.55rem 0.75rem; }
+        .results-page .form-control:focus, .results-page .form-select:focus { border-color: var(--adm-accent); box-shadow: 0 0 0 3px var(--ielts-primary-subtle); }
+        .results-page .form-label { color: var(--adm-ink-2); }
+        .results-page .filter-form .form-label { font-size: 0.7rem; font-weight: 700; color: var(--adm-faint); text-transform: uppercase; letter-spacing: 0.07em; }
+
+        .results-page .alert { border-radius: 12px; border: 1px solid transparent; font-size: 0.86rem; }
+        .results-page .alert-danger { background: var(--adm-danger-bg); color: var(--adm-danger-ink); }
+        .results-page .alert-success { background: var(--adm-success-bg); color: var(--adm-success-ink); }
+
+        .results-page .pagination .page-link { border: 1px solid var(--adm-line); color: var(--adm-ink-2); font-size: 0.8rem; font-weight: 600; padding: 0.35rem 0.65rem; border-radius: 8px !important; margin: 0 2px; background: var(--adm-surface); }
+        .results-page .pagination .page-link:hover { background: var(--gray-100); border-color: var(--adm-line); color: var(--adm-ink); }
+        .results-page .pagination .page-item.active .page-link { background: var(--adm-accent); border-color: var(--adm-accent); color: var(--adm-on-accent); }
+        .results-page .pagination .page-item.disabled .page-link { color: var(--adm-faint); }
+
+        .results-page .adm-empty { text-align: center; padding: 3rem 1rem; color: var(--adm-muted); }
+        .results-page .adm-empty i { color: var(--gray-300); }
+
+        @media (max-width: 640px) {
+            .results-page .content-card { padding: 1.1rem; }
+            .results-page .content-card.p-0 { padding: 0; }
+            .results-page .dist-item { flex-wrap: wrap; gap: 0.5rem; }
+            .results-page .dist-item .dist-bar-wrap { flex-basis: 100%; order: 3; }
+            .results-page .table-custom,
+            .results-page .table-custom tbody,
+            .results-page .table-custom tr,
+            .results-page .table-custom td { display: block; width: 100%; }
+            .results-page .table-custom thead { display: none; }
+            .results-page .table-custom tr { padding: 0.9rem 1.1rem; border-top: 1px solid var(--adm-line-soft); }
+            .results-page .table-custom tr:first-child { border-top: none; }
+            .results-page .table-custom td { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; padding: 0.28rem 0; border: none; text-align: left; }
+            .results-page .table-custom td::before { content: attr(data-label); font-size: 0.62rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--adm-faint); flex: 0 0 auto; padding-top: 0.15rem; }
+            .results-page .table-custom td[data-label="Student"] { display: block; margin-bottom: 0.3rem; }
+            .results-page .table-custom td[data-label="Student"]::before { content: none; }
+            .results-page .table-custom td[data-label="Section Bands"],
+            .results-page .table-custom td[data-label="Listening / Reading Correct"] { display: flex; }
+            .results-page .table-custom td.adm-empty { display: block; text-align: center; padding: 1.5rem 0; }
+            .results-page .table-custom td.adm-empty::before { content: none; }
+            .results-page .table-custom td.text-end { justify-content: flex-start; gap: 0.4rem; flex-wrap: wrap; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .results-page .btn, .results-page .btn-icon, .results-page .stat-card { transition: none; }
         }
     </style>
 </head>
-<body>
+<body class="results-page">
     <div class="container-fluid p-0">
         <div class="row g-0">
             <!-- Sidebar -->
             <?php include 'sidebar.php'; ?>
 
             <!-- Main Content -->
-            <div class="col-md-10 offset-md-2 main-content">
+            <div class="col-md-10 offset-md-2 main-content results-admin">
 
                 <!-- Header -->
-                <div class="d-flex justify-content-between align-items-center mb-4">
+                <div class="adm-head">
                     <div>
-                        <h1 class="fw-bold mb-1" style="color: #0f172a; font-size: 1.6rem;">Test Results</h1>
-                        <p class="text-muted mb-0" style="font-size: 0.9rem;">View and analyze student performance data</p>
+                        <p class="adm-eyebrow">Operations &middot; Results</p>
+                        <h1 class="adm-title">Test Results</h1>
+                        <p class="adm-sub">View and analyze student performance data</p>
                     </div>
-                    <div class="d-flex gap-2 align-items-center">
-                        <span class="badge rounded-pill" style="background: #f1f5f9; color: #475569; font-size: 0.8rem; padding: 0.5rem 1rem;">
-                            <i class="fas fa-clipboard-list me-1"></i><?php echo $stats['total_tests']; ?> Tests
-                        </span>
-                        <span class="badge rounded-pill" style="background: #f1f5f9; color: #475569; font-size: 0.8rem; padding: 0.5rem 1rem;">
-                            <i class="fas fa-users me-1"></i><?php echo $stats['unique_users']; ?> Users
-                        </span>
+                    <div class="adm-head-actions">
+                        <div class="stats-badge">
+                            <i class="fas fa-clipboard-list"></i>
+                            <span><?php echo $stats['total_tests']; ?> Tests</span>
+                        </div>
+                        <div class="stats-badge">
+                            <i class="fas fa-users"></i>
+                            <span><?php echo $stats['unique_users']; ?> Users</span>
+                        </div>
                     </div>
                 </div>
 
@@ -480,7 +406,7 @@ function getScoreLevel($band)
                 <div class="row g-3 mb-4">
                     <div class="col-6 col-lg-3">
                         <div class="stat-card">
-                            <div class="stat-icon" style="background: #eff6ff; color: #2563eb;">
+                            <div class="stat-icon blue">
                                 <i class="fas fa-clipboard-list"></i>
                             </div>
                             <div class="stat-value"><?php echo $stats['total_tests']; ?></div>
@@ -489,7 +415,7 @@ function getScoreLevel($band)
                     </div>
                     <div class="col-6 col-lg-3">
                         <div class="stat-card">
-                            <div class="stat-icon" style="background: #fef3c7; color: #d97706;">
+                            <div class="stat-icon amber">
                                 <i class="fas fa-chart-bar"></i>
                             </div>
                             <div class="stat-value"><?php echo number_format((float)($stats['avg_score'] ?? 0), 1); ?></div>
@@ -498,7 +424,7 @@ function getScoreLevel($band)
                     </div>
                     <div class="col-6 col-lg-3">
                         <div class="stat-card">
-                            <div class="stat-icon" style="background: #dcfce7; color: #16a34a;">
+                            <div class="stat-icon green">
                                 <i class="fas fa-trophy"></i>
                             </div>
                             <div class="stat-value"><?php echo number_format((float)($stats['max_score'] ?? 0), 1); ?></div>
@@ -507,7 +433,7 @@ function getScoreLevel($band)
                     </div>
                     <div class="col-6 col-lg-3">
                         <div class="stat-card">
-                            <div class="stat-icon" style="background: #fce7f3; color: #db2777;">
+                            <div class="stat-icon violet">
                                 <i class="fas fa-users"></i>
                             </div>
                             <div class="stat-value"><?php echo $stats['unique_users']; ?></div>
@@ -526,33 +452,33 @@ function getScoreLevel($band)
                         Score Distribution
                     </div>
                     <div class="dist-item">
-                        <span class="dist-label" style="color: #16a34a;">Excellent</span>
+                        <span class="dist-label excellent">Excellent</span>
                         <span class="dist-range">8.0-9.0</span>
-                        <div class="dist-bar-wrap"><div class="dist-bar" style="width: <?php echo round(($score_distribution['excellent'] / $total_for_dist) * 100); ?>%; background: #22c55e;"></div></div>
+                        <div class="dist-bar-wrap"><div class="dist-bar excellent" style="width: <?php echo round(($score_distribution['excellent'] / $total_for_dist) * 100); ?>%;"></div></div>
                         <span class="dist-count"><?php echo $score_distribution['excellent'] ?? 0; ?></span>
                     </div>
                     <div class="dist-item">
-                        <span class="dist-label" style="color: #2563eb;">Good</span>
+                        <span class="dist-label good">Good</span>
                         <span class="dist-range">7.0-7.9</span>
-                        <div class="dist-bar-wrap"><div class="dist-bar" style="width: <?php echo round(($score_distribution['good'] / $total_for_dist) * 100); ?>%; background: #3b82f6;"></div></div>
+                        <div class="dist-bar-wrap"><div class="dist-bar good" style="width: <?php echo round(($score_distribution['good'] / $total_for_dist) * 100); ?>%;"></div></div>
                         <span class="dist-count"><?php echo $score_distribution['good'] ?? 0; ?></span>
                     </div>
                     <div class="dist-item">
-                        <span class="dist-label" style="color: #d97706;">Fair</span>
+                        <span class="dist-label fair">Fair</span>
                         <span class="dist-range">6.0-6.9</span>
-                        <div class="dist-bar-wrap"><div class="dist-bar" style="width: <?php echo round(($score_distribution['fair'] / $total_for_dist) * 100); ?>%; background: #f59e0b;"></div></div>
+                        <div class="dist-bar-wrap"><div class="dist-bar fair" style="width: <?php echo round(($score_distribution['fair'] / $total_for_dist) * 100); ?>%;"></div></div>
                         <span class="dist-count"><?php echo $score_distribution['fair'] ?? 0; ?></span>
                     </div>
                     <div class="dist-item">
-                        <span class="dist-label" style="color: #0284c7;">Limited</span>
+                        <span class="dist-label limited">Limited</span>
                         <span class="dist-range">5.0-5.9</span>
-                        <div class="dist-bar-wrap"><div class="dist-bar" style="width: <?php echo round(($score_distribution['limited'] / $total_for_dist) * 100); ?>%; background: #0ea5e9;"></div></div>
+                        <div class="dist-bar-wrap"><div class="dist-bar limited" style="width: <?php echo round(($score_distribution['limited'] / $total_for_dist) * 100); ?>%;"></div></div>
                         <span class="dist-count"><?php echo $score_distribution['limited'] ?? 0; ?></span>
                     </div>
                     <div class="dist-item">
-                        <span class="dist-label" style="color: #dc2626;">Weak</span>
+                        <span class="dist-label weak">Weak</span>
                         <span class="dist-range">0.0-4.9</span>
-                        <div class="dist-bar-wrap"><div class="dist-bar" style="width: <?php echo round(($score_distribution['weak'] / $total_for_dist) * 100); ?>%; background: #ef4444;"></div></div>
+                        <div class="dist-bar-wrap"><div class="dist-bar weak" style="width: <?php echo round(($score_distribution['weak'] / $total_for_dist) * 100); ?>%;"></div></div>
                         <span class="dist-count"><?php echo $score_distribution['weak'] ?? 0; ?></span>
                     </div>
                 </div>
@@ -602,13 +528,9 @@ function getScoreLevel($band)
 
                 <!-- Results Table -->
                 <div class="content-card p-0 overflow-hidden">
-                    <div class="px-4 py-3 d-flex justify-content-between align-items-center border-bottom">
-                        <h6 class="mb-0 fw-bold text-dark">
-                            <i class="fas fa-list me-2 text-muted"></i>Test Results
-                        </h6>
-                        <span class="text-muted small">
-                            Showing <?php echo $results->num_rows; ?> of <?php echo $total_results; ?> results
-                        </span>
+                    <div class="table-head">
+                        <h6><i class="fas fa-list me-2"></i>Test Results</h6>
+                        <span class="table-count">Showing <?php echo $results->num_rows; ?> of <?php echo $total_results; ?> results</span>
                     </div>
 
                     <div class="table-responsive">
@@ -632,21 +554,21 @@ function getScoreLevel($band)
                                     $levelClass = strtolower($level[0]);
                                     ?>
                                     <tr>
-                                        <td>
-                                            <div class="fw-semibold text-dark"><?php echo htmlspecialchars($result['full_name']); ?></div>
-                                            <div class="text-muted" style="font-size: 0.75rem;">@<?php echo htmlspecialchars($result['username']); ?></div>
+                                        <td data-label="Student">
+                                            <div class="cell-strong"><?php echo htmlspecialchars($result['full_name']); ?></div>
+                                            <div class="cell-sub">@<?php echo htmlspecialchars($result['username']); ?></div>
                                         </td>
-                                        <td>
+                                        <td data-label="Overall Band">
                                             <span class="score-pill <?php echo $levelClass; ?>">
                                                 <?php echo number_format($overallBand, 1); ?>
                                             </span>
                                         </td>
-                                        <td>
+                                        <td data-label="Level">
                                             <span class="level-badge bg-<?php echo $level[1]; ?> bg-opacity-10 text-<?php echo $level[1]; ?>">
                                                 <?php echo $level[0]; ?>
                                             </span>
                                         </td>
-                                        <td>
+                                        <td data-label="Section Bands">
                                             <div class="section-scores">
                                                 <span class="label">L</span> <?php echo number_format((float)($result['listening_band_display'] ?? 0), 1); ?><br>
                                                 <span class="label">R</span> <?php echo number_format((float)($result['reading_band_display'] ?? 0), 1); ?><br>
@@ -654,22 +576,22 @@ function getScoreLevel($band)
                                                 <span class="label">S</span> <?php echo number_format((float)($result['speaking_band_display'] ?? 0), 1); ?>
                                             </div>
                                         </td>
-                                        <td>
+                                        <td data-label="Listening / Reading Correct">
                                             <div class="section-scores">
                                                 <span class="label">L</span> <?php echo (int)($result['listening_correct_display'] ?? 0); ?>/40<br>
                                                 <span class="label">R</span> <?php echo (int)($result['reading_correct_display'] ?? 0); ?>/40
                                             </div>
                                         </td>
-                                        <td>
-                                            <div class="fw-medium" style="font-size: 0.82rem;"><?php echo date('M j, Y', strtotime($result['completed_at'])); ?></div>
-                                            <div class="text-muted" style="font-size: 0.72rem;"><?php echo date('g:i A', strtotime($result['completed_at'])); ?></div>
+                                        <td data-label="Date">
+                                            <div class="cell-date"><?php echo date('M j, Y', strtotime($result['completed_at'])); ?></div>
+                                            <div class="cell-sub"><?php echo date('g:i A', strtotime($result['completed_at'])); ?></div>
                                         </td>
-                                        <td>
-                                            <code style="font-size: 0.75rem; background: #f1f5f9; padding: 0.2rem 0.5rem; border-radius: 4px; color: #475569;">
+                                        <td data-label="Session">
+                                            <code class="session-code">
                                                 <?php echo htmlspecialchars(substr($result['test_session'], -8)); ?>
                                             </code>
                                         </td>
-                                        <td class="text-end">
+                                        <td class="text-end" data-label="Actions">
                                             <div class="d-flex gap-1 justify-content-end">
                                                 <a href="view_result.php?id=<?php echo $result['id']; ?>"
                                                     class="btn-icon" title="View Details">
@@ -686,9 +608,9 @@ function getScoreLevel($band)
 
                                 <?php if ($results->num_rows === 0): ?>
                                     <tr>
-                                        <td colspan="8" class="text-center py-5">
-                                            <div class="text-muted">
-                                                <i class="fas fa-inbox fa-2x mb-3 d-block" style="color: #cbd5e1;"></i>
+                                        <td colspan="8" class="adm-empty">
+                                            <div>
+                                                <i class="fas fa-inbox fa-2x mb-3 d-block"></i>
                                                 <p class="mb-0 fw-medium">No test results found</p>
                                                 <p class="small mb-0">Try adjusting your search or filters</p>
                                             </div>

@@ -1030,13 +1030,14 @@ if (!function_exists('buildAudioPath')) {
             return $src;
         }
         $src = ltrim($src, '/');
-        if (str_starts_with($src, 'uploads/')) {
-            return '../' . $src;
+        if (str_starts_with($src, 'uploads/audio/')) {
+            $src = substr($src, strlen('uploads/audio/'));
+        } elseif (str_starts_with($src, 'uploads/')) {
+            $src = substr($src, strlen('uploads/'));
+        } elseif (str_starts_with($src, 'audio/')) {
+            $src = substr($src, strlen('audio/'));
         }
-        if (str_starts_with($src, 'audio/')) {
-            return '../uploads/' . $src;
-        }
-        return '../uploads/audio/' . $src;
+        return 'stream_audio.php?f=' . rawurlencode($src);
     }
 }
 

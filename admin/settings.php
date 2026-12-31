@@ -234,204 +234,134 @@ $theme = getThemeColors();
     <link href="../includes/ielts-theme.css" rel="stylesheet">
     <?php include __DIR__ . "/../includes/theme_loader.php"; ?>
     <style>
-        body {
-            background-color: #f1f5f9;
-            font-family: 'Inter', sans-serif;
-        }
-
-        .main-content {
-            margin-left: 16.66667%;
-            padding: 2rem;
-            min-height: 100vh;
-        }
-
+        html, body { overflow-x: clip; }
+        body.settings-page { background-color: var(--bg-body); font-family: var(--font-primary); }
+        .settings-page .main-content { margin-left: 16.66667%; padding: 2rem 2.25rem 2.75rem; min-height: 100vh; }
         @media (max-width: 768px) {
-            .main-content {
-                margin-left: 0;
-                padding: 1rem;
-                padding-top: 5rem;
-            }
+            .settings-page .main-content { margin-left: 0; padding: 1rem; padding-top: 5rem; }
         }
 
-        /* Content Card */
-        .content-card {
-            background: white;
-            border-radius: 16px;
-            border: 1px solid #e2e8f0;
-            padding: 2rem;
-            margin-bottom: 1.5rem;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        .settings-page {
+            --adm-surface: var(--bg-card);
+            --adm-line: var(--border-color);
+            --adm-line-soft: var(--border-light);
+            --adm-ink: var(--gray-900);
+            --adm-ink-2: var(--gray-600);
+            --adm-muted: var(--gray-500);
+            --adm-faint: var(--gray-400);
+            --adm-accent: var(--ielts-primary-strong);
+            --adm-accent-hover: var(--ielts-primary-strong-hover);
+            --adm-on-accent: var(--bg-card);
+            --adm-radius: var(--radius-lg);
+            --adm-danger-bg: #FEF2F2;
+            --adm-danger-ink: #B91C1C;
+            --adm-success-bg: #ECFDF5;
+            --adm-success-ink: #047857;
+            --adm-warn-bg: #FFFBEB;
+            --adm-warn-ink: #92400E;
+            --adm-info-bg: var(--section-listening-bg);
+            --adm-info-ink: var(--section-listening);
+            max-width: 100%;
         }
 
-        .section-title {
-            font-size: 1rem;
-            font-weight: 700;
-            color: #1e293b;
-            margin-bottom: 1.5rem;
-            padding-bottom: 1rem;
-            border-bottom: 1px solid #e2e8f0;
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
-        }
+        .settings-page .adm-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 1.25rem; flex-wrap: wrap; margin-bottom: 1.4rem; }
+        .settings-page .adm-eyebrow { margin: 0 0 0.35rem; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--adm-accent); }
+        .settings-page .adm-title { margin: 0; font-family: var(--font-display); font-size: clamp(1.6rem, 2.8vw, 2rem); font-weight: 800; letter-spacing: -0.02em; line-height: 1.05; color: var(--adm-ink); }
+        .settings-page .adm-sub { margin: 0.5rem 0 0; color: var(--adm-muted); font-size: 0.9rem; }
 
-        .section-title .icon-box {
-            width: 36px;
-            height: 36px;
-            border-radius: 10px;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 0.9rem;
-            flex-shrink: 0;
-        }
+        .settings-page .content-card { background: var(--adm-surface); border: 1px solid var(--adm-line); border-radius: var(--adm-radius); padding: 1.5rem; margin-bottom: 1.25rem; box-shadow: var(--shadow-xs); }
+        .settings-page .section-title { display: flex; align-items: center; gap: 0.6rem; font-family: var(--font-display); font-size: 1.02rem; font-weight: 700; font-style: normal; color: var(--adm-ink); margin: 0 0 1.15rem; padding-bottom: 0.85rem; border-bottom: 1px solid var(--adm-line-soft); }
+        .settings-page .section-title .icon-box { width: 36px; height: 36px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; font-size: 0.9rem; flex-shrink: 0; }
+        .settings-page .icon-box.blue { background: var(--section-listening-bg); color: var(--section-listening); }
+        .settings-page .icon-box.violet { background: var(--section-writing-bg); color: var(--section-writing); }
+        .settings-page .icon-box.amber { background: var(--section-speaking-bg); color: var(--section-speaking); }
+        .settings-page .icon-box.green { background: var(--section-reading-bg); color: var(--section-reading); }
+        .settings-page .icon-box.gray { background: var(--gray-100); color: var(--adm-ink-2); }
 
-        /* Upload Area */
-        .upload-area {
-            border: 2px dashed #cbd5e1;
-            border-radius: 16px;
-            padding: 2.5rem 1.5rem;
-            text-align: center;
-            transition: all 0.25s ease;
-            cursor: pointer;
-            background: #f8fafc;
-        }
+        .settings-page .upload-area { border: 1.5px dashed var(--adm-line); border-radius: 12px; padding: 2rem 1.25rem; text-align: center; transition: border-color 0.2s var(--ease-out), background 0.2s var(--ease-out); cursor: pointer; background: var(--gray-50); }
+        .settings-page .upload-area:hover { border-color: var(--adm-accent); background: var(--ielts-primary-subtle); }
+        .settings-page .upload-area.dragover { border-color: var(--adm-accent); background: var(--ielts-primary-subtle); }
+        .settings-page .upload-area:focus-visible { outline: 2px solid var(--adm-accent); outline-offset: 2px; }
+        .settings-page .upload-area .upload-icon { width: 56px; height: 56px; border-radius: 14px; display: inline-flex; align-items: center; justify-content: center; font-size: 1.25rem; margin-bottom: 0.75rem; }
+        .settings-page .upload-area .upload-icon.violet { background: var(--section-writing-bg); color: var(--section-writing); }
+        .settings-page .upload-area .upload-icon.amber { background: var(--section-speaking-bg); color: var(--section-speaking); }
 
-        .upload-area:hover {
-            border-color: #3b82f6;
-            background: #eff6ff;
-        }
+        .settings-page .preview-image { max-width: 200px; max-height: 100px; border-radius: 10px; box-shadow: var(--shadow-sm); border: 1px solid var(--adm-line); background: var(--adm-surface); }
+        .settings-page .favicon-preview { width: 32px; height: 32px; border-radius: 6px; box-shadow: var(--shadow-xs); border: 1px solid var(--adm-line); background: var(--adm-surface); }
 
-        .upload-area.dragover {
-            border-color: #2563eb;
-            background: #dbeafe;
-            transform: scale(1.01);
-        }
+        .settings-page .current-preview { display: flex; align-items: center; gap: 1rem; padding: 0.9rem 1rem; border-radius: 10px; background: var(--gray-50); border: 1px solid var(--adm-line-soft); margin-bottom: 1rem; }
 
-        .upload-area .upload-icon {
-            width: 56px;
-            height: 56px;
-            border-radius: 16px;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 1.3rem;
-            margin-bottom: 0.75rem;
-        }
+        .settings-page .info-tip { background: var(--adm-info-bg); border: 1px solid var(--adm-line-soft); border-radius: 10px; padding: 1.1rem 1.25rem; margin-bottom: 1rem; }
+        .settings-page .info-tip:last-child { margin-bottom: 0; }
+        .settings-page .info-tip h6 { font-size: 0.8rem; font-weight: 700; color: var(--adm-info-ink); margin-bottom: 0.6rem; }
+        .settings-page .info-tip ul { margin: 0; padding-left: 1.15rem; }
+        .settings-page .info-tip li { font-size: 0.78rem; color: var(--adm-ink-2); margin-bottom: 0.3rem; line-height: 1.5; }
+        .settings-page .info-tip--warn { background: var(--adm-warn-bg); }
+        .settings-page .info-tip--warn h6 { color: var(--adm-warn-ink); }
 
-        /* Preview image */
-        .preview-image {
-            max-width: 200px;
-            max-height: 100px;
-            border-radius: 12px;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
-            border: 2px solid #e2e8f0;
-        }
+        .settings-page .summary-table { width: 100%; border-collapse: collapse; }
+        .settings-page .summary-table td { padding: 0.7rem 0.25rem; border-bottom: 1px solid var(--adm-line-soft); font-size: 0.84rem; color: var(--adm-ink-2); vertical-align: middle; }
+        .settings-page .summary-table tr:last-child td { border-bottom: none; }
+        .settings-page .summary-table .label-col { font-weight: 600; color: var(--adm-faint); width: 40%; }
+        .settings-page .swatch { display: inline-block; width: 16px; height: 16px; border-radius: 4px; vertical-align: middle; margin-right: 6px; border: 1px solid var(--adm-line); }
+        .settings-page .summary-table code { font-size: 0.76rem; color: var(--adm-ink-2); background: var(--gray-100); padding: 0.15rem 0.4rem; border-radius: 5px; }
 
-        .favicon-preview {
-            width: 32px;
-            height: 32px;
-            border-radius: 6px;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
-            border: 2px solid #e2e8f0;
-        }
+        .settings-page .status-pill { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.68rem; font-weight: 700; padding: 0.25rem 0.55rem; border-radius: 6px; text-transform: uppercase; letter-spacing: 0.05em; }
+        .settings-page .status-pill.uploaded { background: var(--adm-success-bg); color: var(--adm-success-ink); }
+        .settings-page .status-pill.not-set { background: var(--gray-100); color: var(--adm-faint); }
 
-        /* Current preview */
-        .current-preview {
-            display: flex;
-            align-items: center;
-            gap: 1rem;
-            padding: 1rem;
-            border-radius: 12px;
-            background: #f8fafc;
-            border: 1px solid #e2e8f0;
-            margin-bottom: 1rem;
-        }
+        .settings-page .theme-preview { border-radius: 12px; overflow: hidden; border: 1px solid var(--adm-line); }
+        .settings-page .prev-card { background: var(--adm-surface); border-radius: 10px; padding: 0.85rem; border: 1px solid var(--adm-line-soft); }
+        .settings-page .prev-on-light { color: var(--adm-on-accent); }
 
-        /* Info card */
-        .info-tip {
-            background: #f0f9ff;
-            border: 1px solid #bae6fd;
-            border-radius: 12px;
-            padding: 1.25rem;
-            margin-bottom: 1.5rem;
-        }
-        .info-tip h6 {
-            font-size: 0.82rem;
-            font-weight: 700;
-            color: #0369a1;
-            margin-bottom: 0.75rem;
-        }
-        .info-tip ul {
-            margin: 0;
-            padding-left: 1.2rem;
-        }
-        .info-tip li {
-            font-size: 0.8rem;
-            color: #475569;
-            margin-bottom: 0.35rem;
-            line-height: 1.5;
-        }
+        .settings-page .btn { border-radius: 10px; font-weight: 600; font-size: 0.84rem; transition: background 0.15s var(--ease-out), border-color 0.15s var(--ease-out), color 0.15s var(--ease-out); }
+        .settings-page .btn-primary, .settings-page .btn-success { background: var(--adm-accent); border-color: var(--adm-accent); color: var(--adm-on-accent); }
+        .settings-page .btn-primary:hover, .settings-page .btn-success:hover { background: var(--adm-accent-hover); border-color: var(--adm-accent-hover); color: var(--adm-on-accent); }
+        .settings-page .btn-outline-secondary { color: var(--adm-ink-2); border-color: var(--adm-line); background: var(--adm-surface); }
+        .settings-page .btn-outline-secondary:hover { background: var(--gray-100); color: var(--adm-ink); border-color: var(--adm-line); }
+        .settings-page .btn:focus-visible,
+        .settings-page a:focus-visible,
+        .settings-page .form-control:focus-visible { outline: 2px solid var(--adm-accent); outline-offset: 2px; }
 
-        /* Settings summary table */
-        .summary-table {
-            width: 100%;
-            border-collapse: separate;
-            border-spacing: 0;
-        }
-        .summary-table td {
-            padding: 0.75rem 1rem;
-            border-bottom: 1px solid #f1f5f9;
-            font-size: 0.85rem;
-        }
-        .summary-table tr:last-child td {
-            border-bottom: none;
-        }
-        .summary-table .label-col {
-            font-weight: 600;
-            color: #64748b;
-            width: 40%;
-        }
+        .settings-page .form-control, .settings-page .form-select { border-radius: 10px; border: 1px solid var(--adm-line); color: var(--adm-ink); font-size: 0.88rem; padding: 0.55rem 0.75rem; }
+        .settings-page .form-control:focus, .settings-page .form-select:focus { border-color: var(--adm-accent); box-shadow: 0 0 0 3px var(--ielts-primary-subtle); }
+        .settings-page .form-label { color: var(--adm-ink-2); }
+        .settings-page .form-text { color: var(--adm-faint); }
+        .settings-page .input-group-text { background: var(--gray-50); border: 1px solid var(--adm-line); color: var(--adm-muted); }
+        .settings-page .theme-hex { font-size: 0.82rem; background: var(--gray-50); }
+        .settings-page .form-control-color { width: 48px; height: 38px; padding: 2px; border-radius: 9px; flex: 0 0 auto; }
 
-        .status-pill {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.35rem;
-            font-size: 0.72rem;
-            font-weight: 700;
-            padding: 0.25rem 0.6rem;
-            border-radius: 6px;
-            text-transform: uppercase;
-            letter-spacing: 0.04em;
+        .settings-page .alert { border-radius: 12px; border: 1px solid transparent; font-size: 0.86rem; }
+        .settings-page .alert-danger { background: var(--adm-danger-bg); color: var(--adm-danger-ink); }
+        .settings-page .alert-success { background: var(--adm-success-bg); color: var(--adm-success-ink); }
+
+        @media (max-width: 640px) {
+            .settings-page .content-card { padding: 1.1rem; }
+            .settings-page .adm-head { align-items: flex-start; }
+            .settings-page .upload-area { padding: 1.5rem 1rem; }
         }
-        .status-pill.uploaded {
-            background: #dcfce7;
-            color: #16a34a;
-        }
-        .status-pill.not-set {
-            background: #f1f5f9;
-            color: #94a3b8;
+        @media (prefers-reduced-motion: reduce) {
+            .settings-page .btn { transition: none; }
         }
     </style>
 </head>
-<body>
+<body class="settings-page">
     <div class="container-fluid p-0">
         <div class="row g-0">
             <!-- Sidebar -->
             <?php include 'sidebar.php'; ?>
 
             <!-- Main Content -->
-            <div class="col-md-10 offset-md-2 main-content">
+            <div class="col-md-10 offset-md-2 main-content settings-admin">
 
                 <!-- Header -->
-                <div class="d-flex justify-content-between align-items-center mb-4">
+                <div class="adm-head">
                     <div>
-                        <h1 class="fw-bold mb-1" style="color: #0f172a; font-size: 1.6rem;">
-                            <i class="fas fa-cog me-2" style="color: #64748b;"></i>Website Settings
-                        </h1>
-                        <p class="text-muted mb-0" style="font-size: 0.9rem;">Manage your website branding and appearance</p>
+                        <p class="adm-eyebrow">Operations &middot; Settings</p>
+                        <h1 class="adm-title">Website Settings</h1>
+                        <p class="adm-sub">Manage your website branding and appearance</p>
                     </div>
-                    <a href="index.php" class="btn btn-outline-secondary rounded-pill px-3">
+                    <a href="index.php" class="btn btn-outline-secondary px-3">
                         <i class="fas fa-arrow-left me-2"></i>Dashboard
                     </a>
                 </div>
@@ -458,7 +388,7 @@ $theme = getThemeColors();
                         <!-- Website Title -->
                         <div class="content-card">
                             <div class="section-title">
-                                <span class="icon-box" style="background: #eff6ff; color: #2563eb;">
+                                <span class="icon-box blue">
                                     <i class="fas fa-heading"></i>
                                 </span>
                                 Website Title
@@ -484,7 +414,7 @@ $theme = getThemeColors();
                         <!-- Website Logo -->
                         <div class="content-card">
                             <div class="section-title">
-                                <span class="icon-box" style="background: #faf5ff; color: #7c3aed;">
+                                <span class="icon-box violet">
                                     <i class="fas fa-image"></i>
                                 </span>
                                 Website Logo
@@ -505,7 +435,7 @@ $theme = getThemeColors();
                                 <?php echo csrf_field(); ?>
                                 <input type="hidden" name="action" value="upload_logo">
                                 <div class="upload-area" onclick="document.getElementById('logoFile').click()">
-                                    <div class="upload-icon" style="background: #faf5ff; color: #7c3aed;">
+                                    <div class="upload-icon violet">
                                         <i class="fas fa-cloud-upload-alt"></i>
                                     </div>
                                     <p class="mb-1 fw-semibold text-dark" style="font-size: 0.9rem;">Click to upload or drag and drop</p>
@@ -531,7 +461,7 @@ $theme = getThemeColors();
                         <!-- Website Favicon -->
                         <div class="content-card">
                             <div class="section-title">
-                                <span class="icon-box" style="background: #fef3c7; color: #d97706;">
+                                <span class="icon-box amber">
                                     <i class="fas fa-star"></i>
                                 </span>
                                 Website Favicon
@@ -552,7 +482,7 @@ $theme = getThemeColors();
                                 <?php echo csrf_field(); ?>
                                 <input type="hidden" name="action" value="upload_favicon">
                                 <div class="upload-area" onclick="document.getElementById('faviconFile').click()">
-                                    <div class="upload-icon" style="background: #fef3c7; color: #d97706;">
+                                    <div class="upload-icon amber">
                                         <i class="fas fa-star"></i>
                                     </div>
                                     <p class="mb-1 fw-semibold text-dark" style="font-size: 0.9rem;">Click to upload or drag and drop</p>
@@ -579,7 +509,7 @@ $theme = getThemeColors();
                         <!-- Theme Colors -->
                         <div class="content-card">
                             <div class="section-title">
-                                <span class="icon-box" style="background: #fce7f3; color: #db2777;">
+                                <span class="icon-box violet">
                                     <i class="fas fa-palette"></i>
                                 </span>
                                 Theme Colors
@@ -665,35 +595,35 @@ $theme = getThemeColors();
                                 <!-- Live Preview -->
                                 <div class="mt-4 mb-3">
                                     <label class="form-label fw-bold" style="font-size:0.88rem;"><i class="fas fa-eye me-1"></i>Live Preview</label>
-                                    <div id="themePreviewBox" style="border-radius:16px;overflow:hidden;border:1px solid #e2e8f0;">
+                                    <div id="themePreviewBox" class="theme-preview">
                                         <!-- Navbar preview -->
                                         <div id="prevNavbar" style="background:<?php echo htmlspecialchars($theme['theme_primary']); ?>;padding:0.75rem 1.25rem;display:flex;align-items:center;justify-content:space-between;">
-                                            <span style="color:#fff;font-weight:700;font-size:0.95rem;"><i class="fas fa-graduation-cap me-1"></i>Brand Name</span>
+                                            <span style="color:var(--adm-on-accent);font-weight:700;font-size:0.95rem;"><i class="fas fa-graduation-cap me-1"></i>Brand Name</span>
                                             <div style="display:flex;gap:0.5rem;">
-                                                <span id="prevBtnPrimary" style="background:#fff;color:<?php echo htmlspecialchars($theme['theme_primary']); ?>;padding:0.3rem 0.9rem;border-radius:999px;font-size:0.78rem;font-weight:600;">Button</span>
-                                                <span id="prevBtnAccent" style="background:<?php echo htmlspecialchars($theme['theme_accent']); ?>;color:#fff;padding:0.3rem 0.9rem;border-radius:999px;font-size:0.78rem;font-weight:600;">Accent</span>
+                                                <span id="prevBtnPrimary" style="background:var(--adm-surface);color:<?php echo htmlspecialchars($theme['theme_primary']); ?>;padding:0.3rem 0.9rem;border-radius:999px;font-size:0.78rem;font-weight:600;">Button</span>
+                                                <span id="prevBtnAccent" style="background:<?php echo htmlspecialchars($theme['theme_accent']); ?>;color:var(--adm-on-accent);padding:0.3rem 0.9rem;border-radius:999px;font-size:0.78rem;font-weight:600;">Accent</span>
                                             </div>
                                         </div>
                                         <!-- Hero preview -->
-                                        <div id="prevHero" style="background:linear-gradient(135deg,<?php echo htmlspecialchars($theme['theme_hero_start']); ?>,<?php echo htmlspecialchars($theme['theme_hero_end']); ?>);padding:1.5rem 1.25rem;color:#fff;">
+                                        <div id="prevHero" style="background:linear-gradient(135deg,<?php echo htmlspecialchars($theme['theme_hero_start']); ?>,<?php echo htmlspecialchars($theme['theme_hero_end']); ?>);padding:1.5rem 1.25rem;color:var(--adm-on-accent);">
                                             <div style="font-weight:800;font-size:1.1rem;margin-bottom:0.25rem;">Hero Section Preview</div>
                                             <div style="font-size:0.82rem;opacity:0.85;">This shows how the hero gradient looks.</div>
                                         </div>
                                         <!-- Body preview -->
                                         <div id="prevBody" style="background:<?php echo htmlspecialchars($theme['theme_body_bg']); ?>;padding:1rem 1.25rem;">
                                             <div style="display:flex;gap:0.75rem;">
-                                                <div style="flex:1;background:#fff;border-radius:12px;padding:0.85rem;border:1px solid #e2e8f0;">
+                                                <div class="prev-card" style="flex:1;">
                                                     <div style="font-weight:600;font-size:0.82rem;margin-bottom:0.5rem;">Card Element</div>
-                                                    <div id="prevCardBtn" style="display:inline-block;background:<?php echo htmlspecialchars($theme['theme_primary']); ?>;color:#fff;padding:0.25rem 0.75rem;border-radius:999px;font-size:0.72rem;font-weight:600;">Primary Button</div>
+                                                    <div id="prevCardBtn" style="display:inline-block;background:<?php echo htmlspecialchars($theme['theme_primary']); ?>;color:var(--adm-on-accent);padding:0.25rem 0.75rem;border-radius:999px;font-size:0.72rem;font-weight:600;">Primary Button</div>
                                                 </div>
-                                                <div style="flex:1;background:#fff;border-radius:12px;padding:0.85rem;border:1px solid #e2e8f0;">
+                                                <div class="prev-card" style="flex:1;">
                                                     <div style="font-weight:600;font-size:0.82rem;margin-bottom:0.5rem;">Another Card</div>
                                                     <div id="prevCardLink" style="color:<?php echo htmlspecialchars($theme['theme_primary']); ?>;font-size:0.78rem;font-weight:600;">Link Text →</div>
                                                 </div>
                                             </div>
                                         </div>
                                         <!-- Footer preview -->
-                                        <div id="prevFooter" style="background:<?php echo htmlspecialchars($theme['theme_footer_bg']); ?>;padding:0.6rem 1.25rem;color:#94a3b8;font-size:0.72rem;">
+                                        <div id="prevFooter" style="background:<?php echo htmlspecialchars($theme['theme_footer_bg']); ?>;padding:0.6rem 1.25rem;color:var(--adm-faint);font-size:0.72rem;">
                                             Footer Area • © 2025
                                         </div>
                                     </div>
@@ -720,7 +650,7 @@ $theme = getThemeColors();
                         <!-- Tips -->
                         <div class="content-card">
                             <div class="section-title">
-                                <span class="icon-box" style="background: #dcfce7; color: #16a34a;">
+                                <span class="icon-box green">
                                     <i class="fas fa-lightbulb"></i>
                                 </span>
                                 Tips for Best Results
@@ -733,8 +663,8 @@ $theme = getThemeColors();
                                     <li>PNG supports transparency, JPG is smaller</li>
                                 </ul>
                             </div>
-                            <div class="info-tip" style="background: #fffbeb; border-color: #fde68a;">
-                                <h6 style="color: #92400e;"><i class="fas fa-star me-1"></i> Favicon Guidelines</h6>
+                            <div class="info-tip info-tip--warn">
+                                <h6><i class="fas fa-star me-1"></i> Favicon Guidelines</h6>
                                 <ul>
                                     <li>Use <strong>ICO</strong> or <strong>PNG</strong> format</li>
                                     <li>Size should be <strong>32×32px</strong> or <strong>16×16px</strong></li>
@@ -746,7 +676,7 @@ $theme = getThemeColors();
                         <!-- Settings Summary -->
                         <div class="content-card">
                             <div class="section-title">
-                                <span class="icon-box" style="background: #f1f5f9; color: #475569;">
+                                <span class="icon-box gray">
                                     <i class="fas fa-clipboard-list"></i>
                                 </span>
                                 Current Settings
@@ -777,15 +707,15 @@ $theme = getThemeColors();
                                 <tr>
                                     <td class="label-col">Primary Color</td>
                                     <td>
-                                        <span style="display:inline-block;width:16px;height:16px;border-radius:4px;background:<?php echo htmlspecialchars($theme['theme_primary']); ?>;vertical-align:middle;margin-right:6px;border:1px solid #e2e8f0;"></span>
-                                        <code style="font-size:0.78rem;"><?php echo htmlspecialchars($theme['theme_primary']); ?></code>
+                                        <span class="swatch" style="background:<?php echo htmlspecialchars($theme['theme_primary']); ?>;"></span>
+                                        <code><?php echo htmlspecialchars($theme['theme_primary']); ?></code>
                                     </td>
                                 </tr>
                                 <tr>
                                     <td class="label-col">Accent Color</td>
                                     <td>
-                                        <span style="display:inline-block;width:16px;height:16px;border-radius:4px;background:<?php echo htmlspecialchars($theme['theme_accent']); ?>;vertical-align:middle;margin-right:6px;border:1px solid #e2e8f0;"></span>
-                                        <code style="font-size:0.78rem;"><?php echo htmlspecialchars($theme['theme_accent']); ?></code>
+                                        <span class="swatch" style="background:<?php echo htmlspecialchars($theme['theme_accent']); ?>;"></span>
+                                        <code><?php echo htmlspecialchars($theme['theme_accent']); ?></code>
                                     </td>
                                 </tr>
                             </table>
