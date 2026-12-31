@@ -9,7 +9,7 @@
  *   $website_title - from getWebsiteTitle()
  *   $full_name     - from $_SESSION['full_name']
  *   $page_title    - browser tab title (e.g. "Test History")
- *   $active_page   - sidebar highlight key: 'dashboard','packages','lessons','history','wallet','profile','referral'
+ *   $active_page   - sidebar highlight key: 'dashboard','packages','lessons','library','history','wallet','profile','referral'
  * 
  * Optional:
  *   $page_css      - extra <style> block content
@@ -145,6 +145,7 @@ $hide_sidebar = $hide_sidebar ?? false;
                 <li><a href="index.php" class="<?php echo $active_page === 'dashboard' ? 'active' : ''; ?>"<?php echo $active_page === 'dashboard' ? ' aria-current="page"' : ''; ?>><i class="fas fa-th-large" aria-hidden="true"></i> My Dashboard</a></li>
                 <li><a href="packages.php" class="<?php echo $active_page === 'packages' ? 'active' : ''; ?>"<?php echo $active_page === 'packages' ? ' aria-current="page"' : ''; ?>><i class="fas fa-box-open" aria-hidden="true"></i> My IELTS Prep Services</a></li>
                 <li><a href="learn.php" class="<?php echo $active_page === 'lessons' ? 'active' : ''; ?>"<?php echo $active_page === 'lessons' ? ' aria-current="page"' : ''; ?>><i class="fas fa-chalkboard-teacher" aria-hidden="true"></i> My Live Lessons</a></li>
+                <li><a href="library.php" class="<?php echo $active_page === 'library' ? 'active' : ''; ?>"<?php echo $active_page === 'library' ? ' aria-current="page"' : ''; ?>><i class="fas fa-book-open" aria-hidden="true"></i> Library</a></li>
                 <li><a href="history.php" class="<?php echo $active_page === 'history' ? 'active' : ''; ?>"<?php echo $active_page === 'history' ? ' aria-current="page"' : ''; ?>><i class="fas fa-history" aria-hidden="true"></i> Practice Test History</a></li>
                 <li><a href="transactions.php" class="<?php echo $active_page === 'wallet' ? 'active' : ''; ?>"<?php echo $active_page === 'wallet' ? ' aria-current="page"' : ''; ?>><i class="fas fa-wallet" aria-hidden="true"></i> My Wallet</a></li>
                 <li><a href="profile.php" class="<?php echo $active_page === 'profile' ? 'active' : ''; ?>"<?php echo $active_page === 'profile' ? ' aria-current="page"' : ''; ?>><i class="fas fa-user" aria-hidden="true"></i> My Profile</a></li>

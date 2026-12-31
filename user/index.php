@@ -365,6 +365,10 @@ include '../includes/user_header.php';
     <div>
         <div class="widget-card">
             <h3 class="section-title">Quick Actions</h3>
+            <a href="library.php" class="quick-action-btn">
+                <span><i class="fas fa-book-open me-2" style="color:var(--ielts-primary);"></i> Learning Library</span>
+                <i class="fas fa-chevron-right"></i>
+            </a>
             <a href="packages.php" class="quick-action-btn">
                 <span><i class="fas fa-box-open me-2" style="color:var(--ielts-primary);"></i> My Practice Packages</span>
                 <i class="fas fa-chevron-right"></i>

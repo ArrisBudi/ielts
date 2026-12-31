@@ -1,0 +1,242 @@
+[
+  {
+    "id": 1,
+    "test_type": "IELTS",
+    "section": "reading",
+    "raw_min": 39,
+    "raw_max": 40,
+    "band": 9.0
+  },
+  {
+    "id": 2,
+    "test_type": "IELTS",
+    "section": "reading",
+    "raw_min": 37,
+    "raw_max": 38,
+    "band": 8.5
+  },
+  {
+    "id": 3,
+    "test_type": "IELTS",
+    "section": "reading",
+    "raw_min": 35,
+    "raw_max": 36,
+    "band": 8.0
+  },
+  {
+    "id": 4,
+    "test_type": "IELTS",
+    "section": "reading",
+    "raw_min": 33,
+    "raw_max": 34,
+    "band": 7.5
+  },
+  {
+    "id": 5,
+    "test_type": "IELTS",
+    "section": "reading",
+    "raw_min": 30,
+    "raw_max": 32,
+    "band": 7.0
+  },
+  {
+    "id": 6,
+    "test_type": "IELTS",
+    "section": "reading",
+    "raw_min": 27,
+    "raw_max": 29,
+    "band": 6.5
+  },
+  {
+    "id": 7,
+    "test_type": "IELTS",
+    "section": "reading",
+    "raw_min": 23,
+    "raw_max": 26,
+    "band": 6.0
+  },
+  {
+    "id": 8,
+    "test_type": "IELTS",
+    "section": "reading",
+    "raw_min": 19,
+    "raw_max": 22,
+    "band": 5.5
+  },
+  {
+    "id": 9,
+    "test_type": "IELTS",
+    "section": "reading",
+    "raw_min": 15,
+    "raw_max": 18,
+    "band": 5.0
+  },
+  {
+    "id": 10,
+    "test_type": "IELTS",
+    "section": "reading",
+    "raw_min": 13,
+    "raw_max": 14,
+    "band": 4.5
+  },
+  {
+    "id": 11,
+    "test_type": "IELTS",
+    "section": "reading",
+    "raw_min": 10,
+    "raw_max": 12,
+    "band": 4.0
+  },
+  {
+    "id": 12,
+    "test_type": "IELTS",
+    "section": "reading",
+    "raw_min": 8,
+    "raw_max": 9,
+    "band": 3.5
+  },
+  {
+    "id": 13,
+    "test_type": "IELTS",
+    "section": "reading",
+    "raw_min": 6,
+    "raw_max": 7,
+    "band": 3.0
+  },
+  {
+    "id": 14,
+    "test_type": "IELTS",
+    "section": "reading",
+    "raw_min": 4,
+    "raw_max": 5,
+    "band": 2.5
+  },
+  {
+    "id": 15,
+    "test_type": "IELTS",
+    "section": "reading",
+    "raw_min": 0,
+    "raw_max": 3,
+    "band": 2.0
+  },
+  {
+    "id": 16,
+    "test_type": "IELTS",
+    "section": "listening",
+    "raw_min": 39,
+    "raw_max": 40,
+    "band": 9.0
+  },
+  {
+    "id": 17,
+    "test_type": "IELTS",
+    "section": "listening",
+    "raw_min": 37,
+    "raw_max": 38,
+    "band": 8.5
+  },
+  {
+    "id": 18,
+    "test_type": "IELTS",
+    "section": "listening",
+    "raw_min": 35,
+    "raw_max": 36,
+    "band": 8.0
+  },
+  {
+    "id": 19,
+    "test_type": "IELTS",
+    "section": "listening",
+    "raw_min": 32,
+    "raw_max": 34,
+    "band": 7.5
+  },
+  {
+    "id": 20,
+    "test_type": "IELTS",
+    "section": "listening",
+    "raw_min": 30,
+    "raw_max": 31,
+    "band": 7.0
+  },
+  {
+    "id": 21,
+    "test_type": "IELTS",
+    "section": "listening",
+    "raw_min": 26,
+    "raw_max": 29,
+    "band": 6.5
+  },
+  {
+    "id": 22,
+    "test_type": "IELTS",
+    "section": "listening",
+    "raw_min": 23,
+    "raw_max": 25,
+    "band": 6.0
+  },
+  {
+    "id": 23,
+    "test_type": "IELTS",
+    "section": "listening",
+    "raw_min": 18,
+    "raw_max": 22,
+    "band": 5.5
+  },
+  {
+    "id": 24,
+    "test_type": "IELTS",
+    "section": "listening",
+    "raw_min": 16,
+    "raw_max": 17,
+    "band": 5.0
+  },
+  {
+    "id": 25,
+    "test_type": "IELTS",
+    "section": "listening",
+    "raw_min": 13,
+    "raw_max": 15,
+    "band": 4.5
+  },
+  {
+    "id": 26,
+    "test_type": "IELTS",
+    "section": "listening",
+    "raw_min": 11,
+    "raw_max": 12,
+    "band": 4.0
+  },
+  {
+    "id": 27,
+    "test_type": "IELTS",
+    "section": "listening",
+    "raw_min": 8,
+    "raw_max": 10,
+    "band": 3.5
+  },
+  {
+    "id": 28,
+    "test_type": "IELTS",
+    "section": "listening",
+    "raw_min": 6,
+    "raw_max": 7,
+    "band": 3.0
+  },
+  {
+    "id": 29,
+    "test_type": "IELTS",
+    "section": "listening",
+    "raw_min": 4,
+    "raw_max": 5,
+    "band": 2.5
+  },
+  {
+    "id": 30,
+    "test_type": "IELTS",
+    "section": "listening",
+    "raw_min": 0,
+    "raw_max": 3,
+    "band": 2.0
+  }
+]

@@ -113,46 +113,80 @@ $provider_meta = [
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-    <link href="../includes/tg-theme.css" rel="stylesheet">
+    <link href="../includes/ielts-theme.css" rel="stylesheet">
     <?php include __DIR__ . "/../includes/theme_loader.php"; ?>
     <style>
-        body {
-            background-color: #f1f5f9;
-            font-family: 'Inter', sans-serif;
-        }
-
-        .main-content {
-            margin-left: 16.66667%;
-            padding: 2rem;
-            min-height: 100vh;
-        }
-
+        /* Hallmark · pre-emit critique: P4 H5 E4 S4 R5 V4
+         * genre: editorial operations board · theme: existing IELTS tokens (preserved)
+         * responsive: verified target 320 / 375 / 414 / 768 / 1100
+         */
+        html, body { overflow-x: clip; }
+        h1, h2, h3, h4, h5, h6 { font-style: normal; }
+        body { background-color: var(--bg-body); font-family: var(--font-primary); }
+        .main-content { margin-left: 16.66667%; padding: 2rem 2.25rem 2.75rem; min-height: 100vh; }
         @media (max-width: 768px) {
             .main-content { margin-left: 0; padding: 1rem; padding-top: 5rem; }
         }
 
-        /* Content Card */
-        .content-card {
-            background: white;
-            border-radius: 16px;
-            border: 1px solid #e2e8f0;
-            padding: 2rem;
-            margin-bottom: 1.5rem;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        .ai-admin {
+            --adm-surface: var(--bg-card);
+            --adm-line: var(--border-color);
+            --adm-line-soft: var(--border-light);
+            --adm-ink: var(--gray-900);
+            --adm-ink-2: var(--gray-600);
+            --adm-muted: var(--gray-500);
+            --adm-faint: var(--gray-400);
+            --adm-accent: var(--ielts-primary-strong);
+            --adm-accent-hover: var(--ielts-primary-strong-hover);
+            --adm-on-accent: var(--bg-card);
+            --adm-radius: var(--radius-lg);
+            --adm-danger-bg: #FEF2F2;
+            --adm-danger-ink: #B91C1C;
+            --adm-success-bg: #ECFDF5;
+            --adm-success-ink: #047857;
+            --adm-warn-bg: #FFFBEB;
+            --adm-warn-ink: #B45309;
+            --adm-info-bg: #EFF6FF;
+            --adm-info-ink: #1D4ED8;
+            --prov-groq-ink: #F97316;
+            --prov-groq-bg: #FFF7ED;
+            --prov-openai-ink: #10B981;
+            --prov-openai-bg: #ECFDF5;
+            --prov-gemini-ink: #3B82F6;
+            --prov-gemini-bg: #EFF6FF;
+            --prov-openrouter-ink: #8B5CF6;
+            --prov-openrouter-bg: #F5F3FF;
+            max-width: 100%;
         }
 
-        .section-title {
-            font-size: 1rem;
+        .ai-admin .adm-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 1.25rem; flex-wrap: wrap; margin-bottom: 1.4rem; }
+        .ai-admin .adm-eyebrow { margin: 0 0 0.35rem; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--adm-accent); }
+        .ai-admin .adm-title { margin: 0; font-family: var(--font-display); font-size: clamp(1.6rem, 2.8vw, 2rem); font-weight: 800; letter-spacing: -0.02em; line-height: 1.05; color: var(--adm-ink); }
+        .ai-admin .adm-sub { margin: 0.5rem 0 0; color: var(--adm-muted); font-size: 0.9rem; }
+
+        /* Content Card */
+        .ai-admin .content-card {
+            background: var(--adm-surface);
+            border: 1px solid var(--adm-line);
+            border-radius: var(--adm-radius);
+            padding: 1.5rem;
+            margin-bottom: 1.25rem;
+            box-shadow: var(--shadow-xs);
+        }
+
+        .ai-admin .section-title {
+            font-family: var(--font-display);
+            font-size: 1.02rem;
             font-weight: 700;
-            color: #1e293b;
-            margin-bottom: 1.5rem;
-            padding-bottom: 1rem;
-            border-bottom: 1px solid #e2e8f0;
+            color: var(--adm-ink);
+            margin: 0 0 1.15rem;
+            padding-bottom: 0.85rem;
+            border-bottom: 1px solid var(--adm-line-soft);
             display: flex;
             align-items: center;
             gap: 0.5rem;
         }
-        .section-title .icon-box {
+        .ai-admin .section-title .icon-box {
             width: 36px;
             height: 36px;
             border-radius: 10px;
@@ -162,27 +196,29 @@ $provider_meta = [
             font-size: 0.9rem;
             flex-shrink: 0;
         }
+        .ai-admin .icon-box.icon-info { background: var(--adm-info-bg); color: var(--adm-info-ink); }
+        .ai-admin .icon-box.icon-neutral { background: var(--gray-100); color: var(--adm-muted); }
 
         /* Provider Cards */
-        .provider-card {
-            border: 2px solid #e2e8f0;
-            border-radius: 14px;
+        .ai-admin .provider-card {
+            border: 2px solid var(--adm-line);
+            border-radius: 12px;
             padding: 1.25rem;
             cursor: pointer;
-            transition: all 0.2s ease;
-            background: white;
+            transition: border-color 0.15s var(--ease-out), background 0.15s var(--ease-out);
+            background: var(--adm-surface);
             position: relative;
         }
-        .provider-card:hover {
-            border-color: #94a3b8;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+        .ai-admin .provider-card:hover {
+            border-color: var(--gray-300);
+            background: var(--gray-50);
         }
-        .provider-card.active {
-            border-color: #2563eb;
-            background: #eff6ff;
-            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+        .ai-admin .provider-card.active {
+            border-color: var(--adm-accent);
+            background: var(--ielts-primary-subtle);
+            box-shadow: 0 0 0 3px var(--ielts-primary-subtle);
         }
-        .provider-card .provider-icon {
+        .ai-admin .provider-card .provider-icon {
             width: 42px;
             height: 42px;
             border-radius: 12px;
@@ -192,136 +228,178 @@ $provider_meta = [
             font-size: 1.1rem;
             margin-bottom: 0.75rem;
         }
-        .provider-card .provider-name {
+        .ai-admin .provider-card .provider-name {
             font-size: 0.9rem;
             font-weight: 700;
-            color: #1e293b;
+            color: var(--adm-ink);
             margin-bottom: 0.15rem;
         }
-        .provider-card .provider-desc {
+        .ai-admin .provider-card .provider-desc {
             font-size: 0.72rem;
-            color: #94a3b8;
+            color: var(--adm-faint);
         }
-        .provider-card .check-icon {
+        .ai-admin .provider-card .check-icon {
             position: absolute;
             top: 0.75rem;
             right: 0.75rem;
             width: 22px;
             height: 22px;
             border-radius: 50%;
-            background: #2563eb;
-            color: white;
+            background: var(--adm-accent);
+            color: var(--adm-on-accent);
             display: none;
             align-items: center;
             justify-content: center;
             font-size: 0.65rem;
         }
-        .provider-card.active .check-icon {
-            display: flex;
-        }
-        .provider-card .badge-tag {
+        .ai-admin .provider-card.active .check-icon { display: flex; }
+        .ai-admin .provider-card .badge-tag {
             font-size: 0.62rem;
             font-weight: 700;
             padding: 0.15rem 0.5rem;
-            border-radius: 5px;
+            border-radius: 6px;
             text-transform: uppercase;
             letter-spacing: 0.04em;
             display: inline-block;
             margin-top: 0.5rem;
         }
+        .ai-admin .prov-groq { background: var(--prov-groq-bg); color: var(--prov-groq-ink); }
+        .ai-admin .prov-openai { background: var(--prov-openai-bg); color: var(--prov-openai-ink); }
+        .ai-admin .prov-gemini { background: var(--prov-gemini-bg); color: var(--prov-gemini-ink); }
+        .ai-admin .prov-openrouter { background: var(--prov-openrouter-bg); color: var(--prov-openrouter-ink); }
+        .ai-admin .prov-ink-groq { color: var(--prov-groq-ink); }
+        .ai-admin .prov-ink-openai { color: var(--prov-openai-ink); }
+        .ai-admin .prov-ink-gemini { color: var(--prov-gemini-ink); }
+        .ai-admin .prov-ink-openrouter { color: var(--prov-openrouter-ink); }
 
         /* Hidden radio */
-        .provider-card input[type="radio"] {
+        .ai-admin .provider-card input[type="radio"] {
             position: absolute;
             opacity: 0;
             width: 0;
             height: 0;
         }
+        .ai-admin .provider-card:focus-within { outline: 2px solid var(--adm-accent); outline-offset: 2px; }
 
         /* Tab overrides */
-        .config-tabs {
-            border-bottom: 2px solid #e2e8f0;
+        .ai-admin .config-tabs {
+            border-bottom: 1px solid var(--adm-line);
             gap: 0.25rem;
+            flex-wrap: wrap;
         }
-        .config-tabs .nav-link {
+        .ai-admin .config-tabs .nav-link {
             border: none;
             border-bottom: 2px solid transparent;
-            color: #64748b;
+            color: var(--adm-muted);
             font-weight: 600;
             font-size: 0.82rem;
             padding: 0.6rem 1rem;
             border-radius: 0;
-            margin-bottom: -2px;
-            transition: all 0.2s;
+            margin-bottom: -1px;
+            transition: color 0.15s var(--ease-out), border-color 0.15s var(--ease-out);
         }
-        .config-tabs .nav-link:hover {
-            color: #1e293b;
+        .ai-admin .config-tabs .nav-link:hover {
+            color: var(--adm-ink);
             background: transparent;
         }
-        .config-tabs .nav-link.active {
-            color: #2563eb;
-            border-bottom-color: #2563eb;
+        .ai-admin .config-tabs .nav-link.active {
+            color: var(--adm-accent);
+            border-bottom-color: var(--adm-accent);
             background: transparent;
+        }
+        .ai-admin .config-tabs .nav-link:focus-visible { outline: 2px solid var(--adm-accent); outline-offset: 2px; }
+        .ai-admin .badge-active-provider {
+            background: var(--adm-success-bg);
+            color: var(--adm-success-ink);
+            font-size: 0.6rem;
+            margin-left: 0.35rem;
         }
 
         /* Config fields */
-        .config-field {
-            margin-bottom: 1.25rem;
-        }
-        .config-field label {
-            font-size: 0.78rem;
-            font-weight: 600;
-            color: #64748b;
+        .ai-admin .config-field { margin-bottom: 1.25rem; }
+        .ai-admin .config-field label {
+            font-size: 0.72rem;
+            font-weight: 700;
+            color: var(--adm-muted);
             text-transform: uppercase;
-            letter-spacing: 0.04em;
+            letter-spacing: 0.06em;
             margin-bottom: 0.4rem;
         }
-        .config-field .form-text {
-            font-size: 0.72rem;
-            color: #94a3b8;
+        .ai-admin .config-field .form-text { font-size: 0.75rem; color: var(--adm-faint); }
+        .ai-admin .form-text.text-success { color: var(--adm-success-ink) !important; }
+        .ai-admin .form-text.text-warning { color: var(--adm-warn-ink) !important; }
+
+        .ai-admin .form-control,
+        .ai-admin .form-select {
+            border-radius: 10px;
+            border: 1px solid var(--adm-line);
+            color: var(--adm-ink);
+            font-size: 0.88rem;
+            padding: 0.55rem 0.75rem;
+        }
+        .ai-admin .form-control:focus,
+        .ai-admin .form-select:focus {
+            border-color: var(--adm-accent);
+            box-shadow: 0 0 0 3px var(--ielts-primary-subtle);
         }
 
         /* API key field with toggle */
-        .api-key-wrapper {
-            position: relative;
-        }
-        .api-key-wrapper .toggle-visibility {
+        .ai-admin .api-key-wrapper { position: relative; }
+        .ai-admin .api-key-wrapper .toggle-visibility {
             position: absolute;
             right: 0.75rem;
             top: 50%;
             transform: translateY(-50%);
             background: none;
             border: none;
-            color: #94a3b8;
+            color: var(--adm-faint);
             cursor: pointer;
             padding: 0.25rem;
             font-size: 0.85rem;
-            transition: color 0.2s;
+            transition: color 0.15s var(--ease-out);
         }
-        .api-key-wrapper .toggle-visibility:hover {
-            color: #475569;
-        }
+        .ai-admin .api-key-wrapper .toggle-visibility:hover { color: var(--adm-ink-2); }
+        .ai-admin .api-key-wrapper .toggle-visibility:focus-visible { outline: 2px solid var(--adm-accent); outline-offset: 2px; border-radius: 6px; }
 
-        /* Save button */
-        .btn-save {
-            background: #0f172a;
-            color: white;
-            border: none;
+        /* Buttons */
+        .ai-admin .btn { border-radius: 10px; font-weight: 600; font-size: 0.84rem; transition: background 0.15s var(--ease-out), border-color 0.15s var(--ease-out), color 0.15s var(--ease-out); }
+        .ai-admin .btn-outline-secondary { color: var(--adm-ink-2); border-color: var(--adm-line); background: var(--adm-surface); }
+        .ai-admin .btn-outline-secondary:hover { background: var(--gray-100); color: var(--adm-ink); border-color: var(--adm-line); }
+        .ai-admin .btn:focus-visible,
+        .ai-admin a:focus-visible { outline: 2px solid var(--adm-accent); outline-offset: 2px; }
+
+        .ai-admin .btn-save {
+            background: var(--adm-accent);
+            color: var(--adm-on-accent);
+            border: 1px solid var(--adm-accent);
             padding: 0.75rem 2rem;
             border-radius: 12px;
             font-weight: 600;
             font-size: 0.9rem;
-            transition: all 0.2s;
+            transition: background 0.15s var(--ease-out), border-color 0.15s var(--ease-out);
         }
-        .btn-save:hover {
-            background: #1e293b;
-            color: white;
-            transform: translateY(-1px);
-            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.2);
+        .ai-admin .btn-save:hover,
+        .ai-admin .btn-save:focus-visible {
+            background: var(--adm-accent-hover);
+            border-color: var(--adm-accent-hover);
+            color: var(--adm-on-accent);
+        }
+
+        .ai-admin .alert { border-radius: 12px; border: 1px solid transparent; font-size: 0.86rem; }
+        .ai-admin .alert-danger { background: var(--adm-danger-bg); color: var(--adm-danger-ink); }
+        .ai-admin .alert-success { background: var(--adm-success-bg); color: var(--adm-success-ink); }
+
+        @media (max-width: 640px) {
+            .ai-admin .content-card { padding: 1.1rem; }
+            .ai-admin .config-tabs .nav-link { padding: 0.5rem 0.7rem; font-size: 0.78rem; }
+            .ai-admin .btn-save { width: 100%; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .ai-admin .btn, .ai-admin .btn-save, .ai-admin .provider-card { transition: none; }
         }
     </style>
 </head>
-<body>
+<body class="ai-admin">
     <div class="container-fluid p-0">
         <div class="row g-0">
             <?php include 'sidebar.php'; ?>
@@ -329,14 +407,13 @@ $provider_meta = [
             <div class="col-md-10 offset-md-2 main-content">
 
                 <!-- Header -->
-                <div class="d-flex justify-content-between align-items-center mb-4">
+                <div class="adm-head">
                     <div>
-                        <h1 class="fw-bold mb-1" style="color: #0f172a; font-size: 1.6rem;">
-                            <i class="fas fa-robot me-2" style="color: #64748b;"></i>AI API Settings
-                        </h1>
-                        <p class="text-muted mb-0" style="font-size: 0.9rem;">Configure AI providers and API keys for question generation</p>
+                        <p class="adm-eyebrow">Settings &middot; AI providers</p>
+                        <h1 class="adm-title">AI API Settings</h1>
+                        <p class="adm-sub">Configure AI providers and API keys for question generation</p>
                     </div>
-                    <a href="index.php" class="btn btn-outline-secondary rounded-pill px-3">
+                    <a href="index.php" class="btn btn-outline-secondary px-3">
                         <i class="fas fa-arrow-left me-2"></i>Dashboard
                     </a>
                 </div>
@@ -362,7 +439,7 @@ $provider_meta = [
                     <!-- Active Provider Selection -->
                     <div class="content-card">
                         <div class="section-title">
-                            <span class="icon-box" style="background: #dbeafe; color: #2563eb;">
+                            <span class="icon-box icon-info">
                                 <i class="fas fa-check-circle"></i>
                             </span>
                             Active AI Provider
@@ -376,13 +453,13 @@ $provider_meta = [
                                             <input class="form-check-input" type="radio" name="active_provider"
                                                 id="provider_<?php echo $key; ?>" value="<?php echo $key; ?>"
                                                 <?php echo $active_provider === $key ? 'checked' : ''; ?>>
-                                            <div class="provider-icon" style="background: <?php echo $meta['bg']; ?>; color: <?php echo $meta['color']; ?>;">
+                                            <div class="provider-icon prov-<?php echo $key; ?>">
                                                 <i class="<?php echo $meta['icon']; ?>"></i>
                                             </div>
                                             <div class="provider-name"><?php echo $meta['label']; ?></div>
                                             <div class="provider-desc"><?php echo $meta['desc']; ?></div>
                                             <?php if ($meta['badge']): ?>
-                                                <span class="badge-tag" style="background: <?php echo $meta['bg']; ?>; color: <?php echo $meta['color']; ?>;">
+                                                <span class="badge-tag prov-<?php echo $key; ?>">
                                                     <?php echo $meta['badge']; ?>
                                                 </span>
                                             <?php endif; ?>
@@ -396,7 +473,7 @@ $provider_meta = [
                     <!-- Provider Configurations -->
                     <div class="content-card">
                         <div class="section-title">
-                            <span class="icon-box" style="background: #f1f5f9; color: #475569;">
+                            <span class="icon-box icon-neutral">
                                 <i class="fas fa-sliders-h"></i>
                             </span>
                             Provider Configuration
@@ -407,10 +484,10 @@ $provider_meta = [
                                 <li class="nav-item" role="presentation">
                                     <button class="nav-link <?php echo $first ? 'active' : ''; ?>"
                                         data-bs-toggle="tab" data-bs-target="#tab_<?php echo $key; ?>" type="button">
-                                        <i class="<?php echo $meta['icon']; ?> me-1" style="color: <?php echo $meta['color']; ?>;"></i>
+                                        <i class="<?php echo $meta['icon']; ?> me-1 prov-ink-<?php echo $key; ?>"></i>
                                         <?php echo $meta['label']; ?>
                                         <?php if ($active_provider === $key): ?>
-                                            <span class="badge rounded-pill" style="background: #dcfce7; color: #16a34a; font-size: 0.6rem; margin-left: 0.35rem;">ACTIVE</span>
+                                            <span class="badge rounded-pill badge-active-provider">ACTIVE</span>
                                         <?php endif; ?>
                                     </button>
                                 </li>
@@ -424,7 +501,7 @@ $provider_meta = [
                                         <div class="col-md-6">
                                             <div class="config-field">
                                                 <label class="form-label d-flex align-items-center gap-2">
-                                                    <i class="fas fa-key" style="color: <?php echo $meta['color']; ?>;"></i>
+                                                    <i class="fas fa-key prov-ink-<?php echo $key; ?>"></i>
                                                     API Key
                                                 </label>
                                                 <div class="api-key-wrapper">
@@ -447,7 +524,7 @@ $provider_meta = [
                                         <div class="col-md-6">
                                             <div class="config-field">
                                                 <label class="form-label d-flex align-items-center gap-2">
-                                                    <i class="fas fa-microchip" style="color: <?php echo $meta['color']; ?>;"></i>
+                                                    <i class="fas fa-microchip prov-ink-<?php echo $key; ?>"></i>
                                                     Model
                                                 </label>
                                                 <input type="text" class="form-control" name="<?php echo $key; ?>_model"

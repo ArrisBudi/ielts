@@ -1,0 +1,248 @@
+[
+  {
+    "id": 1,
+    "test_type": "IELTS",
+    "task_type": "task2",
+    "title": "Opinion Essay (Agree/Disagree)",
+    "description": "Argue for or against a statement",
+    "cefr_level": "B2",
+    "structure": "**Paragraph 1 (Introduction)**\n[Hook] — paraphrase the topic with a striking fact or rhetorical question\n[Background] — provide brief context\n[Thesis] — \"In this essay, I will argue that [your position] because [reason 1] and [reason 2].\"\n\n**Paragraph 2 (Body 1)**\n[Topic sentence] — \"The first compelling argument is that [reason 1].\"\n[Explanation] — clarify why this matters\n[Example] — \"For instance, [concrete example].\"\n[Link back] — connect to thesis\n\n**Paragraph 3 (Body 2)**\n[Topic sentence] — \"Furthermore, [reason 2] is equally important.\"\n[Explanation + Example] — same structure\n\n**Paragraph 4 (Conclusion)**\n[Restate thesis in different words]\n[Summarize main points]\n[Final thought / recommendation]",
+    "example": "Topic: Some people think technology isolates people. Do you agree?\n\nIn this digital era, the question of whether technology isolates people is more relevant than ever. I strongly agree with this view, as research consistently shows that excessive screen time reduces face-to-face interaction, and digital communication lacks the emotional depth of in-person conversation.\n\nThe first compelling argument is that smartphones have replaced meaningful social activities. Studies from Stanford University in 2022 found that the average person spends over four hours per day on their phone, often at the expense of real-world relationships. For instance, families now eat meals together while scrolling through different feeds rather than engaging with one another.\n\nFurthermore, technology-mediated communication strips away crucial non-verbal cues. A text message cannot convey tone of voice, facial expressions, or body language — all of which are essential for genuine human connection. When conflicts arise over text, misunderstandings are common precisely because these cues are missing.\n\nIn conclusion, technology has undeniably created new forms of isolation. To address this, individuals should set clear boundaries around device use and prioritize in-person interactions whenever possible.",
+    "key_phrases": [
+      "In this essay, I will argue that...",
+      "The first compelling argument is...",
+      "Furthermore, ... is equally important.",
+      "Studies from X show that...",
+      "For instance, ...",
+      "In conclusion, ..."
+    ],
+    "common_mistakes": "Stating your opinion without justification; using \"I think\" too often; one-sided arguments; over-generalizations like \"all people\" or \"always\"; weak examples; not linking back to thesis",
+    "estimated_words": 285,
+    "created_at": "2026-12-12 07:21:03"
+  },
+  {
+    "id": 2,
+    "test_type": "IELTS",
+    "task_type": "task2",
+    "title": "Discussion Essay (Both Views)",
+    "description": "Discuss both views and give your opinion",
+    "cefr_level": "B2",
+    "structure": "**Paragraph 1 (Introduction)**\n[Hook] + [Background] — explain the debate\n[Thesis] — \"This essay will discuss both perspectives before arguing that [your stance].\"\n\n**Paragraph 2 (View 1)**\n[Topic sentence] — \"On one hand, those who advocate for [view 1] point out that [reason].\"\n[Explanation] + [Example]\n\n**Paragraph 3 (View 2)**\n[Topic sentence] — \"On the other hand, supporters of [view 2] emphasize that [reason].\"\n[Explanation] + [Example]\n\n**Paragraph 4 (Conclusion + Opinion)**\n[Summarize both views]\n[Your opinion with justification]",
+    "example": "Topic: Some say university should teach job skills, others say it should teach critical thinking. Discuss both views.\n\nThe role of universities has long been debated, particularly whether they should prioritize practical job training or broader intellectual development. This essay will discuss both perspectives before arguing that a balanced approach serves students best.\n\nOn one hand, those who advocate for job-focused education point out that most students attend university to improve their career prospects. With rising tuition fees, students reasonably expect a return on their investment in the form of employability. For example, engineering and medical degrees have long followed an applied model with clear career pathways.\n\nOn the other hand, supporters of liberal arts education emphasize that critical thinking, ethical reasoning, and cultural awareness are equally valuable. A philosophy graduate may not have a \"vocational\" skill, but their ability to analyze complex problems transfers to many careers. Moreover, the rapid pace of technological change means that specific job skills become outdated, while critical thinking remains timeless.\n\nIn conclusion, both views have merit. However, I believe universities should integrate both approaches — providing practical skills while nurturing the broader intellectual capacities that define an educated citizen.",
+    "key_phrases": [
+      "This essay will discuss both perspectives...",
+      "On one hand, ... point out that...",
+      "On the other hand, ... emphasize that...",
+      "Moreover, ...",
+      "In conclusion, both views have merit."
+    ],
+    "common_mistakes": "Taking sides too early; not giving equal weight to both views in the body; weak or no opinion in conclusion; using the same example structure for both views",
+    "estimated_words": 290,
+    "created_at": "2026-12-12 07:21:03"
+  },
+  {
+    "id": 3,
+    "test_type": "IELTS",
+    "task_type": "task1",
+    "title": "Graph/Chart Description",
+    "description": "Describe trends in a graph or chart (Academic)",
+    "cefr_level": "B1",
+    "structure": "**Paragraph 1 (Overview)**\n[What the graph shows] — type, subject, time period\n[Main trend 1] — biggest change\n[Main trend 2] — second biggest change\n**No details yet — just the big picture.**\n\n**Paragraph 2 (Detail 1)**\n[Describe first major feature with specific numbers]\n[Use \"rose\", \"fell\", \"remained stable\", \"peaked at\"]\n\n**Paragraph 3 (Detail 2)**\n[Describe second feature]\n[Compare categories if applicable]\n\n**Paragraph 4 (Optional Conclusion)**\n[Highlight most striking point]",
+    "example": "The graph shows the percentage of households with internet access in three countries between 2010 and 2020. Overall, internet access increased significantly in all three countries, with South Korea maintaining the highest rate throughout the period.\n\nIn South Korea, internet penetration rose from 95% in 2010 to 99% in 2020, an increase of 4 percentage points. This was already near saturation at the start of the period. The United States saw more substantial growth, climbing from 70% to 92%, while Brazil experienced the most dramatic increase, jumping from 35% to 80%.\n\nThe gap between the highest and lowest countries narrowed considerably. In 2010, the difference between South Korea and Brazil was 60 percentage points, but by 2020 it had shrunk to just 19 points.",
+    "key_phrases": [
+      "The graph shows...",
+      "Overall, ...",
+      "rose from X to Y",
+      "climbed from X to Y",
+      "jumped from X to Y",
+      "remained stable at",
+      "peaked at",
+      "the gap narrowed"
+    ],
+    "common_mistakes": "Including unnecessary data; not providing an overview (worth 25% of grade); not using specific numbers; using future tenses; including personal opinion; one long paragraph instead of structured body",
+    "estimated_words": 175,
+    "created_at": "2026-12-12 07:21:03"
+  },
+  {
+    "id": 4,
+    "test_type": "TOEFL_IBT",
+    "task_type": "independent",
+    "title": "Four-Paragraph Opinion",
+    "description": "Agree/disagree, pref, choice essay",
+    "cefr_level": "B1",
+    "structure": "**Paragraph 1 (Intro, ~50 words)**\n[Hook] — interesting statement or fact\n[Background] — context of the prompt\n[Thesis] — clear opinion + 2 reasons\n\n**Paragraph 2 (Reason 1, ~100 words)**\n[Topic sentence] — first reason\n[Specific example from your life, history, or observation]\n[Explanation of why this supports your thesis]\n\n**Paragraph 3 (Reason 2, ~100 words)**\n[Topic sentence] — second reason\n[Different type of example]\n[Explanation]\n\n**Paragraph 4 (Conclusion, ~50 words)**\n[Restate thesis]\n[Brief summary]\n[Final thought or recommendation]",
+    "example": "Topic: Do you prefer to study alone or in groups?\n\nI believe that studying in groups is more effective than studying alone, primarily because group discussions expose students to multiple perspectives and because explaining concepts to others deepens one's own understanding.\n\nThe first compelling reason is that group study exposes learners to diverse viewpoints. When classmates discuss a problem, they often propose solutions the others had not considered. For example, in my high school biology class, my study group frequently debated the causes of climate change, and each member brought a different cultural or scientific perspective to the conversation. This exposure broadened all of our understanding beyond what any of us could have achieved alone.\n\nFurthermore, the act of teaching a concept to a peer reinforces one's own learning. Cognitive research, often summarized in the \"protégé effect,\" suggests that students who expect to teach material perform better on tests than those who merely review it. In my own experience, I have consistently found that explaining a math problem to a friend clarifies the steps in my own mind as well.\n\nIn conclusion, group study offers clear advantages over solitary study. I would recommend that students form small, focused study groups whenever possible.",
+    "key_phrases": [
+      "I believe that ... because ...",
+      "The first compelling reason is that ...",
+      "Furthermore, ...",
+      "In my experience, ...",
+      "In conclusion, ..."
+    ],
+    "common_mistakes": "Off-topic examples; weak or generic examples; two reasons that are too similar; not using transitions; opinion without justification; examples without explanation",
+    "estimated_words": 300,
+    "created_at": "2026-12-12 07:21:03"
+  },
+  {
+    "id": 5,
+    "test_type": "TOEFL_IBT",
+    "task_type": "integrated",
+    "title": "Reading + Listening Synthesis",
+    "description": "Compare a reading passage and a lecture",
+    "cefr_level": "B2",
+    "structure": "**Paragraph 1 (Intro)**\n[The reading claims that [concept/idea].]\n[However, the lecture challenges/extends this by [main point of lecture].]\n\n**Paragraph 2 (Reading in detail)**\n[First, the reading explains that [point 1].]\n[Specifically, [supporting detail from reading].]\n[Additionally, the reading mentions [point 2].]\n\n**Paragraph 3 (Lecture in detail)**\n[In contrast, the lecturer argues that [lecture point 1].]\n[He provides the example of [specific example from lecture].]\n[Furthermore, the lecturer disputes [reading point 2] by [counter-argument].]\n\n**Paragraph 4 (Conclusion)**\n[Therefore, while the reading presents [summary of reading view], the lecture demonstrates [summary of lecture view].]",
+    "example": "Topic: Read about star formation; listen to a lecture.\n\nThe reading claims that stars form from the gravitational collapse of large molecular clouds. The lecture, however, challenges this simple model by highlighting the role of stellar winds and supernova explosions in regulating star formation.\n\nThe reading explains that dense regions within molecular clouds, called protostellar cores, gradually accumulate mass until nuclear fusion begins. Specifically, the passage notes that this process takes millions of years and produces stars of varying masses. Additionally, the reading mentions that the most massive stars consume their fuel quickly and end their lives in supernova explosions.\n\nIn contrast, the lecturer argues that stellar winds and supernovae actually prevent some regions from forming new stars. He provides the example of the Orion Nebula, where intense radiation from massive young stars disperses surrounding gas, halting further star formation in those areas. Furthermore, the lecturer disputes the idea that all molecular clouds form stars by pointing out that many clouds are too disrupted by external forces to ever collapse.\n\nTherefore, while the reading presents star formation as a primarily internal process, the lecture demonstrates that external feedback mechanisms play a crucial role in determining which clouds actually form stars.",
+    "key_phrases": [
+      "The reading claims that ...",
+      "In contrast, the lecturer argues that ...",
+      "The passage notes that ...",
+      "He provides the example of ...",
+      "While the reading presents ..., the lecture demonstrates ..."
+    ],
+    "common_mistakes": "Confusing reading and lecture points; not signaling which is which; missing key examples; not making the relationship between reading and lecture clear",
+    "estimated_words": 225,
+    "created_at": "2026-12-12 07:21:03"
+  },
+  {
+    "id": 6,
+    "test_type": "TOEFL_IBT",
+    "task_type": "integrated",
+    "title": "Campus Announcement Response",
+    "description": "Respond to a campus policy change",
+    "cefr_level": "B1",
+    "structure": "**Paragraph 1**\n[The school has announced that [policy].]\n[The student in the conversation agrees/disagrees because [main reason].]\n\n**Paragraph 2**\n[First, the student points out that [reason 1].]\n[Specifically, [supporting detail from conversation].]\n[This shows that [implication].]\n\n**Paragraph 3**\n[Furthermore, the student argues that [reason 2].]\n[For example, [example].]\n[This means that [conclusion].]\n\n**Paragraph 4 (Optional)**\n[In summary, the student believes [position] because [reasons].]",
+    "example": "Topic: University announces new policy closing the dormitory cafeteria on weekends.\n\nThe university has announced that the dormitory cafeteria will be closed on weekends, beginning next month. The student in the conversation disagrees with this policy because it will inconvenience students who rely on the cafeteria for meals and because it will negatively affect the campus community.\n\nFirst, the student points out that many students, especially those who live far from off-campus restaurants, depend on the cafeteria as their primary food source on weekends. Specifically, she mentions that international students often do not have cooking facilities and that the nearby grocery store is a 30-minute walk. This shows that the policy will create real hardship for a vulnerable group of students.\n\nFurthermore, the student argues that the cafeteria serves an important social function beyond just providing food. For example, she notes that study groups often meet there on weekend mornings, and removing this gathering space will weaken student community. This means the policy, while perhaps saving money, will damage the social fabric of campus life.\n\nIn summary, the student believes the weekend closure is a poor decision because it both creates practical hardships and undermines community.",
+    "key_phrases": [
+      "The school has announced that ...",
+      "The student ... because ...",
+      "Specifically, ...",
+      "This shows that ...",
+      "Furthermore, ...",
+      "This means that ..."
+    ],
+    "common_mistakes": "Using only the conversation (need both reading/listening context); not signaling whose opinion it is; missing specific details; weak conclusion",
+    "estimated_words": 230,
+    "created_at": "2026-12-12 07:21:03"
+  },
+  {
+    "id": 7,
+    "test_type": "TOEIC",
+    "task_type": "email",
+    "title": "Request Email",
+    "description": "Write an email asking for information or action",
+    "cefr_level": "A2",
+    "structure": "**Subject:** [Clear subject line]\n\nDear [Name],\n\nI am writing to inquire about [topic]. I would appreciate it if you could [specific request].\n\n[Provide context: who you are, why you need this, when you need it by]\n\nIf you require any further information from my side, please do not hesitate to contact me. I look forward to hearing from you at your earliest convenience.\n\nThank you for your time and assistance.\n\nBest regards,\n[Your name]",
+    "example": "Subject: Inquiry About Conference Room Availability\n\nDear Ms. Chen,\n\nI am writing to inquire about the availability of Conference Room B on Friday, October 18th, from 2:00 PM to 4:00 PM. We would like to hold a quarterly review meeting and prefer to use this room due to its video conferencing equipment.\n\nCurrently, our team has 8 members attending in person and 3 joining remotely. If the room is not available, would you be able to suggest an alternative space with similar facilities?\n\nI would appreciate a response by Wednesday, October 16th, so that we can finalize logistics and notify the attendees.\n\nThank you for your time and assistance.\n\nBest regards,\n[Your name]",
+    "key_phrases": [
+      "I am writing to inquire about...",
+      "I would appreciate it if you could...",
+      "If you require any further information, please do not hesitate to contact me.",
+      "I look forward to hearing from you.",
+      "Thank you for your time."
+    ],
+    "common_mistakes": "Too informal; missing subject line; not specifying deadline; vague requests; wrong tone (too aggressive or too casual); missing signature",
+    "estimated_words": 130,
+    "created_at": "2026-12-12 07:21:03"
+  },
+  {
+    "id": 8,
+    "test_type": "TOEIC",
+    "task_type": "email",
+    "title": "Apology/Explanation Email",
+    "description": "Apologize for a mistake or delay",
+    "cefr_level": "A2",
+    "structure": "**Subject:** [Apology + Brief Description]\n\nDear [Name],\n\nThank you for your message regarding [issue]. I would like to sincerely apologize for [the problem] and any inconvenience it may have caused.\n\n[Explain what happened briefly and honestly — do not over-excuse]\n[Explain what you are doing to fix it or prevent recurrence]\n\nI understand that [acknowledge impact on recipient]. Please let me know if there is anything else I can do to address this situation. I am committed to ensuring that this does not happen again.\n\nThank you for your patience and understanding.\n\nBest regards,\n[Your name]",
+    "example": "Subject: Apology for Late Shipment\n\nDear Mr. Anderson,\n\nThank you for your message regarding the late delivery of order #4521. I would like to sincerely apologize for the delay and any inconvenience it may have caused to your business.\n\nAfter investigating, we found that the delay was due to a customs processing issue at the port. We have since worked with our logistics partner to expedite the remaining items, and your complete order should arrive by Friday, October 18th.\n\nI understand that this delay may have disrupted your inventory planning. As a small gesture of goodwill, we would like to offer you a 15% discount on your next order. Please let me know if there is anything else I can do to address this situation.\n\nThank you for your patience and understanding.\n\nBest regards,\n[Your name]",
+    "key_phrases": [
+      "Thank you for your message regarding...",
+      "I would like to sincerely apologize for...",
+      "I understand that...",
+      "Please let me know if there is anything else I can do.",
+      "Thank you for your patience."
+    ],
+    "common_mistakes": "Blaming others; over-explaining; being too vague; not offering a solution; too defensive; missing subject line",
+    "estimated_words": 150,
+    "created_at": "2026-12-12 07:21:03"
+  },
+  {
+    "id": 9,
+    "test_type": "IELTS",
+    "task_type": "task2",
+    "title": "Problem-Solution Essay",
+    "description": "Discuss a problem and propose solutions",
+    "cefr_level": "B2",
+    "structure": "**Paragraph 1 (Introduction)**\n[Hook — show the problem is significant]\n[Background — explain the problem]\n[Thesis — \"This essay will analyze the causes of [problem] and propose practical solutions.\"\n\n**Paragraph 2 (Causes)**\n[Topic sentence — \"The primary cause of [problem] is [cause 1].\"]\n[Explanation + example]\n[Additional cause with example]\n\n**Paragraph 3 (Solutions)**\n[Topic sentence — \"Several measures could address this issue.\"]\n[Solution 1 with explanation]\n[Solution 2 with explanation]\n\n**Paragraph 4 (Conclusion)**\n[Restate the problem]\n[Emphasize that solutions are achievable]\n[Call to action or final thought]",
+    "example": "Topic: Many young people are leaving rural areas for cities. What are the causes and solutions?\n\nThe migration of young people from rural to urban areas is a significant issue affecting many countries today. This essay will analyze the causes of this trend and propose practical solutions to revitalize rural communities.\n\nThe primary cause of rural depopulation is the concentration of employment opportunities in cities. Young people move to urban areas seeking higher-paying jobs, modern lifestyles, and access to better education and healthcare. Additionally, the perception that rural areas offer limited career prospects has made cities seem more attractive, even when housing costs are high.\n\nSeveral measures could address this issue. First, governments could invest in rural infrastructure — improving internet connectivity, transportation, and local schools — to make rural living more viable. Second, tax incentives could encourage businesses to establish operations in rural regions, creating local employment. For instance, countries like South Korea have successfully reversed rural decline through such policies.\n\nIn conclusion, the migration of young people from rural areas is a solvable problem. With targeted investment and policy support, governments can make rural communities viable and attractive places to live and work.",
+    "key_phrases": [
+      "This essay will analyze ... and propose ...",
+      "The primary cause of ... is ...",
+      "Several measures could address this issue.",
+      "For instance, ...",
+      "In conclusion, ... is a solvable problem."
+    ],
+    "common_mistakes": "Confusing causes and solutions; not providing concrete solutions; weak examples; missing call to action in conclusion",
+    "estimated_words": 280,
+    "created_at": "2026-12-12 07:21:03"
+  },
+  {
+    "id": 10,
+    "test_type": "TOEFL_IBT",
+    "task_type": "independent",
+    "title": "Compare & Choose Essay",
+    "description": "Choose between two options and justify",
+    "cefr_level": "B2",
+    "structure": "**Paragraph 1 (Intro)**\n[Hook]\n[Restate the two options briefly]\n[Thesis — \"While both [option A] and [option B] have merit, I prefer [choice] because [reason 1] and [reason 2].\"\n\n**Paragraph 2 (Why you prefer choice)**\n[Topic sentence — \"The most important reason I prefer [choice] is [reason 1].\"]\n[Specific example]\n[Explanation]\n\n**Paragraph 3 (Second reason OR why the other is less appealing)**\n[Topic sentence — \"Additionally, [reason 2].\"]\n[Example + explanation]\n**OR**\n[I acknowledge that [option B] may appeal to some because [reason]. However, [counter-argument showing your choice is better].]\n\n**Paragraph 4 (Conclusion)**\n[Restate preference]\n[Brief summary of reasons]",
+    "example": "Topic: Would you prefer to work for a large company or a small startup?\n\nThe choice between working for a large corporation and joining a small startup is one that many professionals face. While both environments offer unique advantages, I would prefer to work at a large company because of the structured career development opportunities and the stability it provides.\n\nThe most important reason I prefer a large company is the formal training and mentorship programs. Many large corporations invest heavily in employee development, offering tuition reimbursement, leadership training programs, and clear promotion tracks. For example, my cousin joined a Fortune 500 technology company and has been able to take courses at company expense, attend three industry conferences, and rotate through four different departments in his first two years.\n\nAdditionally, the financial stability of a large company provides peace of mind. Large companies are less likely to lay off employees during economic downturns, and they typically offer comprehensive benefits packages. While I acknowledge that startups may offer faster career growth and equity compensation, the risk of company failure makes this less attractive to me.\n\nIn conclusion, I prefer working for a large company because of the structured development opportunities and the security it provides. This is the best fit for my long-term career goals.",
+    "key_phrases": [
+      "While both ... have merit, I prefer ...",
+      "The most important reason is ...",
+      "For example, ...",
+      "I acknowledge that ... However, ...",
+      "In conclusion, I prefer ... because ..."
+    ],
+    "common_mistakes": "Not actually choosing one option; weak comparison; missing both reasons; not acknowledging the other option; using \"you\" instead of \"I\"",
+    "estimated_words": 305,
+    "created_at": "2026-12-12 07:21:03"
+  },
+  {
+    "id": 11,
+    "test_type": "TOEFL_IBT",
+    "task_type": "integrated",
+    "title": "Cafeteria Food Survey Response",
+    "description": "Read about a survey, listen to students, summarize both",
+    "cefr_level": "B1",
+    "structure": "**Paragraph 1**\n[The reading describes a survey about [topic] conducted at [place].]\n[According to the reading, [main finding 1] and [main finding 2].]\n[However, the two students in the conversation have different opinions about the results.]\n\n**Paragraph 2 — First student**\n[The first student agrees/disagrees with the survey because [reason 1].]\n[She points out that [specific point from her experience].]\n[This suggests that [implication for the survey].]\n\n**Paragraph 3 — Second student**\n[The second student takes the opposite view, arguing that [reason 2].]\n[He notes that [specific point].]\n[This shows that [implication].]\n\n**Paragraph 4 (Optional)**\n[In summary, the survey indicates [summary], but the students' experiences suggest [alternative view].]",
+    "example": "The reading describes a survey of 200 students about the quality of cafeteria food at Greenfield University. According to the reading, 65% of students rated the food as \"satisfactory\" or better, and the average satisfaction score was 3.4 out of 5. However, the two students in the conversation have different opinions about the reliability of these results.\n\nThe first student agrees with the survey, pointing out that the sample size of 200 students is statistically significant. She notes that she has eaten in the cafeteria for three years and has generally found the food to be acceptable, especially considering the affordable price. This suggests that the survey results align with her own experience and probably reflect the views of most students.\n\nThe second student takes the opposite view, arguing that the survey methodology was flawed. He notes that the survey was conducted during the first week of the semester, when the cafeteria menus had just been refreshed, and that students tend to be more positive in their first weeks before the menus become repetitive. This shows that the timing of the survey likely skewed the results in a positive direction.\n\nIn summary, while the survey suggests that students are satisfied with the cafeteria, the second student's observation about timing raises legitimate questions about the validity of those results.",
+    "key_phrases": [
+      "The reading describes ...",
+      "According to the reading, ...",
+      "She points out that ...",
+      "He notes that ...",
+      "This shows that ...",
+      "In summary, while ..., ..."
+    ],
+    "common_mistakes": "Confusing reading and conversation; not providing specific details from each source; missing both students' views; weak synthesis",
+    "estimated_words": 230,
+    "created_at": "2026-12-12 07:21:03"
+  },
+  {
+    "id": 12,
+    "test_type": "IELTS",
+    "task_type": "task2",
+    "title": "Advantages/Disadvantages Essay",
+    "description": "Discuss pros and cons of a phenomenon",
+    "cefr_level": "B2",
+    "structure": "**Paragraph 1 (Introduction)**\n[Hook + Background — describe the phenomenon]\n[Thesis — \"This essay will examine both the benefits and drawbacks of [topic].\"\n\n**Paragraph 2 (Advantages)**\n[Topic sentence — \"There are several notable advantages to [topic].\"]\n[Advantage 1 with example]\n[Advantage 2 with example]\n\n**Paragraph 3 (Disadvantages)**\n[Topic sentence — \"However, [topic] also has its downsides.\"]\n[Disadvantage 1 with example]\n[Disadvantage 2 with example]\n\n**Paragraph 4 (Conclusion)**\n[Summarize both sides]\n[Your judgment: which outweighs, and in what circumstances]\n[No new points here]",
+    "example": "Topic: Discuss the advantages and disadvantages of remote work.\n\nThe shift to remote work, accelerated by the COVID-19 pandemic, has fundamentally changed how many people earn a living. This essay will examine both the benefits and drawbacks of working from home.\n\nThere are several notable advantages to remote work. First, employees save significant time and money by eliminating their daily commute, which can be reallocated to family time, exercise, or professional development. Second, companies can reduce their overhead costs by shrinking office space, and they can hire talent from a wider geographic area. For example, many tech companies now recruit engineers from across the globe rather than restricting hires to a single city.\n\nHowever, remote work also has its downsides. Workers often report feelings of isolation and blurred boundaries between professional and personal life, leading to burnout in some cases. Additionally, junior employees miss out on the informal mentorship that occurs naturally in shared workspaces, which can slow their career development.\n\nIn conclusion, while remote work offers real benefits in flexibility and cost, its drawbacks are most pronounced for early-career professionals and those living alone. A hybrid model may offer the best balance for many organizations.",
+    "key_phrases": [
+      "This essay will examine both ... and ...",
+      "There are several notable advantages to ...",
+      "However, ... also has its downsides.",
+      "For example, ...",
+      "In conclusion, while ..., ..."
+    ],
+    "common_mistakes": "Confusing advantages with disadvantages; no clear structure; missing examples; weak conclusion that introduces new points",
+    "estimated_words": 280,
+    "created_at": "2026-12-12 07:21:03"
+  }
+]

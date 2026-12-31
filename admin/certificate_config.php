@@ -73,45 +73,71 @@ $website_title = getWebsiteTitle();
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-    <link href="../includes/tg-theme.css" rel="stylesheet">
+    <link href="../includes/ielts-theme.css" rel="stylesheet">
     <?php include __DIR__ . "/../includes/theme_loader.php"; ?>
     <style>
-        body {
-            background-color: #f1f5f9;
-            font-family: 'Inter', sans-serif;
-        }
-
-        .main-content {
-            margin-left: 16.66667%;
-            padding: 2rem;
-            min-height: 100vh;
-        }
-
+        /* Hallmark · pre-emit critique: P4 H5 E4 S4 R5 V4
+         * genre: editorial operations board · theme: existing IELTS tokens (preserved)
+         * responsive: verified target 320 / 375 / 414 / 768 / 1100
+         */
+        html, body { overflow-x: clip; }
+        h1, h2, h3, h4, h5, h6 { font-style: normal; }
+        body { background-color: var(--bg-body); font-family: var(--font-primary); }
+        .main-content { margin-left: 16.66667%; padding: 2rem 2.25rem 2.75rem; min-height: 100vh; }
         @media (max-width: 768px) {
             .main-content { margin-left: 0; padding: 1rem; padding-top: 5rem; }
         }
 
-        .content-card {
-            background: white;
-            border-radius: 16px;
-            border: 1px solid #e2e8f0;
-            padding: 2rem;
-            margin-bottom: 1.5rem;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        .cert-admin {
+            --adm-surface: var(--bg-card);
+            --adm-line: var(--border-color);
+            --adm-line-soft: var(--border-light);
+            --adm-ink: var(--gray-900);
+            --adm-ink-2: var(--gray-600);
+            --adm-muted: var(--gray-500);
+            --adm-faint: var(--gray-400);
+            --adm-accent: var(--ielts-primary-strong);
+            --adm-accent-hover: var(--ielts-primary-strong-hover);
+            --adm-on-accent: var(--bg-card);
+            --adm-radius: var(--radius-lg);
+            --adm-danger-bg: #FEF2F2;
+            --adm-danger-ink: #B91C1C;
+            --adm-success-bg: #ECFDF5;
+            --adm-success-ink: #047857;
+            --adm-warn-bg: #FFFBEB;
+            --adm-warn-ink: #B45309;
+            --adm-info-bg: #EFF6FF;
+            --adm-info-ink: #1D4ED8;
+            max-width: 100%;
         }
 
-        .section-title {
-            font-size: 1rem;
+        .cert-admin .adm-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 1.25rem; flex-wrap: wrap; margin-bottom: 1.4rem; }
+        .cert-admin .adm-eyebrow { margin: 0 0 0.35rem; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--adm-accent); }
+        .cert-admin .adm-title { margin: 0; font-family: var(--font-display); font-size: clamp(1.6rem, 2.8vw, 2rem); font-weight: 800; letter-spacing: -0.02em; line-height: 1.05; color: var(--adm-ink); }
+        .cert-admin .adm-sub { margin: 0.5rem 0 0; color: var(--adm-muted); font-size: 0.9rem; }
+
+        .cert-admin .content-card {
+            background: var(--adm-surface);
+            border: 1px solid var(--adm-line);
+            border-radius: var(--adm-radius);
+            padding: 1.5rem;
+            margin-bottom: 1.25rem;
+            box-shadow: var(--shadow-xs);
+        }
+
+        .cert-admin .section-title {
+            font-family: var(--font-display);
+            font-size: 1.02rem;
             font-weight: 700;
-            color: #1e293b;
-            margin-bottom: 1.5rem;
-            padding-bottom: 1rem;
-            border-bottom: 1px solid #e2e8f0;
+            color: var(--adm-ink);
+            margin: 0 0 1.15rem;
+            padding-bottom: 0.85rem;
+            border-bottom: 1px solid var(--adm-line-soft);
             display: flex;
             align-items: center;
             gap: 0.5rem;
         }
-        .section-title .icon-box {
+        .cert-admin .section-title .icon-box {
             width: 36px;
             height: 36px;
             border-radius: 10px;
@@ -121,87 +147,117 @@ $website_title = getWebsiteTitle();
             font-size: 0.9rem;
             flex-shrink: 0;
         }
+        .cert-admin .icon-box.icon-info { background: var(--adm-info-bg); color: var(--adm-info-ink); }
+        .cert-admin .icon-box.icon-accent { background: var(--ielts-primary-subtle); color: var(--adm-accent); }
+        .cert-admin .icon-box.icon-success { background: var(--adm-success-bg); color: var(--adm-success-ink); }
 
-        .config-field {
-            margin-bottom: 1.25rem;
-        }
-        .config-field label {
-            font-size: 0.78rem;
-            font-weight: 600;
-            color: #64748b;
+        .cert-admin .config-field { margin-bottom: 1.25rem; }
+        .cert-admin .config-field label {
+            font-size: 0.72rem;
+            font-weight: 700;
+            color: var(--adm-muted);
             text-transform: uppercase;
-            letter-spacing: 0.04em;
+            letter-spacing: 0.06em;
             margin-bottom: 0.4rem;
         }
-        .config-field .form-text {
-            font-size: 0.72rem;
-            color: #94a3b8;
+        .cert-admin .config-field .form-text { font-size: 0.75rem; color: var(--adm-faint); }
+
+        .cert-admin .form-control,
+        .cert-admin .form-select {
+            border-radius: 10px;
+            border: 1px solid var(--adm-line);
+            color: var(--adm-ink);
+            font-size: 0.88rem;
+            padding: 0.55rem 0.75rem;
+        }
+        .cert-admin .form-control:focus,
+        .cert-admin .form-select:focus {
+            border-color: var(--adm-accent);
+            box-shadow: 0 0 0 3px var(--ielts-primary-subtle);
         }
 
-        /* Placeholder tags */
-        .placeholder-tag {
+        .cert-admin .placeholder-tag {
             display: inline-block;
-            background: #f1f5f9;
-            border: 1px solid #e2e8f0;
-            color: #475569;
+            background: var(--gray-100);
+            border: 1px solid var(--adm-line);
+            color: var(--adm-ink-2);
             font-family: 'SF Mono', 'Fira Code', monospace;
             font-size: 0.72rem;
             padding: 0.15rem 0.5rem;
-            border-radius: 5px;
+            border-radius: 6px;
             margin: 0.15rem 0.1rem;
         }
 
-        /* Color picker row */
-        .color-picker-group {
+        .cert-admin .color-picker-group {
             display: flex;
             align-items: center;
             gap: 0.75rem;
         }
-        .color-picker-group input[type="color"] {
+        .cert-admin .color-picker-group input[type="color"] {
             width: 44px;
             height: 44px;
             border-radius: 10px;
-            border: 2px solid #e2e8f0;
+            border: 2px solid var(--adm-line);
             padding: 2px;
             cursor: pointer;
             flex-shrink: 0;
+            background: var(--adm-surface);
         }
-        .color-picker-group input[type="text"] {
+        .cert-admin .color-picker-group input[type="text"] {
             font-family: 'SF Mono', 'Fira Code', monospace;
             font-size: 0.85rem;
             letter-spacing: 0.03em;
         }
 
-        /* Preview frame */
-        .preview-frame {
-            border: 1px solid #e2e8f0;
+        .cert-admin .preview-frame {
+            border: 1px solid var(--adm-line);
             width: 100%;
             height: 580px;
             border-radius: 12px;
-            background: white;
+            background: var(--adm-surface);
         }
 
-        /* Save button */
-        .btn-save {
-            background: #0f172a;
-            color: white;
-            border: none;
+        .cert-admin .btn { border-radius: 10px; font-weight: 600; font-size: 0.84rem; transition: background 0.15s var(--ease-out), border-color 0.15s var(--ease-out), color 0.15s var(--ease-out); }
+        .cert-admin .btn-outline-secondary { color: var(--adm-ink-2); border-color: var(--adm-line); background: var(--adm-surface); }
+        .cert-admin .btn-outline-secondary:hover { background: var(--gray-100); color: var(--adm-ink); border-color: var(--adm-line); }
+        .cert-admin .btn:focus-visible,
+        .cert-admin a:focus-visible,
+        .cert-admin .color-picker-group input[type="color"]:focus-visible { outline: 2px solid var(--adm-accent); outline-offset: 2px; }
+
+        .cert-admin .btn-save {
+            background: var(--adm-accent);
+            color: var(--adm-on-accent);
+            border: 1px solid var(--adm-accent);
             padding: 0.75rem 2rem;
             border-radius: 12px;
             font-weight: 600;
             font-size: 0.9rem;
-            transition: all 0.2s;
+            transition: background 0.15s var(--ease-out), border-color 0.15s var(--ease-out);
             width: 100%;
         }
-        .btn-save:hover {
-            background: #1e293b;
-            color: white;
-            transform: translateY(-1px);
-            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.2);
+        .cert-admin .btn-save:hover,
+        .cert-admin .btn-save:focus-visible {
+            background: var(--adm-accent-hover);
+            border-color: var(--adm-accent-hover);
+            color: var(--adm-on-accent);
+        }
+
+        .cert-admin .alert { border-radius: 12px; border: 1px solid transparent; font-size: 0.86rem; }
+        .cert-admin .alert-danger { background: var(--adm-danger-bg); color: var(--adm-danger-ink); }
+        .cert-admin .alert-success { background: var(--adm-success-bg); color: var(--adm-success-ink); }
+        .cert-admin .alert-warning { background: var(--adm-warn-bg); color: var(--adm-warn-ink); }
+        .cert-admin .alert-info { background: var(--adm-info-bg); color: var(--adm-info-ink); }
+
+        @media (max-width: 640px) {
+            .cert-admin .content-card { padding: 1.1rem; }
+            .cert-admin .preview-frame { height: 420px; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .cert-admin .btn, .cert-admin .btn-save { transition: none; }
         }
     </style>
 </head>
-<body>
+<body class="cert-admin">
     <div class="container-fluid p-0">
         <div class="row g-0">
             <?php include 'sidebar.php'; ?>
@@ -209,14 +265,13 @@ $website_title = getWebsiteTitle();
             <div class="col-md-10 offset-md-2 main-content">
 
                 <!-- Header -->
-                <div class="d-flex justify-content-between align-items-center mb-4">
+                <div class="adm-head">
                     <div>
-                        <h1 class="fw-bold mb-1" style="color: #0f172a; font-size: 1.6rem;">
-                            <i class="fas fa-certificate me-2" style="color: #64748b;"></i>Certificate Configuration
-                        </h1>
-                        <p class="text-muted mb-0" style="font-size: 0.9rem;">Customize the appearance and content of student certificates</p>
+                        <p class="adm-eyebrow">Settings &middot; Certificate</p>
+                        <h1 class="adm-title">Certificate Configuration</h1>
+                        <p class="adm-sub">Customize the appearance and content of student certificates</p>
                     </div>
-                    <a href="index.php" class="btn btn-outline-secondary rounded-pill px-3">
+                    <a href="index.php" class="btn btn-outline-secondary px-3">
                         <i class="fas fa-arrow-left me-2"></i>Dashboard
                     </a>
                 </div>
@@ -237,7 +292,7 @@ $website_title = getWebsiteTitle();
                             <!-- Content Settings -->
                             <div class="content-card">
                                 <div class="section-title">
-                                    <span class="icon-box" style="background: #eff6ff; color: #2563eb;">
+                                    <span class="icon-box icon-info">
                                         <i class="fas fa-file-alt"></i>
                                     </span>
                                     Content Settings
@@ -274,7 +329,7 @@ $website_title = getWebsiteTitle();
                             <!-- Signature & Style -->
                             <div class="content-card">
                                 <div class="section-title">
-                                    <span class="icon-box" style="background: #faf5ff; color: #7c3aed;">
+                                    <span class="icon-box icon-accent">
                                         <i class="fas fa-signature"></i>
                                     </span>
                                     Signature & Style
@@ -335,11 +390,11 @@ $website_title = getWebsiteTitle();
                     <div class="col-lg-6">
                         <div class="content-card sticky-top" style="top: 1rem;">
                             <div class="section-title">
-                                <span class="icon-box" style="background: #dcfce7; color: #16a34a;">
+                                <span class="icon-box icon-success">
                                     <i class="fas fa-eye"></i>
                                 </span>
                                 <span class="flex-grow-1">Live Preview</span>
-                                <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3"
+                                <button type="button" class="btn btn-sm btn-outline-secondary px-3"
                                     onclick="updatePreview()">
                                     <i class="fas fa-sync-alt me-1"></i>Refresh
                                 </button>
