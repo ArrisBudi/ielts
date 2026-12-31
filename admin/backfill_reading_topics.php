@@ -39,7 +39,7 @@ $unmatched = 0;
 foreach ($missing as $row) {
     $topic = '';
     if ($hasLegacyTopic) {
-        $stmt = $conn->prepare("SELECT topik FROM teks_bacaan WHERE judul COLLATE utf8mb4_unicode_ci = ? COLLATE utf8mb4_unicode_ci AND topik IS NOT NULL AND TRIM(topik) <> '' LIMIT 1");
+        $stmt = $conn->prepare("SELECT topik FROM teks_bacaan WHERE judul = ? AND topik IS NOT NULL AND TRIM(topik) <> '' LIMIT 1");
         $stmt->bind_param("s", $row['title']);
         $stmt->execute();
         $m = $stmt->get_result()->fetch_assoc();
