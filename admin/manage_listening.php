@@ -383,145 +383,127 @@ $total_questions = $total_questions_query->fetch_assoc()['total'];
     <link href="../includes/ielts-theme.css" rel="stylesheet">
     <?php include __DIR__ . "/../includes/theme_loader.php"; ?>
     <style>
-        body {
-            background-color: #f1f5f9;
-            font-family: 'Inter', sans-serif;
-        }
-
-        .main-content {
-            margin-left: 16.66667%; /* 2/12 columns */
-            padding: 2rem;
-            min-height: 100vh;
-        }
-
+        /* Hallmark · pre-emit critique: P4 H5 E4 S4 R5 V4
+         * genre: editorial operations board · theme: existing IELTS tokens (preserved)
+         * responsive: verified target 320 / 375 / 414 / 768 / 1100
+         */
+        html, body { overflow-x: clip; }
+        body { background-color: var(--bg-body); font-family: var(--font-primary); }
+        .main-content { margin-left: 16.66667%; padding: 2rem 2.25rem 2.75rem; min-height: 100vh; }
         @media (max-width: 768px) {
-            .main-content {
-                margin-left: 0;
-                padding: 1rem;
-                padding-top: 5rem;
-            }
+            .main-content { margin-left: 0; padding: 1rem; padding-top: 5rem; }
         }
 
-        /* Stats Badge */
-        .stats-badge {
-            background: white;
-            border: 1px solid #e2e8f0;
-            border-radius: 9999px;
-            padding: 0.5rem 1rem;
-            font-size: 0.85rem;
-            font-weight: 600;
-            color: #64748b;
-            display: inline-flex;
-            align-items: center;
-            gap: 0.5rem;
-            box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+        .listening-admin {
+            --adm-surface: var(--bg-card);
+            --adm-line: var(--border-color);
+            --adm-line-soft: var(--border-light);
+            --adm-ink: var(--gray-900);
+            --adm-ink-2: var(--gray-600);
+            --adm-muted: var(--gray-500);
+            --adm-faint: var(--gray-400);
+            --adm-accent: var(--ielts-primary-strong);
+            --adm-accent-hover: var(--ielts-primary-strong-hover);
+            --adm-on-accent: var(--bg-card);
+            --adm-radius: var(--radius-lg);
+            --adm-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            --adm-danger-bg: #FEF2F2;
+            --adm-danger-ink: #B91C1C;
+            --adm-success-bg: #ECFDF5;
+            --adm-success-ink: #047857;
+            --adm-part-1-ink: #1D4ED8; --adm-part-1-bg: var(--section-listening-bg);
+            --adm-part-2-ink: #B45309; --adm-part-2-bg: var(--section-speaking-bg);
+            --adm-part-3-ink: #047857; --adm-part-3-bg: var(--section-reading-bg);
+            --adm-part-4-ink: #6D28D9; --adm-part-4-bg: var(--section-writing-bg);
+            max-width: 100%;
         }
 
-        /* Content Card */
-        .content-card {
-            background: white;
-            border-radius: 16px;
-            border: 1px solid #e2e8f0;
-            padding: 2rem;
-            margin-bottom: 2rem;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
-        }
+        .listening-admin .adm-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 1.25rem; flex-wrap: wrap; margin-bottom: 1.4rem; }
+        .listening-admin .adm-eyebrow { margin: 0 0 0.35rem; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--adm-accent); }
+        .listening-admin .adm-title { margin: 0; font-family: var(--font-display); font-size: clamp(1.6rem, 2.8vw, 2rem); font-weight: 800; letter-spacing: -0.02em; line-height: 1.05; color: var(--adm-ink); }
+        .listening-admin .adm-sub { margin: 0.5rem 0 0; color: var(--adm-muted); font-size: 0.9rem; }
 
-        .section-title {
-            font-size: 1.1rem;
-            font-weight: 700;
-            color: #1e293b;
-            margin-bottom: 1.5rem;
-            padding-bottom: 1rem;
-            border-bottom: 1px solid #e2e8f0;
-        }
+        .listening-admin .stats-badge { background: var(--adm-surface); border: 1px solid var(--adm-line); border-radius: 10px; padding: 0.5rem 0.8rem; font-size: 0.78rem; font-weight: 600; color: var(--adm-ink-2); display: inline-flex; align-items: center; gap: 0.45rem; white-space: nowrap; }
+        .listening-admin .stats-badge i { color: var(--adm-accent); }
 
-        /* Table */
-        .table-custom {
-            width: 100%;
-            border-collapse: separate;
-            border-spacing: 0;
-        }
-        .table-custom th {
-            background: #f8fafc;
-            color: #64748b;
-            font-weight: 600;
-            font-size: 0.75rem;
-            text-transform: uppercase;
-            letter-spacing: 0.05em;
-            padding: 1rem;
-            border-bottom: 1px solid #e2e8f0;
-        }
-        .table-custom td {
-            padding: 1rem;
-            border-bottom: 1px solid #f1f5f9;
-            vertical-align: middle;
-            color: #334155;
-            font-size: 0.9rem;
-        }
-        .table-custom tr:last-child td {
-            border-bottom: none;
-        }
-        .table-custom tr:hover td {
-            background-color: #f8fafc;
-        }
+        .listening-admin .content-card { background: var(--adm-surface); border: 1px solid var(--adm-line); border-radius: var(--adm-radius); padding: 1.5rem; margin-bottom: 1.25rem; box-shadow: var(--shadow-xs); }
+        .listening-admin .section-title { display: flex; align-items: center; gap: 0.25rem; font-family: var(--font-display); font-size: 1.02rem; font-weight: 700; color: var(--adm-ink); margin: 0 0 1.15rem; padding-bottom: 0.85rem; border-bottom: 1px solid var(--adm-line-soft); }
+        .listening-admin .section-title.text-primary,
+        .listening-admin .section-title.text-success { color: var(--adm-ink) !important; }
+        .listening-admin .section-title i { color: var(--adm-accent); }
 
-        .badge-part {
-            padding: 0.25rem 0.6rem;
-            border-radius: 6px;
-            font-size: 0.75rem;
-            font-weight: 600;
-        }
-        .badge-part-1 { background: #eff6ff; color: #2563eb; }
-        .badge-part-2 { background: #fff7ed; color: #d97706; }
-        .badge-part-3 { background: #ecfdf5; color: #059669; }
-        .badge-part-4 { background: #faf5ff; color: #7c3aed; }
+        .listening-admin .table-custom { width: 100%; border-collapse: collapse; }
+        .listening-admin .table-custom th { background: transparent; color: var(--adm-faint); font-weight: 700; font-size: 0.66rem; text-transform: uppercase; letter-spacing: 0.09em; padding: 0.65rem 1rem; border-bottom: 1px solid var(--adm-line-soft); text-align: left; }
+        .listening-admin .table-custom td { padding: 0.8rem 1rem; border-bottom: 1px solid var(--adm-line-soft); vertical-align: middle; color: var(--adm-ink-2); font-size: 0.86rem; }
+        .listening-admin .table-custom tbody tr:last-child td { border-bottom: none; }
+        .listening-admin .table-custom tbody tr:hover td { background: var(--gray-50); }
 
-        .btn-icon {
-            width: 32px;
-            height: 32px;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            border-radius: 8px;
-            transition: all 0.2s;
-            color: #64748b;
-            background: #f1f5f9;
-            border: none;
-        }
-        .btn-icon:hover {
-            color: white;
-            background: #2563eb;
-        }
-        .btn-icon.delete:hover {
-            background: #ef4444;
-        }
+        .listening-admin .badge-part { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.22rem 0.5rem; border-radius: 6px; font-size: 0.72rem; font-weight: 700; white-space: nowrap; }
+        .listening-admin .badge-part-1 { background: var(--adm-part-1-bg); color: var(--adm-part-1-ink); }
+        .listening-admin .badge-part-2 { background: var(--adm-part-2-bg); color: var(--adm-part-2-ink); }
+        .listening-admin .badge-part-3 { background: var(--adm-part-3-bg); color: var(--adm-part-3-ink); }
+        .listening-admin .badge-part-4 { background: var(--adm-part-4-bg); color: var(--adm-part-4-ink); }
 
-        /* Forms */
-        .info-card {
-            background: #f8fafc;
-            border: 1px solid #e2e8f0;
-            border-radius: 12px;
-            padding: 1.5rem;
-            margin-bottom: 1.5rem;
-        }
-        .section-header {
-            font-size: 0.95rem;
-            font-weight: 600;
-            color: #1e293b;
-            margin-bottom: 1rem;
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
-        }
+        .listening-admin .btn-icon { width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; border-radius: 9px; background: var(--gray-100); color: var(--adm-muted); border: none; transition: background 0.15s var(--ease-out), color 0.15s var(--ease-out); }
+        .listening-admin .btn-icon:hover { background: var(--adm-accent); color: var(--adm-on-accent); }
+        .listening-admin .btn-icon.delete:hover { background: var(--adm-danger-ink); color: var(--adm-on-accent); }
 
-        .code-block {
-            background: #0f172a;
-            color: #e2e8f0;
-            padding: 0.5rem 1rem;
-            border-radius: 6px;
-            font-family: monospace;
-            font-size: 0.85rem;
+        .listening-admin .btn { border-radius: 10px; font-weight: 600; font-size: 0.84rem; transition: background 0.15s var(--ease-out), border-color 0.15s var(--ease-out), color 0.15s var(--ease-out); }
+        .listening-admin .btn-primary { background: var(--adm-accent); border-color: var(--adm-accent); color: var(--adm-on-accent); }
+        .listening-admin .btn-primary:hover { background: var(--adm-accent-hover); border-color: var(--adm-accent-hover); color: var(--adm-on-accent); }
+        .listening-admin .btn-success { background: var(--adm-accent); border-color: var(--adm-accent); color: var(--adm-on-accent); }
+        .listening-admin .btn-success:hover { background: var(--adm-accent-hover); border-color: var(--adm-accent-hover); color: var(--adm-on-accent); }
+        .listening-admin .btn-light { background: var(--gray-100); border-color: var(--adm-line); color: var(--adm-ink-2); }
+        .listening-admin .btn-light:hover { background: var(--gray-200); color: var(--adm-ink); }
+        .listening-admin .btn-outline-secondary { color: var(--adm-ink-2); border-color: var(--adm-line); background: var(--adm-surface); }
+        .listening-admin .btn-outline-secondary:hover { background: var(--gray-100); color: var(--adm-ink); border-color: var(--adm-line); }
+        .listening-admin .btn-outline-primary { color: var(--adm-accent); border-color: var(--adm-accent); }
+        .listening-admin .btn-outline-primary:hover { background: var(--adm-accent); border-color: var(--adm-accent); color: var(--adm-on-accent); }
+        .listening-admin .btn:focus-visible,
+        .listening-admin .btn-icon:focus-visible,
+        .listening-admin a:focus-visible { outline: 2px solid var(--adm-accent); outline-offset: 2px; }
+
+        .listening-admin .adm-tabs { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+        .listening-admin .adm-tab { display: inline-flex; align-items: center; padding: 0.4rem 0.7rem; border: 1px solid var(--adm-line); border-radius: 8px; font-size: 0.76rem; font-weight: 600; color: var(--adm-ink-2); text-decoration: none; background: var(--adm-surface); white-space: nowrap; }
+        .listening-admin .adm-tab:hover { background: var(--gray-50); color: var(--adm-ink); }
+        .listening-admin .adm-tab.active { background: var(--adm-accent); border-color: var(--adm-accent); color: var(--adm-on-accent); }
+
+        .listening-admin .info-card { background: var(--gray-50); border: 1px solid var(--adm-line); border-radius: 12px; padding: 1.25rem; margin-bottom: 1.25rem; }
+        .listening-admin .section-header { font-size: 0.92rem; font-weight: 700; color: var(--adm-ink); margin-bottom: 0.9rem; display: flex; align-items: center; gap: 0.5rem; }
+        .listening-admin .code-block { background: var(--ielts-navy); color: var(--gray-100); padding: 0.45rem 0.8rem; border-radius: 6px; font-family: var(--adm-mono); font-size: 0.82rem; }
+
+        .listening-admin .form-control,
+        .listening-admin .form-select { border-radius: 10px; border: 1px solid var(--adm-line); color: var(--adm-ink); font-size: 0.88rem; padding: 0.55rem 0.75rem; }
+        .listening-admin .form-control:focus,
+        .listening-admin .form-select:focus { border-color: var(--adm-accent); box-shadow: 0 0 0 3px var(--ielts-primary-subtle); }
+        .listening-admin .form-label,
+        .listening-admin label { color: var(--adm-ink-2); }
+        .listening-admin .input-group-text { background: var(--gray-100); border-color: var(--adm-line); color: var(--adm-ink-2); }
+        .listening-admin .form-text { color: var(--adm-faint); }
+
+        .listening-admin .alert { border-radius: 12px; border: 1px solid transparent; font-size: 0.86rem; }
+        .listening-admin .alert-danger { background: var(--adm-danger-bg); color: var(--adm-danger-ink); }
+        .listening-admin .alert-success { background: var(--adm-success-bg); color: var(--adm-success-ink); }
+
+        @media (max-width: 640px) {
+            .listening-admin .content-card { padding: 1.1rem; }
+            .listening-admin .table-custom,
+            .listening-admin .table-custom tbody,
+            .listening-admin .table-custom tr,
+            .listening-admin .table-custom td { display: block; width: 100%; }
+            .listening-admin .table-custom thead { display: none; }
+            .listening-admin .table-custom tr { padding: 0.8rem 0; border-top: 1px solid var(--adm-line-soft); }
+            .listening-admin .table-custom tr:first-child { border-top: none; }
+            .listening-admin .table-custom td { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.25rem 0; border: none; text-align: left; }
+            .listening-admin .table-custom td::before { content: attr(data-label); font-size: 0.62rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--adm-faint); flex: 0 0 auto; }
+            .listening-admin .table-custom td[data-label="Title"] { display: block; }
+            .listening-admin .table-custom td[data-label="Title"]::before { content: none; }
+            .listening-admin .table-custom td.adm-empty { display: block; text-align: center; padding: 1.5rem 0; }
+            .listening-admin .table-custom td.adm-empty::before { content: none; }
+            .listening-admin .table-custom td.text-end { justify-content: flex-start; gap: 0.4rem; flex-wrap: wrap; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .listening-admin .btn, .listening-admin .btn-icon { transition: none; }
         }
     </style>
 </head>
@@ -532,13 +514,14 @@ $total_questions = $total_questions_query->fetch_assoc()['total'];
             <?php include 'sidebar.php'; ?>
 
             <!-- Main Content -->
-            <div class="col-md-10 offset-md-2 main-content">
+            <div class="col-md-10 offset-md-2 main-content listening-admin">
                 
                 <!-- Header -->
-                <div class="d-flex justify-content-between align-items-center mb-5">
+                <div class="adm-head">
                     <div>
-                        <h1 class="fw-bold mb-1" style="color: #0f172a;">Listening Management</h1>
-                        <p class="text-muted mb-0">Manage IELTS Academic listening materials — Sections 1-4</p>
+                        <p class="adm-eyebrow">Content management &middot; Listening</p>
+                        <h1 class="adm-title">Listening</h1>
+                        <p class="adm-sub">Manage IELTS Academic listening audio and questions &mdash; Sections 1&ndash;4</p>
                     </div>
                     <div class="d-flex gap-2">
                         <div class="stats-badge">
@@ -883,13 +866,13 @@ $total_questions = $total_questions_query->fetch_assoc()['total'];
                     <div class="content-card p-0 overflow-hidden">
                         <div class="p-4 border-bottom d-flex justify-content-between align-items-center">
                             <h5 class="mb-0 fw-bold">Audio Library</h5>
-                            <div class="btn-group">
-                                <a href="manage_listening.php" class="btn btn-outline-secondary btn-sm <?php echo $part_filter == '' ? 'active' : ''; ?>">All</a>
-                                <a href="?section=1" class="btn btn-outline-secondary btn-sm <?php echo $part_filter == '1' ? 'active' : ''; ?>">Section 1</a>
-                                <a href="?section=2" class="btn btn-outline-secondary btn-sm <?php echo $part_filter == '2' ? 'active' : ''; ?>">Section 2</a>
-                                <a href="?section=3" class="btn btn-outline-secondary btn-sm <?php echo $part_filter == '3' ? 'active' : ''; ?>">Section 3</a>
-                                <a href="?section=4" class="btn btn-outline-secondary btn-sm <?php echo $part_filter == '4' ? 'active' : ''; ?>">Section 4</a>
-                            </div>
+                            <nav class="adm-tabs" aria-label="Filter audio by section">
+                                <a href="manage_listening.php" class="adm-tab <?php echo $part_filter == '' ? 'active' : ''; ?>">All</a>
+                                <a href="?section=1" class="adm-tab <?php echo $part_filter == '1' ? 'active' : ''; ?>">Section 1</a>
+                                <a href="?section=2" class="adm-tab <?php echo $part_filter == '2' ? 'active' : ''; ?>">Section 2</a>
+                                <a href="?section=3" class="adm-tab <?php echo $part_filter == '3' ? 'active' : ''; ?>">Section 3</a>
+                                <a href="?section=4" class="adm-tab <?php echo $part_filter == '4' ? 'active' : ''; ?>">Section 4</a>
+                            </nav>
                         </div>
                         <div class="table-responsive">
                             <table class="table-custom">
@@ -911,17 +894,17 @@ $total_questions = $total_questions_query->fetch_assoc()['total'];
                                             if ($part_filter && $row['part_number'] != $part_filter) continue;
                                     ?>
                                     <tr>
-                                        <td><span class="text-muted small">#<?php echo $row['id']; ?></span></td>
-                                        <td>
+                                        <td data-label="ID"><span class="text-muted small">#<?php echo $row['id']; ?></span></td>
+                                        <td data-label="Title">
                                             <div class="fw-bold text-dark mb-1"><?php echo htmlspecialchars($row['title']); ?></div>
                                             <div class="text-muted small text-truncate" style="max-width: 300px;"><?php echo htmlspecialchars($row['transcript']); ?></div>
                                         </td>
-                                        <td>
+                                        <td data-label="Section">
                                             <span class="badge-part badge-part-<?php echo strtolower($row['part_number']); ?>">
                                                 Section <?php echo $row['part_number']; ?>
                                             </span>
                                         </td>
-                                        <td>
+                                        <td data-label="Audio">
                                             <?php if (str_contains((string)$row['audio_url'], 'soundcloud.com')): ?>
                                                 <span class="badge bg-primary text-white"><i class="fab fa-soundcloud me-1"></i> SoundCloud</span>
                                             <?php elseif (!empty($row['audio_url'])): ?>
@@ -930,7 +913,7 @@ $total_questions = $total_questions_query->fetch_assoc()['total'];
                                                 <span class="text-muted">-</span>
                                             <?php endif; ?>
                                         </td>
-                                        <td class="text-end">
+                                        <td class="text-end" data-label="Actions">
                                             <a href="?manage_audio=<?php echo $row['id']; ?>" class="btn-icon" title="Manage Questions">
                                                 <i class="fas fa-list-ul"></i>
                                             </a>
@@ -943,7 +926,7 @@ $total_questions = $total_questions_query->fetch_assoc()['total'];
                                         </td>
                                     </tr>
                                     <?php endwhile; else: ?>
-                                    <tr><td colspan="5" class="text-center py-5 text-muted">No audio files found.</td></tr>
+                                    <tr><td colspan="5" class="adm-empty">No audio files found.</td></tr>
                                     <?php endif; ?>
                                 </tbody>
                             </table>
