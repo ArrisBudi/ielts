@@ -154,7 +154,7 @@ if (isset($_GET['delete_question'])) {
 }
 
 // Get data for display
-$passages = $conn->query("SELECT * FROM ielts_passages ORDER BY passage_number, id");
+$passages = $conn->query("SELECT * FROM ielts_passages WHERE status = 'active' ORDER BY passage_number, id");
 
 // Get specific question for editing
 $edit_question = null;
@@ -171,7 +171,7 @@ $q_per_page = 10;
 $q_page = isset($_GET['qpage']) ? max(1, (int)$_GET['qpage']) : 1;
 $q_offset = ($q_page - 1) * $q_per_page;
 
-$stats = $conn->query("SELECT (SELECT COUNT(*) FROM ielts_passages) as total_passages, (SELECT COUNT(*) FROM ielts_reading_questions) as total_questions")->fetch_assoc();
+$stats = $conn->query("SELECT (SELECT COUNT(*) FROM ielts_passages WHERE status = 'active') as total_passages, (SELECT COUNT(*) FROM ielts_reading_questions q JOIN ielts_passages p ON q.passage_id = p.id WHERE q.status = 'active' AND p.status = 'active') as total_questions")->fetch_assoc();
 $q_total = $stats['total_questions'];
 $q_total_pages = ceil($q_total / $q_per_page);
 if ($q_page > $q_total_pages && $q_total_pages > 0) $q_page = $q_total_pages;

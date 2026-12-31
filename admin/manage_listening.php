@@ -353,13 +353,13 @@ if (isset($_GET['edit_question'])) {
 
 // Handle part filter
 $part_filter = isset($_GET['section']) ? $_GET['section'] : '';
-$where_clause = '';
+$where_clause = " WHERE q.status = 'active' AND al.status = 'active'";
 if ($part_filter && in_array($part_filter, ['1', '2', '3', '4'])) {
-    $where_clause = " WHERE al.part_number = " . (int)$part_filter;
+    $where_clause .= " AND al.part_number = " . (int)$part_filter;
 }
 
 // Get data for display
-$audio_list = $conn->query("SELECT * FROM ielts_audio ORDER BY part_number, id");
+$audio_list = $conn->query("SELECT * FROM ielts_audio WHERE status = 'active' ORDER BY part_number, id");
 $questions = $conn->query("
     SELECT q.*, al.title as audio_title, al.part_number 
     FROM ielts_listening_questions q 
@@ -367,7 +367,7 @@ $questions = $conn->query("
     " . $where_clause . "
     ORDER BY al.part_number, q.id
 ");
-$total_questions_query = $conn->query("SELECT COUNT(*) as total FROM ielts_listening_questions");
+$total_questions_query = $conn->query("SELECT COUNT(*) as total FROM ielts_listening_questions q JOIN ielts_audio al ON q.audio_id = al.id WHERE q.status = 'active' AND al.status = 'active'");
 $total_questions = $total_questions_query->fetch_assoc()['total'];
 ?>
 <!DOCTYPE html>
