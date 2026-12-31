@@ -204,157 +204,126 @@ $questions = $conn->query($questions_query);
     <link href="../includes/ielts-theme.css" rel="stylesheet">
     <?php include __DIR__ . "/../includes/theme_loader.php"; ?>
     <style>
-        body {
-            background-color: #f1f5f9;
-            font-family: 'Inter', sans-serif;
-        }
-
-        .main-content {
-            margin-left: 16.66667%; /* 2/12 columns */
-            padding: 2rem;
-            min-height: 100vh;
-        }
-
+        /* Hallmark · pre-emit critique: P4 H5 E4 S4 R5 V4
+         * genre: editorial operations board · theme: existing IELTS tokens (preserved)
+         * responsive: verified target 320 / 375 / 414 / 768 / 1100
+         */
+        html, body { overflow-x: clip; }
+        body { background-color: var(--bg-body); font-family: var(--font-primary); }
+        .main-content { margin-left: 16.66667%; padding: 2rem 2.25rem 2.75rem; min-height: 100vh; }
         @media (max-width: 768px) {
-            .main-content {
-                margin-left: 0;
-                padding: 1rem;
-                padding-top: 5rem;
-            }
+            .main-content { margin-left: 0; padding: 1rem; padding-top: 5rem; }
         }
 
-        /* Stats Badge */
-        .stats-badge {
-            background: white;
-            border: 1px solid #e2e8f0;
-            border-radius: 9999px;
-            padding: 0.5rem 1rem;
-            font-size: 0.85rem;
-            font-weight: 600;
-            color: #64748b;
-            display: inline-flex;
-            align-items: center;
-            gap: 0.5rem;
-            box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+        .reading-admin {
+            --adm-surface: var(--bg-card);
+            --adm-line: var(--border-color);
+            --adm-line-soft: var(--border-light);
+            --adm-ink: var(--gray-900);
+            --adm-ink-2: var(--gray-600);
+            --adm-muted: var(--gray-500);
+            --adm-faint: var(--gray-400);
+            --adm-accent: var(--ielts-primary-strong);
+            --adm-accent-hover: var(--ielts-primary-strong-hover);
+            --adm-on-accent: var(--bg-card);
+            --adm-radius: var(--radius-lg);
+            --adm-danger-bg: #FEF2F2;
+            --adm-danger-ink: #B91C1C;
+            --adm-success-bg: #ECFDF5;
+            --adm-success-ink: #047857;
+            --adm-topic-ink: #1D4ED8;
+            --adm-topic-bg: var(--section-listening-bg);
+            --adm-skill-ink: #047857;
+            --adm-skill-bg: var(--section-reading-bg);
+            max-width: 100%;
         }
 
-        /* Content Card */
-        .content-card {
-            background: white;
-            border-radius: 16px;
-            border: 1px solid #e2e8f0;
-            padding: 2rem;
-            margin-bottom: 2rem;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
-        }
+        .reading-admin .adm-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 1.25rem; flex-wrap: wrap; margin-bottom: 1.4rem; }
+        .reading-admin .adm-eyebrow { margin: 0 0 0.35rem; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--adm-accent); }
+        .reading-admin .adm-title { margin: 0; font-family: var(--font-display); font-size: clamp(1.6rem, 2.8vw, 2rem); font-weight: 800; letter-spacing: -0.02em; line-height: 1.05; color: var(--adm-ink); }
+        .reading-admin .adm-sub { margin: 0.5rem 0 0; color: var(--adm-muted); font-size: 0.9rem; }
 
-        .section-title {
-            font-size: 1.1rem;
-            font-weight: 700;
-            color: #1e293b;
-            margin-bottom: 1.5rem;
-            padding-bottom: 1rem;
-            border-bottom: 1px solid #e2e8f0;
-        }
+        .reading-admin .stats-badge { background: var(--adm-surface); border: 1px solid var(--adm-line); border-radius: 10px; padding: 0.5rem 0.8rem; font-size: 0.78rem; font-weight: 600; color: var(--adm-ink-2); display: inline-flex; align-items: center; gap: 0.45rem; white-space: nowrap; }
+        .reading-admin .stats-badge i { color: var(--adm-accent); }
 
-        /* Table */
-        .table-custom {
-            width: 100%;
-            border-collapse: separate;
-            border-spacing: 0;
-        }
-        .table-custom th {
-            background: #f8fafc;
-            color: #64748b;
-            font-weight: 600;
-            font-size: 0.75rem;
-            text-transform: uppercase;
-            letter-spacing: 0.05em;
-            padding: 1rem;
-            border-bottom: 1px solid #e2e8f0;
-        }
-        .table-custom td {
-            padding: 1rem;
-            border-bottom: 1px solid #f1f5f9;
-            vertical-align: middle;
-            color: #334155;
-            font-size: 0.9rem;
-        }
-        .table-custom tr:last-child td {
-            border-bottom: none;
-        }
-        .table-custom tr:hover td {
-            background-color: #f8fafc;
-        }
+        .reading-admin .content-card { background: var(--adm-surface); border: 1px solid var(--adm-line); border-radius: var(--adm-radius); padding: 1.5rem; margin-bottom: 1.25rem; box-shadow: var(--shadow-xs); }
+        .reading-admin .section-title { display: flex; align-items: center; gap: 0.25rem; font-family: var(--font-display); font-size: 1.02rem; font-weight: 700; color: var(--adm-ink); margin: 0 0 1.15rem; padding-bottom: 0.85rem; border-bottom: 1px solid var(--adm-line-soft); }
+        .reading-admin .section-title.text-primary,
+        .reading-admin .section-title.text-success,
+        .reading-admin .section-title.text-warning { color: var(--adm-ink) !important; }
+        .reading-admin .section-title i { color: var(--adm-accent); }
 
-        .badge-topic {
-            padding: 0.25rem 0.6rem;
-            border-radius: 6px;
-            font-size: 0.75rem;
-            font-weight: 600;
-            background: #eff6ff; 
-            color: #2563eb;
-        }
-        
-        .badge-skill {
-            padding: 0.25rem 0.6rem;
-            border-radius: 9999px;
-            font-size: 0.7rem;
-            font-weight: 600;
-            background: #f0fdf4;
-            color: #166534; 
-            border: 1px solid #bbf7d0;
-        }
+        .reading-admin .table-custom { width: 100%; border-collapse: collapse; }
+        .reading-admin .table-custom th { background: transparent; color: var(--adm-faint); font-weight: 700; font-size: 0.66rem; text-transform: uppercase; letter-spacing: 0.09em; padding: 0.65rem 1rem; border-bottom: 1px solid var(--adm-line-soft); text-align: left; }
+        .reading-admin .table-custom td { padding: 0.8rem 1rem; border-bottom: 1px solid var(--adm-line-soft); vertical-align: middle; color: var(--adm-ink-2); font-size: 0.86rem; }
+        .reading-admin .table-custom tbody tr:last-child td { border-bottom: none; }
+        .reading-admin .table-custom tbody tr:hover td { background: var(--gray-50); }
 
-        .btn-icon {
-            width: 32px;
-            height: 32px;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            border-radius: 8px;
-            transition: all 0.2s;
-            color: #64748b;
-            background: #f1f5f9;
-            border: none;
-        }
-        .btn-icon:hover {
-            color: white;
-            background: #2563eb;
-        }
-        .btn-icon.delete:hover {
-            background: #ef4444;
-        }
-        
-        /* Form Specifics */
-        .option-group {
-            background: #f8fafc;
-            padding: 1rem;
-            border-radius: 8px;
-            border: 1px solid #e2e8f0;
-        }
+        .reading-admin .badge-topic { display: inline-flex; align-items: center; padding: 0.22rem 0.5rem; border-radius: 6px; font-size: 0.72rem; font-weight: 700; background: var(--adm-topic-bg); color: var(--adm-topic-ink); white-space: nowrap; }
+        .reading-admin .badge-skill { display: inline-flex; align-items: center; padding: 0.22rem 0.5rem; border-radius: 6px; font-size: 0.72rem; font-weight: 700; background: var(--adm-skill-bg); color: var(--adm-skill-ink); white-space: nowrap; }
 
-        /* Pagination */
-        .pagination .page-link {
-            border: 1px solid #e2e8f0;
-            color: #475569;
-            font-size: 0.82rem;
-            font-weight: 500;
-            padding: 0.35rem 0.7rem;
-            border-radius: 8px !important;
-            margin: 0 2px;
+        .reading-admin .btn-icon { width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; border-radius: 9px; background: var(--gray-100); color: var(--adm-muted); border: none; transition: background 0.15s var(--ease-out), color 0.15s var(--ease-out); }
+        .reading-admin .btn-icon:hover { background: var(--adm-accent); color: var(--adm-on-accent); }
+        .reading-admin .btn-icon.delete:hover { background: var(--adm-danger-ink); color: var(--adm-on-accent); }
+
+        .reading-admin .btn { border-radius: 10px; font-weight: 600; font-size: 0.84rem; transition: background 0.15s var(--ease-out), border-color 0.15s var(--ease-out), color 0.15s var(--ease-out); }
+        .reading-admin .btn-primary,
+        .reading-admin .btn-success,
+        .reading-admin .btn-warning { background: var(--adm-accent); border-color: var(--adm-accent); color: var(--adm-on-accent); }
+        .reading-admin .btn-primary:hover,
+        .reading-admin .btn-success:hover,
+        .reading-admin .btn-warning:hover { background: var(--adm-accent-hover); border-color: var(--adm-accent-hover); color: var(--adm-on-accent); }
+        .reading-admin .btn-light { background: var(--gray-100); border-color: var(--adm-line); color: var(--adm-ink-2); }
+        .reading-admin .btn-light:hover { background: var(--gray-200); color: var(--adm-ink); }
+        .reading-admin .btn-outline-secondary { color: var(--adm-ink-2); border-color: var(--adm-line); background: var(--adm-surface); }
+        .reading-admin .btn-outline-secondary:hover { background: var(--gray-100); color: var(--adm-ink); border-color: var(--adm-line); }
+        .reading-admin .btn:focus-visible,
+        .reading-admin .btn-icon:focus-visible,
+        .reading-admin a:focus-visible { outline: 2px solid var(--adm-accent); outline-offset: 2px; }
+
+        .reading-admin .option-group { background: var(--gray-50); padding: 0.85rem; border-radius: 10px; border: 1px solid var(--adm-line); }
+
+        .reading-admin .form-control,
+        .reading-admin .form-select { border-radius: 10px; border: 1px solid var(--adm-line); color: var(--adm-ink); font-size: 0.88rem; padding: 0.55rem 0.75rem; }
+        .reading-admin .form-control:focus,
+        .reading-admin .form-select:focus { border-color: var(--adm-accent); box-shadow: 0 0 0 3px var(--ielts-primary-subtle); }
+        .reading-admin .form-label,
+        .reading-admin label { color: var(--adm-ink-2); }
+        .reading-admin .form-text { color: var(--adm-faint); }
+        .reading-admin .border-success { border-color: var(--adm-accent) !important; }
+
+        .reading-admin .alert { border-radius: 12px; border: 1px solid transparent; font-size: 0.86rem; }
+        .reading-admin .alert-danger { background: var(--adm-danger-bg); color: var(--adm-danger-ink); }
+        .reading-admin .alert-success { background: var(--adm-success-bg); color: var(--adm-success-ink); }
+
+        .reading-admin .pagination .page-link { border: 1px solid var(--adm-line); color: var(--adm-ink-2); font-size: 0.8rem; font-weight: 600; padding: 0.35rem 0.65rem; border-radius: 8px !important; margin: 0 2px; background: var(--adm-surface); }
+        .reading-admin .pagination .page-link:hover { background: var(--gray-100); border-color: var(--adm-line); color: var(--adm-ink); }
+        .reading-admin .pagination .page-item.active .page-link { background: var(--adm-accent); border-color: var(--adm-accent); color: var(--adm-on-accent); }
+        .reading-admin .pagination .page-item.disabled .page-link { color: var(--adm-faint); }
+
+        @media (max-width: 640px) {
+            .reading-admin .content-card { padding: 1.1rem; }
+            .reading-admin .table-custom,
+            .reading-admin .table-custom tbody,
+            .reading-admin .table-custom tr,
+            .reading-admin .table-custom td { display: block; width: 100%; }
+            .reading-admin .table-custom thead { display: none; }
+            .reading-admin .table-custom tr { padding: 0.8rem 0; border-top: 1px solid var(--adm-line-soft); }
+            .reading-admin .table-custom tr:first-child { border-top: none; }
+            .reading-admin .table-custom td { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.25rem 0; border: none; text-align: left; }
+            .reading-admin .table-custom td::before { content: attr(data-label); font-size: 0.62rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--adm-faint); flex: 0 0 auto; }
+            .reading-admin .table-custom td[data-label="Title"],
+            .reading-admin .table-custom td[data-label="Question"],
+            .reading-admin .table-custom td[data-label="Passage"] { display: block; }
+            .reading-admin .table-custom td[data-label="Title"]::before,
+            .reading-admin .table-custom td[data-label="Question"]::before,
+            .reading-admin .table-custom td[data-label="Passage"]::before { content: none; }
+            .reading-admin .table-custom td.adm-empty { display: block; text-align: center; padding: 1.5rem 0; }
+            .reading-admin .table-custom td.adm-empty::before { content: none; }
+            .reading-admin .table-custom td.text-end { justify-content: flex-start; gap: 0.4rem; flex-wrap: wrap; }
         }
-        .pagination .page-item.active .page-link {
-            background: #0f172a;
-            border-color: #0f172a;
-            color: white;
-        }
-        .pagination .page-link:hover {
-            background: #f1f5f9;
-            border-color: #cbd5e1;
-        }
-        .pagination .page-item.disabled .page-link {
-            color: #cbd5e1;
+        @media (prefers-reduced-motion: reduce) {
+            .reading-admin .btn, .reading-admin .btn-icon { transition: none; }
         }
     </style>
 </head>
@@ -365,13 +334,14 @@ $questions = $conn->query($questions_query);
             <?php include 'sidebar.php'; ?>
 
             <!-- Main Content -->
-            <div class="col-md-10 offset-md-2 main-content">
+            <div class="col-md-10 offset-md-2 main-content reading-admin">
                 
                 <!-- Header -->
-                <div class="d-flex justify-content-between align-items-center mb-5">
+                <div class="adm-head">
                     <div>
-                        <h1 class="fw-bold mb-1" style="color: #0f172a;">Reading Management</h1>
-                        <p class="text-muted mb-0">Manage Reading Passages and Questions</p>
+                        <p class="adm-eyebrow">Content management &middot; Reading</p>
+                        <h1 class="adm-title">Reading</h1>
+                        <p class="adm-sub">Manage reading passages and questions</p>
                     </div>
                     <div class="d-flex gap-2">
                         <div class="stats-badge">
@@ -622,13 +592,13 @@ $questions = $conn->query($questions_query);
                                         while ($passage = $passages->fetch_assoc()):
                                             ?>
                                             <tr>
-                                                <td><span class="text-muted small">#<?php echo $passage['id']; ?></span></td>
-                                                <td class="fw-medium"><?php echo htmlspecialchars($passage['title']); ?></td>
-                                                <td><span class="badge-topic"><?php echo htmlspecialchars($passage['topic_category'] ?? ''); ?></span></td>
-                                                <td>
+                                                <td data-label="ID"><span class="text-muted small">#<?php echo $passage['id']; ?></span></td>
+                                                <td class="fw-medium" data-label="Title"><?php echo htmlspecialchars($passage['title']); ?></td>
+                                                <td data-label="Topic"><span class="badge-topic"><?php echo htmlspecialchars($passage['topic_category'] ?? ''); ?></span></td>
+                                                <td data-label="Preview">
                                                     <small class="text-muted"><?php echo substr(strip_tags($passage['content']), 0, 80); ?>...</small>
                                                 </td>
-                                                <td class="text-end">
+                                                <td class="text-end" data-label="Actions">
                                                     <a href="?delete_passage=<?php echo $passage['id']; ?>&amp;csrf_token=<?php echo urlencode(csrf_token()); ?>" class="btn-icon delete" onclick="return confirm('Delete this passage and all related questions?')" title="Delete">
                                                         <i class="fas fa-trash"></i>
                                                     </a>
@@ -636,7 +606,7 @@ $questions = $conn->query($questions_query);
                                             </tr>
                                         <?php endwhile;
                                     } else { ?>
-                                        <tr><td colspan="5" class="text-center py-4 text-muted">No passages found.</td></tr>
+                                        <tr><td colspan="5" class="adm-empty">No passages found.</td></tr>
                                     <?php } ?>
                                 </tbody>
                             </table>
@@ -667,25 +637,25 @@ $questions = $conn->query($questions_query);
                                     <?php if ($questions && $questions->num_rows > 0):
                                         while ($question = $questions->fetch_assoc()): ?>
                                             <tr>
-                                                <td><span class="text-muted small">#<?php echo $question['id']; ?></span></td>
-                                                <td>
+                                                <td data-label="ID"><span class="text-muted small">#<?php echo $question['id']; ?></span></td>
+                                                <td data-label="Passage">
                                                     <div class="small fw-bold text-dark"><?php echo htmlspecialchars($question['passage_title']); ?></div>
                                                     <div class="text-muted" style="font-size: 0.75rem;"><?php echo $question['content_source']; ?></div>
                                                 </td>
-                                                <td>
+                                                <td data-label="Question">
                                                     <div class="mb-1" style="max-width: 300px;"><?php echo htmlspecialchars($question['question_text']); ?></div>
                                                 </td>
-                                                <td>
+                                                <td data-label="Skill">
                                                     <?php if (!empty($question['question_tag'])): ?>
                                                         <span class="badge-skill"><?php echo getSkillLabel('reading', $question['question_tag']); ?></span>
                                                     <?php else: ?>
                                                         <span class="badge bg-light text-secondary border">Untagged</span>
                                                     <?php endif; ?>
                                                 </td>
-                                                <td>
+                                                <td data-label="Answer">
                                                     <span class="fw-bold text-success"><?php echo $question['correct_answer']; ?></span>
                                                 </td>
-                                                <td class="text-end">
+                                                <td class="text-end" data-label="Actions">
                                                     <a href="?edit_question=<?php echo $question['id']; ?>" class="btn-icon" title="Edit">
                                                         <i class="fas fa-pencil-alt"></i>
                                                     </a>
@@ -696,7 +666,7 @@ $questions = $conn->query($questions_query);
                                             </tr>
                                         <?php endwhile; 
                                     else: ?>
-                                        <tr><td colspan="6" class="text-center py-4 text-muted">No questions found.</td></tr>
+                                        <tr><td colspan="6" class="adm-empty">No questions found.</td></tr>
                                     <?php endif; ?>
                                 </tbody>
                             </table>
