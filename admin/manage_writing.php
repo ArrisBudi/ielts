@@ -163,6 +163,15 @@ if ($filter_task === '1' || $filter_task === '2') {
     $where .= " AND task_number = " . (int)$filter_task;
 }
 $prompts = $conn->query("SELECT * FROM ielts_writing_prompts $where ORDER BY task_number ASC, created_at DESC");
+$task_counts = ['total' => 0, '1' => 0, '2' => 0];
+$count_rows = $conn->query("SELECT task_number, COUNT(*) AS c FROM ielts_writing_prompts WHERE status = 'active' GROUP BY task_number");
+if ($count_rows) {
+    while ($cr = $count_rows->fetch_assoc()) {
+        $k = (string)$cr['task_number'];
+        if (isset($task_counts[$k])) $task_counts[$k] = (int)$cr['c'];
+        $task_counts['total'] += (int)$cr['c'];
+    }
+}
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -259,6 +268,37 @@ $prompts = $conn->query("SELECT * FROM ielts_writing_prompts $where ORDER BY tas
         @media (prefers-reduced-motion: reduce) {
             .writing-page .prompt-card, .writing-page .btn { transition: none; }
         }
+
+        .writing-page .adm-tab-count { margin-left: 0.35rem; font-size: 0.68rem; font-weight: 700; opacity: 0.75; font-variant-numeric: tabular-nums; }
+        .writing-page .write-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.75rem; margin-bottom: 1rem; }
+        .writing-page .write-stat { background: var(--adm-surface); border: 1px solid var(--adm-line); border-radius: 12px; padding: 0.85rem 1rem; min-width: 0; }
+        .writing-page .write-stat-label { margin: 0 0 0.1rem; font-size: 0.66rem; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: var(--adm-faint); }
+        .writing-page .write-stat-value { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: 1.5rem; line-height: 1.1; color: var(--adm-ink); font-variant-numeric: tabular-nums; }
+        .writing-page .write-stat.is-t1 .write-stat-value { color: var(--adm-task-1-ink); }
+        .writing-page .write-stat.is-t2 .write-stat-value { color: var(--adm-task-2-ink); }
+        .writing-page .prompt-card { padding: 1.1rem 1.25rem; }
+        .writing-page .prompt-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.55rem; }
+        .writing-page .prompt-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; min-width: 0; }
+        .writing-page .prompt-meta { display: inline-flex; align-items: center; padding: 0.2rem 0.5rem; border-radius: 6px; background: var(--gray-100); color: var(--adm-ink-2); font-size: 0.7rem; font-weight: 600; white-space: nowrap; }
+        .writing-page .prompt-actions { display: flex; align-items: center; gap: 0.35rem; flex: 0 0 auto; }
+        .writing-page .prompt-id { font-size: 0.7rem; font-weight: 600; color: var(--adm-faint); font-variant-numeric: tabular-nums; }
+        .writing-page .icon-btn { width: 30px; height: 30px; display: inline-flex; align-items: center; justify-content: center; border-radius: 8px; border: 1px solid transparent; background: var(--gray-100); color: var(--adm-muted); font-size: 0.78rem; }
+        .writing-page .icon-btn:hover { background: var(--gray-200); color: var(--adm-ink); }
+        .writing-page .icon-btn.danger:hover { background: var(--adm-danger-bg); color: var(--adm-danger-ink); }
+        .writing-page .icon-btn:focus-visible { outline: 2px solid var(--adm-accent); outline-offset: 2px; }
+        .writing-page .prompt-text { font-size: 0.88rem; color: var(--adm-ink-2); margin: 0 0 0.55rem; white-space: pre-line; line-height: 1.55; }
+        .writing-page .prompt-image { display: flex; align-items: flex-end; gap: 0.75rem; flex-wrap: wrap; margin-top: 0.5rem; }
+        .writing-page .prompt-image img { max-width: 220px; max-height: 140px; border: 1px solid var(--adm-line); border-radius: 10px; object-fit: contain; background: var(--gray-50); }
+        .writing-page .prompt-link-danger { border: none; background: none; padding: 0; color: var(--adm-danger-ink); font-size: 0.75rem; font-weight: 600; display: inline-flex; align-items: center; gap: 0.3rem; }
+        .writing-page .prompt-link-danger:hover { text-decoration: underline; }
+        .writing-page .write-empty { padding: 2.5rem 1rem; text-align: center; color: var(--adm-faint); }
+        .writing-page .write-empty i { display: block; font-size: 1.5rem; opacity: 0.35; margin-bottom: 0.6rem; }
+        .writing-page .write-empty p { margin: 0; font-size: 0.86rem; }
+        @media (max-width: 480px) {
+            .writing-page .write-stat { padding: 0.7rem 0.8rem; }
+            .writing-page .write-stat-value { font-size: 1.25rem; }
+            .writing-page .prompt-head { flex-wrap: wrap; }
+        }
     </style>
 </head>
 <body class="writing-page">
@@ -273,7 +313,7 @@ $prompts = $conn->query("SELECT * FROM ielts_writing_prompts $where ORDER BY tas
                         <p class="adm-sub">IELTS Academic Writing &mdash; Task 1 &amp; Task 2 prompts</p>
                     </div>
                     <div class="d-flex gap-2">
-                        <button class="btn-ielts-ghost" data-bs-toggle="modal" data-bs-target="#aiWritingModal" style="border-color:var(--ielts-primary);color:var(--ielts-primary)!important;">
+                        <button class="btn-ielts-ghost" data-bs-toggle="modal" data-bs-target="#aiWritingModal">
                             <i class="fas fa-robot"></i> AI Generate
                         </button>
                         <button class="btn-ielts-primary" data-bs-toggle="modal" data-bs-target="#addModal">
@@ -291,10 +331,25 @@ $prompts = $conn->query("SELECT * FROM ielts_writing_prompts $where ORDER BY tas
 
                 <!-- Filter -->
                 <nav class="adm-tabs" aria-label="Filter prompts by task">
-                    <a href="manage_writing.php" class="adm-tab <?php echo empty($filter_task) ? 'active' : ''; ?>">All</a>
-                    <a href="manage_writing.php?task=1" class="adm-tab <?php echo $filter_task === '1' ? 'active' : ''; ?>">Task 1</a>
-                    <a href="manage_writing.php?task=2" class="adm-tab <?php echo $filter_task === '2' ? 'active' : ''; ?>">Task 2</a>
+                    <a href="manage_writing.php" class="adm-tab <?php echo empty($filter_task) ? 'active' : ''; ?>">All <span class="adm-tab-count"><?php echo (int)$task_counts['total']; ?></span></a>
+                    <a href="manage_writing.php?task=1" class="adm-tab <?php echo $filter_task === '1' ? 'active' : ''; ?>">Task 1 <span class="adm-tab-count"><?php echo (int)$task_counts['1']; ?></span></a>
+                    <a href="manage_writing.php?task=2" class="adm-tab <?php echo $filter_task === '2' ? 'active' : ''; ?>">Task 2 <span class="adm-tab-count"><?php echo (int)$task_counts['2']; ?></span></a>
                 </nav>
+
+                <div class="write-stats" aria-label="Writing prompt summary">
+                    <div class="write-stat">
+                        <p class="write-stat-label">All prompts</p>
+                        <p class="write-stat-value"><?php echo (int)$task_counts['total']; ?></p>
+                    </div>
+                    <div class="write-stat is-t1">
+                        <p class="write-stat-label">Task 1</p>
+                        <p class="write-stat-value"><?php echo (int)$task_counts['1']; ?></p>
+                    </div>
+                    <div class="write-stat is-t2">
+                        <p class="write-stat-label">Task 2</p>
+                        <p class="write-stat-value"><?php echo (int)$task_counts['2']; ?></p>
+                    </div>
+                </div>
 
                 <!-- Prompts list -->
                 <div class="content-card">
@@ -305,43 +360,56 @@ $prompts = $conn->query("SELECT * FROM ielts_writing_prompts $where ORDER BY tas
                     <div style="padding:1rem 1.5rem;">
                         <?php if ($prompts && $prompts->num_rows > 0): ?>
                             <?php while ($p = $prompts->fetch_assoc()): ?>
-                                <div class="prompt-card">
-                                    <div class="d-flex justify-content-between align-items-start mb-2">
-                                        <span class="task-badge <?php echo $p['task_number'] == 1 ? 'task-1' : 'task-2'; ?>">
-                                            Task <?php echo $p['task_number']; ?> • <?php echo $p['min_words']; ?>+ words
-                                        </span>
-                                        <div class="d-flex gap-2">
-                                            <span class="badge" style="background:var(--gray-100);color:var(--gray-600);font-size:0.7rem;"><?php echo ucfirst($p['difficulty']); ?></span>
-                                            <form method="POST" style="display:inline;" onsubmit="return confirm('Archive this prompt?')">
+                                <?php
+                                $is_task1 = ($p['task_number'] == 1);
+                                $test_type_label = '';
+                                if (!empty($has_test_type) && !empty($p['test_type'])) {
+                                    $test_type_label = ($p['test_type'] === 'general') ? 'General Training' : 'Academic';
+                                }
+                                ?>
+                                <article class="prompt-card">
+                                    <div class="prompt-head">
+                                        <div class="prompt-tags">
+                                            <span class="task-badge <?php echo $is_task1 ? 'task-1' : 'task-2'; ?>">
+                                                Task <?php echo (int)$p['task_number']; ?> &middot; <?php echo (int)$p['min_words']; ?>+ words
+                                            </span>
+                                            <span class="prompt-meta"><?php echo htmlspecialchars(ucfirst($p['difficulty'])); ?></span>
+                                            <?php if ($test_type_label !== ''): ?>
+                                            <span class="prompt-meta"><?php echo htmlspecialchars($test_type_label); ?></span>
+                                            <?php endif; ?>
+                                            <?php if (!empty($p['topic_category'])): ?>
+                                            <span class="prompt-meta"><?php echo htmlspecialchars($p['topic_category']); ?></span>
+                                            <?php endif; ?>
+                                        </div>
+                                        <div class="prompt-actions">
+                                            <span class="prompt-id">#<?php echo (int)$p['id']; ?></span>
+                                            <form method="POST" onsubmit="return confirm('Archive this prompt?')">
                                                 <?php echo csrf_field(); ?>
                                                 <input type="hidden" name="action" value="delete">
-                                                <input type="hidden" name="id" value="<?php echo $p['id']; ?>">
-                                                <button type="submit" class="btn btn-sm btn-link text-danger p-0" style="font-size:0.8rem;"><i class="fas fa-trash-alt"></i></button>
+                                                <input type="hidden" name="id" value="<?php echo (int)$p['id']; ?>">
+                                                <button type="submit" class="icon-btn danger" title="Archive prompt" aria-label="Archive prompt"><i class="fas fa-trash-alt"></i></button>
                                             </form>
                                         </div>
                                     </div>
-                                    <p style="font-size:0.9rem;color:var(--gray-700);margin-bottom:0.5rem;white-space:pre-line;"><?php echo htmlspecialchars(substr($p['prompt_text'], 0, 300)); ?><?php echo strlen($p['prompt_text']) > 300 ? '...' : ''; ?></p>
+                                    <p class="prompt-text"><?php echo htmlspecialchars(substr($p['prompt_text'], 0, 360)); ?><?php echo strlen($p['prompt_text']) > 360 ? '…' : ''; ?></p>
                                     <?php if ($has_image_url && !empty($p['image_url'])): ?>
-                                        <div class="mb-2 d-flex align-items-start gap-2">
+                                        <div class="prompt-image">
                                             <a href="../<?php echo htmlspecialchars($p['image_url']); ?>" target="_blank" rel="noopener">
-                                                <img src="../<?php echo htmlspecialchars($p['image_url']); ?>" alt="Task 1 image" style="max-width:220px;max-height:140px;border:1px solid var(--border-color);border-radius:var(--radius-md);object-fit:contain;">
+                                                <img src="../<?php echo htmlspecialchars($p['image_url']); ?>" alt="Task 1 image">
                                             </a>
-                                            <form method="POST" style="display:inline;" onsubmit="return confirm('Remove this image?')">
+                                            <form method="POST" onsubmit="return confirm('Remove this image?')">
                                                 <?php echo csrf_field(); ?>
                                                 <input type="hidden" name="action" value="remove_image">
                                                 <input type="hidden" name="id" value="<?php echo (int)$p['id']; ?>">
-                                                <button type="submit" class="btn btn-sm btn-link text-danger p-0" style="font-size:0.78rem;"><i class="fas fa-image-slash"></i> Remove image</button>
+                                                <button type="submit" class="prompt-link-danger"><i class="fas fa-image-slash"></i> Remove image</button>
                                             </form>
                                         </div>
                                     <?php endif; ?>
-                                    <?php if (!empty($p['topic_category'])): ?>
-                                        <span style="font-size:0.75rem;color:var(--gray-400);">Category: <?php echo htmlspecialchars($p['topic_category']); ?></span>
-                                    <?php endif; ?>
-                                </div>
+                                </article>
                             <?php endwhile; ?>
                         <?php else: ?>
-                            <div class="text-center py-4" style="color:var(--gray-400);">
-                                <i class="fas fa-pen-nib fa-2x mb-2" style="opacity:0.3;"></i>
+                            <div class="write-empty">
+                                <i class="fas fa-pen-nib" aria-hidden="true"></i>
                                 <p>No writing prompts found. Add one to get started.</p>
                             </div>
                         <?php endif; ?>
