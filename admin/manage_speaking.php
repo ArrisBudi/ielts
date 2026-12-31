@@ -79,6 +79,15 @@ if (in_array($filter_part, ['1','2','3'])) {
     $where .= " AND part_number = " . (int)$filter_part;
 }
 $prompts = $conn->query("SELECT * FROM ielts_speaking_prompts $where ORDER BY part_number ASC, created_at DESC");
+$part_counts = ['total' => 0, '1' => 0, '2' => 0, '3' => 0];
+$count_rows = $conn->query("SELECT part_number, COUNT(*) AS c FROM ielts_speaking_prompts WHERE status = 'active' GROUP BY part_number");
+if ($count_rows) {
+    while ($cr = $count_rows->fetch_assoc()) {
+        $k = (string)$cr['part_number'];
+        if (isset($part_counts[$k])) $part_counts[$k] = (int)$cr['c'];
+        $part_counts['total'] += (int)$cr['c'];
+    }
+}
 $part_labels = [1 => 'Introduction & Interview', 2 => 'Long Turn (Cue Card)', 3 => 'Two-way Discussion'];
 ?>
 <!DOCTYPE html>
@@ -93,34 +102,135 @@ $part_labels = [1 => 'Introduction & Interview', 2 => 'Long Turn (Cue Card)', 3 
     <link href="../includes/ielts-theme.css" rel="stylesheet">
     <?php include __DIR__ . "/../includes/theme_loader.php"; ?>
     <style>
+        /* Hallmark · pre-emit critique: P4 H5 E4 S4 R5 V4
+         * genre: editorial operations board · theme: existing IELTS tokens (preserved)
+         * responsive: verified target 320 / 375 / 414 / 768 / 1100
+         */
+        html, body { overflow-x: clip; }
         body { background: var(--bg-body); font-family: var(--font-primary); }
-        .main-content { margin-left: 16.66667%; padding: 2rem; min-height: 100vh; }
-        @media (max-width: 768px) { .main-content { margin-left: 0; padding: 1rem; padding-top: 5rem; } }
-        .content-card { background: #fff; border: 1px solid var(--border-color); border-radius: var(--radius-xl); overflow: hidden; }
-        .card-header-clean { padding: 1.15rem 1.5rem; border-bottom: 1px solid var(--border-light); display: flex; justify-content: space-between; align-items: center; }
-        .prompt-card { border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 1.25rem; margin-bottom: 0.75rem; transition: all 0.2s; }
-        .prompt-card:hover { box-shadow: var(--shadow-sm); }
-        .part-badge { display: inline-flex; padding: 0.2rem 0.65rem; border-radius: var(--radius-pill); font-size: 0.72rem; font-weight: 700; }
-        .part-1 { background: var(--section-listening-bg); color: var(--section-listening); }
-        .part-2 { background: var(--section-speaking-bg); color: var(--section-speaking); }
-        .part-3 { background: var(--section-reading-bg); color: var(--section-reading); }
-        .follow-up-tag { font-size: 0.78rem; background: var(--gray-50); border: 1px solid var(--gray-200); padding: 0.2rem 0.5rem; border-radius: var(--radius-sm); color: var(--gray-600); display: inline-block; margin: 0.15rem; }
+
+        .speaking-page {
+            --adm-surface: var(--bg-card);
+            --adm-line: var(--border-color);
+            --adm-line-soft: var(--border-light);
+            --adm-ink: var(--gray-900);
+            --adm-ink-2: var(--gray-600);
+            --adm-muted: var(--gray-500);
+            --adm-faint: var(--gray-400);
+            --adm-accent: var(--ielts-primary-strong);
+            --adm-accent-hover: var(--ielts-primary-strong-hover);
+            --adm-on-accent: var(--bg-card);
+            --adm-radius: var(--radius-lg);
+            --adm-danger-bg: #FEF2F2;
+            --adm-danger-ink: #B91C1C;
+            --adm-part-1-ink: #1D4ED8; --adm-part-1-bg: var(--section-listening-bg);
+            --adm-part-2-ink: #B45309; --adm-part-2-bg: var(--section-speaking-bg);
+            --adm-part-3-ink: #047857; --adm-part-3-bg: var(--section-reading-bg);
+        }
+
+        .speaking-page .main-content { margin-left: 16.66667%; padding: 2rem 2.25rem 2.75rem; min-height: 100vh; }
+        @media (max-width: 768px) { .speaking-page .main-content { margin-left: 0; padding: 1rem; padding-top: 5rem; } }
+
+        .speaking-page .adm-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 1.25rem; flex-wrap: wrap; margin-bottom: 1.4rem; }
+        .speaking-page .adm-eyebrow { margin: 0 0 0.35rem; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--adm-accent); }
+        .speaking-page .adm-title { margin: 0; font-family: var(--font-display); font-size: clamp(1.6rem, 2.8vw, 2rem); font-weight: 800; letter-spacing: -0.02em; line-height: 1.05; color: var(--adm-ink); }
+        .speaking-page .adm-sub { margin: 0.5rem 0 0; color: var(--adm-muted); font-size: 0.9rem; }
+
+        .speaking-page .content-card { background: var(--adm-surface); border: 1px solid var(--adm-line); border-radius: var(--adm-radius); overflow: hidden; box-shadow: var(--shadow-xs); }
+        .speaking-page .card-header-clean { padding: 1.15rem 1.35rem; border-bottom: 1px solid var(--adm-line-soft); display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+        .speaking-page .card-header-clean h5 { font-family: var(--font-display); font-weight: 700; font-size: 1.02rem !important; color: var(--adm-ink); margin: 0; }
+
+        .speaking-page .adm-tabs { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-bottom: 0.85rem; }
+        .speaking-page .adm-tab { display: inline-flex; align-items: center; padding: 0.4rem 0.7rem; border: 1px solid var(--adm-line); border-radius: 8px; font-size: 0.76rem; font-weight: 600; color: var(--adm-ink-2); text-decoration: none; background: var(--adm-surface); white-space: nowrap; }
+        .speaking-page .adm-tab:hover { background: var(--gray-50); color: var(--adm-ink); }
+        .speaking-page .adm-tab.active { background: var(--adm-accent); border-color: var(--adm-accent); color: var(--adm-on-accent); }
+        .speaking-page .adm-tab-count { margin-left: 0.35rem; font-size: 0.68rem; font-weight: 700; opacity: 0.75; font-variant-numeric: tabular-nums; }
+
+        .speaking-page .write-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.75rem; margin-bottom: 1rem; }
+        .speaking-page .write-stat { background: var(--adm-surface); border: 1px solid var(--adm-line); border-radius: 12px; padding: 0.85rem 1rem; min-width: 0; }
+        .speaking-page .write-stat-label { margin: 0 0 0.1rem; font-size: 0.66rem; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: var(--adm-faint); }
+        .speaking-page .write-stat-value { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: 1.5rem; line-height: 1.1; color: var(--adm-ink); font-variant-numeric: tabular-nums; }
+        .speaking-page .write-stat.is-p1 .write-stat-value { color: var(--adm-part-1-ink); }
+        .speaking-page .write-stat.is-p2 .write-stat-value { color: var(--adm-part-2-ink); }
+        .speaking-page .write-stat.is-p3 .write-stat-value { color: var(--adm-part-3-ink); }
+
+        .speaking-page .prompt-card { border: 1px solid var(--adm-line); background: var(--adm-surface); border-radius: 14px; padding: 1.1rem 1.25rem; margin-bottom: 0.75rem; transition: box-shadow 0.15s var(--ease-out), border-color 0.15s var(--ease-out); }
+        .speaking-page .prompt-card:hover { box-shadow: var(--shadow-sm); border-color: var(--gray-300); }
+        .speaking-page .prompt-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.55rem; }
+        .speaking-page .prompt-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; min-width: 0; }
+        .speaking-page .prompt-meta { display: inline-flex; align-items: center; padding: 0.2rem 0.5rem; border-radius: 6px; background: var(--gray-100); color: var(--adm-ink-2); font-size: 0.7rem; font-weight: 600; white-space: nowrap; }
+        .speaking-page .prompt-actions { display: flex; align-items: center; gap: 0.35rem; flex: 0 0 auto; }
+        .speaking-page .prompt-id { font-size: 0.7rem; font-weight: 600; color: var(--adm-faint); font-variant-numeric: tabular-nums; }
+        .speaking-page .icon-btn { width: 30px; height: 30px; display: inline-flex; align-items: center; justify-content: center; border-radius: 8px; border: 1px solid transparent; background: var(--gray-100); color: var(--adm-muted); font-size: 0.78rem; }
+        .speaking-page .icon-btn:hover { background: var(--gray-200); color: var(--adm-ink); }
+        .speaking-page .icon-btn.danger:hover { background: var(--adm-danger-bg); color: var(--adm-danger-ink); }
+        .speaking-page .icon-btn:focus-visible { outline: 2px solid var(--adm-accent); outline-offset: 2px; }
+        .speaking-page .prompt-topic { font-family: var(--font-display); font-size: 0.98rem; font-weight: 700; color: var(--adm-ink); margin: 0 0 0.3rem; }
+        .speaking-page .prompt-text { font-size: 0.88rem; color: var(--adm-ink-2); margin: 0 0 0.5rem; line-height: 1.55; }
+        .speaking-page .prompt-group { margin-top: 0.5rem; }
+        .speaking-page .prompt-group-label { display: block; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--adm-faint); margin-bottom: 0.3rem; }
+        .speaking-page .follow-up-tag { font-size: 0.76rem; background: var(--gray-50); border: 1px solid var(--adm-line); padding: 0.2rem 0.5rem; border-radius: 8px; color: var(--adm-ink-2); display: inline-block; margin: 0.15rem 0.2rem 0.15rem 0; }
+        .speaking-page .follow-up-tag.more { color: var(--adm-accent); font-weight: 600; }
+
+        .speaking-page .part-badge { display: inline-flex; align-items: center; padding: 0.22rem 0.55rem; border-radius: 6px; font-size: 0.72rem; font-weight: 700; }
+        .speaking-page .part-1 { background: var(--adm-part-1-bg); color: var(--adm-part-1-ink); }
+        .speaking-page .part-2 { background: var(--adm-part-2-bg); color: var(--adm-part-2-ink); }
+        .speaking-page .part-3 { background: var(--adm-part-3-bg); color: var(--adm-part-3-ink); }
+
+        .speaking-page .btn-ielts-primary { background: var(--adm-accent); border: 1px solid var(--adm-accent); color: var(--adm-on-accent); border-radius: 10px; font-weight: 600; font-size: 0.84rem; padding: 0.55rem 1rem; display: inline-flex; align-items: center; gap: 0.45rem; text-decoration: none; }
+        .speaking-page .btn-ielts-primary:hover { background: var(--adm-accent-hover); border-color: var(--adm-accent-hover); color: var(--adm-on-accent); }
+        .speaking-page .btn-ielts-ghost { background: var(--adm-surface); border: 1px solid var(--adm-line); color: var(--adm-ink-2) !important; border-radius: 10px; font-weight: 600; font-size: 0.84rem; padding: 0.55rem 1rem; display: inline-flex; align-items: center; gap: 0.45rem; text-decoration: none; }
+        .speaking-page .btn-ielts-ghost:hover { background: var(--gray-100); color: var(--adm-ink) !important; }
+        .speaking-page .btn:focus-visible, .speaking-page .btn-ielts-primary:focus-visible, .speaking-page .btn-ielts-ghost:focus-visible, .speaking-page a:focus-visible { outline: 2px solid var(--adm-accent); outline-offset: 2px; }
+
+        .speaking-page .form-control,
+        .speaking-page .form-select { border-radius: 10px; border: 1px solid var(--adm-line); color: var(--adm-ink); font-size: 0.88rem; padding: 0.55rem 0.75rem; }
+        .speaking-page .form-control:focus,
+        .speaking-page .form-select:focus { border-color: var(--adm-accent); box-shadow: 0 0 0 3px var(--ielts-primary-subtle); }
+        .speaking-page .form-label { color: var(--adm-ink-2); }
+        .speaking-page .btn-light { background: var(--gray-100); border-color: var(--adm-line); color: var(--adm-ink-2); border-radius: 10px; font-weight: 600; }
+        .speaking-page .btn-light:hover { background: var(--gray-200); color: var(--adm-ink); }
+        .speaking-page .btn-success { background: var(--adm-accent); border-color: var(--adm-accent); color: var(--adm-on-accent); border-radius: 10px; }
+        .speaking-page .btn-success:hover { background: var(--adm-accent-hover); border-color: var(--adm-accent-hover); color: var(--adm-on-accent); }
+
+        .speaking-page .modal-content { border-radius: var(--adm-radius); border: 0; box-shadow: var(--shadow-xl); }
+        .speaking-page .modal-header { border-bottom: 1px solid var(--adm-line-soft); padding: 1.15rem 1.35rem; }
+        .speaking-page .modal-footer { border-top: 1px solid var(--adm-line-soft); padding: 1rem 1.35rem; }
+        .speaking-page .modal-title { font-family: var(--font-display); font-weight: 700; font-size: 1.05rem; color: var(--adm-ink); }
+        .speaking-page .modal-body { padding: 1.35rem; }
+
+        .speaking-page .write-empty { padding: 2.5rem 1rem; text-align: center; color: var(--adm-faint); }
+        .speaking-page .write-empty i { display: block; font-size: 1.5rem; opacity: 0.35; margin-bottom: 0.6rem; }
+        .speaking-page .write-empty p { margin: 0; font-size: 0.86rem; }
+
+        @media (max-width: 640px) {
+            .speaking-page .content-card .card-header-clean { padding: 1rem; }
+            .speaking-page .prompt-card { padding: 1rem; }
+            .speaking-page .adm-head { align-items: flex-start; }
+            .speaking-page .write-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+        @media (max-width: 400px) {
+            .speaking-page .write-stat { padding: 0.7rem 0.8rem; }
+            .speaking-page .write-stat-value { font-size: 1.25rem; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .speaking-page .prompt-card, .speaking-page .btn { transition: none; }
+        }
     </style>
 </head>
-<body>
+<body class="speaking-page">
     <div class="container-fluid p-0">
         <div class="row g-0">
             <?php include 'sidebar.php'; ?>
-            <div class="col-md-10 offset-md-2 main-content">
-                <div class="d-flex justify-content-between align-items-center mb-4">
+            <div class="col-md-10 offset-md-2 main-content speaking-admin">
+                <div class="adm-head">
                     <div>
-                        <h1 style="font-size:1.5rem;font-weight:800;color:var(--gray-900);margin-bottom:0.15rem;">
-                            <i class="fas fa-microphone me-2" style="color:var(--section-speaking);"></i>Manage Speaking
-                        </h1>
-                        <p style="color:var(--gray-500);font-size:0.88rem;margin:0;">IELTS Speaking — Part 1 (Interview), Part 2 (Cue Card), Part 3 (Discussion)</p>
+                        <p class="adm-eyebrow">Content management &middot; Speaking</p>
+                        <h1 class="adm-title">Speaking</h1>
+                        <p class="adm-sub">IELTS Speaking &mdash; Part 1 (Interview), Part 2 (Cue Card), Part 3 (Discussion)</p>
                     </div>
                     <div class="d-flex gap-2">
-                        <button class="btn-ielts-ghost" data-bs-toggle="modal" data-bs-target="#aiSpeakingModal" style="border-color:var(--ielts-primary);color:var(--ielts-primary)!important;">
+                        <button class="btn-ielts-ghost" data-bs-toggle="modal" data-bs-target="#aiSpeakingModal">
                             <i class="fas fa-robot"></i> AI Generate
                         </button>
                         <button class="btn-ielts-primary" data-bs-toggle="modal" data-bs-target="#addModal">
@@ -137,11 +247,30 @@ $part_labels = [1 => 'Introduction & Interview', 2 => 'Long Turn (Cue Card)', 3 
                 <?php endif; ?>
 
                 <!-- Filter -->
-                <div class="d-flex gap-2 mb-3">
-                    <a href="manage_speaking.php" class="btn-ielts-ghost" style="<?php echo empty($filter_part) ? 'border-color:var(--ielts-primary);color:var(--ielts-primary)!important;background:var(--ielts-primary-subtle);' : ''; ?>">All</a>
-                    <a href="manage_speaking.php?part=1" class="btn-ielts-ghost" style="<?php echo $filter_part === '1' ? 'border-color:var(--section-listening);color:var(--section-listening)!important;background:var(--section-listening-bg);' : ''; ?>">Part 1</a>
-                    <a href="manage_speaking.php?part=2" class="btn-ielts-ghost" style="<?php echo $filter_part === '2' ? 'border-color:var(--section-speaking);color:var(--section-speaking)!important;background:var(--section-speaking-bg);' : ''; ?>">Part 2</a>
-                    <a href="manage_speaking.php?part=3" class="btn-ielts-ghost" style="<?php echo $filter_part === '3' ? 'border-color:var(--section-reading);color:var(--section-reading)!important;background:var(--section-reading-bg);' : ''; ?>">Part 3</a>
+                <nav class="adm-tabs" aria-label="Filter speaking topics by part">
+                    <a href="manage_speaking.php" class="adm-tab <?php echo empty($filter_part) ? 'active' : ''; ?>">All <span class="adm-tab-count"><?php echo (int)$part_counts['total']; ?></span></a>
+                    <a href="manage_speaking.php?part=1" class="adm-tab <?php echo $filter_part === '1' ? 'active' : ''; ?>">Part 1 <span class="adm-tab-count"><?php echo (int)$part_counts['1']; ?></span></a>
+                    <a href="manage_speaking.php?part=2" class="adm-tab <?php echo $filter_part === '2' ? 'active' : ''; ?>">Part 2 <span class="adm-tab-count"><?php echo (int)$part_counts['2']; ?></span></a>
+                    <a href="manage_speaking.php?part=3" class="adm-tab <?php echo $filter_part === '3' ? 'active' : ''; ?>">Part 3 <span class="adm-tab-count"><?php echo (int)$part_counts['3']; ?></span></a>
+                </nav>
+
+                <div class="write-stats" aria-label="Speaking topic summary">
+                    <div class="write-stat">
+                        <p class="write-stat-label">All topics</p>
+                        <p class="write-stat-value"><?php echo (int)$part_counts['total']; ?></p>
+                    </div>
+                    <div class="write-stat is-p1">
+                        <p class="write-stat-label">Part 1</p>
+                        <p class="write-stat-value"><?php echo (int)$part_counts['1']; ?></p>
+                    </div>
+                    <div class="write-stat is-p2">
+                        <p class="write-stat-label">Part 2</p>
+                        <p class="write-stat-value"><?php echo (int)$part_counts['2']; ?></p>
+                    </div>
+                    <div class="write-stat is-p3">
+                        <p class="write-stat-label">Part 3</p>
+                        <p class="write-stat-value"><?php echo (int)$part_counts['3']; ?></p>
+                    </div>
                 </div>
 
                 <!-- Topics List -->
@@ -153,60 +282,67 @@ $part_labels = [1 => 'Introduction & Interview', 2 => 'Long Turn (Cue Card)', 3 
                     <div style="padding:1rem 1.5rem;">
                         <?php if ($prompts && $prompts->num_rows > 0): ?>
                             <?php while ($p = $prompts->fetch_assoc()): ?>
-                                <div class="prompt-card">
-                                    <div class="d-flex justify-content-between align-items-start mb-2">
-                                        <div>
-                                            <span class="part-badge part-<?php echo $p['part_number']; ?>">
-                                                Part <?php echo $p['part_number']; ?> — <?php echo $part_labels[$p['part_number']] ?? ''; ?>
+                                <?php
+                                $follow_ups = json_decode($p['follow_up_questions'] ?? '[]', true);
+                                $cue_points = json_decode($p['cue_card_points'] ?? '[]', true);
+                                $test_type_label = '';
+                                if (!empty($has_test_type) && !empty($p['test_type'])) {
+                                    $test_type_label = ($p['test_type'] === 'general') ? 'General Training' : 'Academic';
+                                }
+                                ?>
+                                <article class="prompt-card">
+                                    <div class="prompt-head">
+                                        <div class="prompt-tags">
+                                            <span class="part-badge part-<?php echo (int)$p['part_number']; ?>">
+                                                Part <?php echo (int)$p['part_number']; ?> &mdash; <?php echo htmlspecialchars($part_labels[$p['part_number']] ?? ''); ?>
                                             </span>
+                                            <span class="prompt-meta"><?php echo htmlspecialchars(ucfirst($p['difficulty'])); ?></span>
+                                            <?php if ($test_type_label !== ''): ?>
+                                            <span class="prompt-meta"><?php echo htmlspecialchars($test_type_label); ?></span>
+                                            <?php endif; ?>
                                         </div>
-                                        <div class="d-flex gap-2">
-                                            <span class="badge" style="background:var(--gray-100);color:var(--gray-600);font-size:0.7rem;"><?php echo ucfirst($p['difficulty']); ?></span>
-                                            <form method="POST" style="display:inline;" onsubmit="return confirm('Archive this topic?')">
+                                        <div class="prompt-actions">
+                                            <span class="prompt-id">#<?php echo (int)$p['id']; ?></span>
+                                            <form method="POST" onsubmit="return confirm('Archive this topic?')">
                                                 <?php echo csrf_field(); ?>
                                                 <input type="hidden" name="action" value="delete">
-                                                <input type="hidden" name="id" value="<?php echo $p['id']; ?>">
-                                                <button type="submit" class="btn btn-sm btn-link text-danger p-0" style="font-size:0.8rem;"><i class="fas fa-trash-alt"></i></button>
+                                                <input type="hidden" name="id" value="<?php echo (int)$p['id']; ?>">
+                                                <button type="submit" class="icon-btn danger" title="Archive topic" aria-label="Archive topic"><i class="fas fa-trash-alt"></i></button>
                                             </form>
                                         </div>
                                     </div>
-                                    <h6 style="font-size:0.95rem;font-weight:700;margin-bottom:0.35rem;"><?php echo htmlspecialchars($p['topic']); ?></h6>
-                                    <p style="font-size:0.88rem;color:var(--gray-600);margin-bottom:0.5rem;"><?php echo htmlspecialchars($p['prompt_text']); ?></p>
-                                    
-                                    <?php
-                                    $follow_ups = json_decode($p['follow_up_questions'] ?? '[]', true);
-                                    $cue_points = json_decode($p['cue_card_points'] ?? '[]', true);
-                                    ?>
-                                    
+                                    <h6 class="prompt-topic"><?php echo htmlspecialchars($p['topic']); ?></h6>
+                                    <p class="prompt-text"><?php echo htmlspecialchars($p['prompt_text']); ?></p>
+
                                     <?php if (!empty($cue_points)): ?>
-                                        <div style="margin-top:0.5rem;">
-                                            <small style="color:var(--gray-500);font-weight:600;">Cue Card Points:</small>
-                                            <div class="mt-1">
+                                        <div class="prompt-group">
+                                            <span class="prompt-group-label">Cue Card Points</span>
+                                            <div>
                                                 <?php foreach ($cue_points as $point): ?>
-                                                    <span class="follow-up-tag">• <?php echo htmlspecialchars($point); ?></span>
+                                                    <span class="follow-up-tag"><?php echo htmlspecialchars($point); ?></span>
                                                 <?php endforeach; ?>
                                             </div>
                                         </div>
                                     <?php endif; ?>
-                                    
+
                                     <?php if (!empty($follow_ups)): ?>
-                                        <div style="margin-top:0.5rem;">
-                                            <small style="color:var(--gray-500);font-weight:600;">Follow-up Questions (<?php echo count($follow_ups); ?>):</small>
-                                            <div class="mt-1">
+                                        <div class="prompt-group">
+                                            <span class="prompt-group-label">Follow-up Questions (<?php echo count($follow_ups); ?>)</span>
+                                            <div>
                                                 <?php foreach (array_slice($follow_ups, 0, 3) as $q): ?>
                                                     <span class="follow-up-tag"><?php echo htmlspecialchars($q); ?></span>
                                                 <?php endforeach; ?>
                                                 <?php if (count($follow_ups) > 3): ?>
-                                                    <span class="follow-up-tag" style="color:var(--ielts-primary);">+<?php echo count($follow_ups) - 3; ?> more</span>
+                                                    <span class="follow-up-tag more">+<?php echo count($follow_ups) - 3; ?> more</span>
                                                 <?php endif; ?>
                                             </div>
                                         </div>
                                     <?php endif; ?>
-                                </div>
+                                </article>
                             <?php endwhile; ?>
                         <?php else: ?>
-                            <div class="text-center py-4" style="color:var(--gray-400);">
-                                <i class="fas fa-microphone fa-2x mb-2" style="opacity:0.3;"></i>
+                            <div class="write-empty">
+                                <i class="fas fa-microphone" aria-hidden="true"></i>
                                 <p>No speaking topics found. Add one to get started.</p>
                             </div>
                         <?php endif; ?>
